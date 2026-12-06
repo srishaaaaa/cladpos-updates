@@ -1,12 +1,11 @@
-import { DraftNumber } from '../common/DraftNumber'
 import React,{ useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { AlertCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useProductStore, useVariantStore } from '../../store/store'
 import { buildStructuredOrderItem, calculateLineTotal, formatCurrency, normalizeStructuredOrderItem, type StructuredOrderItem } from '../../lib/retail'
 import { normalizePhone } from '../../lib/phone'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
-import { PAYMENT_MODES, SPLIT_PARTS, splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/paymentModes'
+import { splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/paymentModes'
+import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Pair, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
 import { updateOrderWithStock } from '../../services/orderEditService'
 
 export interface EditableOrder {
@@ -40,9 +39,6 @@ export interface SavedOrderEdit {
 
 type Row = StructuredOrderItem & { key: string }
 
-const fieldCls =
-  'w-full h-10 px-3 rounded-xl border border-gray-300 bg-[#FAFAFA] text-xs font-semibold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white'
-const labelCls = 'block text-[11px] font-black tracking-wider text-[#0A0A0A] uppercase mb-1.5'
 
 const toMode = (raw: string): PaymentMode | 'keep' => {
   const v = raw.toLowerCase()
@@ -213,166 +209,86 @@ export const EditOrderModal: React.FC<{
     })
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-3xl max-h-[94dvh] bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-accent-light">
-        <div className="shrink-0 px-5 py-3.5 border-b border-gray-100 bg-accent-soft flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <Pencil size={16} className="text-accent shrink-0" />
-            <h3 className="text-sm font-bold text-[#0A0A0A] truncate">Edit bill {order.invoice_no}</h3>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center cursor-pointer">
-            <X size={15} />
-          </button>
+  return (
+    <ModalFrame
+      icon={<Pencil size={16} />}
+      title={`Edit bill ${order.invoice_no}`}
+      onClose={onClose}
+      footer={
+        <>
+          <CancelButton onClick={onClose} />
+          <PrimaryButton onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</PrimaryButton>
+        </>
+      }
+    >
+      {error && <ErrorBanner text={error} />}
+
+      <Section title="Customer">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label className={labelCls}>Customer name</label><input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div><label className={labelCls}>Mobile number</label><input className={fieldCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
+          <div><label className={labelCls}>Address</label><input className={fieldCls} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
         </div>
+      </Section>
 
-        <div className="overflow-y-auto min-h-0 flex-1 p-4 sm:p-5 space-y-5">
-          {error && (
-            <div className="flex items-start gap-2 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-3 rounded-xl">
-              <AlertCircle size={15} className="text-rose-600 shrink-0 mt-px" />
-              <span>{error}</span>
-            </div>
+      {/* Add products: the search comes first, above the item list */}
+      {itemsLocked ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">This bill has returns, so its products and prices are locked.</p>
+      ) : (
+        <AddItemCard search={search} onSearch={setSearch} results={results} manual={manual} onManual={setManual} onAddManual={addManual} />
+      )}
+
+      <Section title="Products on this bill">
+        <ItemRows
+          rows={rows} locked={itemsLocked} emptyText="No items. Add at least one above."
+          onName={(key, name) => updateRow(key, { name })}
+          onQty={(key, n) => updateRow(key, { quantity: Math.max(0, Math.round(n)) })}
+          onPrice={(key, n) => updateRow(key, { base_price: Math.max(0, n) })}
+          onRemove={(key) => setRows((cur) => cur.filter((x) => x.key !== key))}
+        />
+      </Section>
+
+      <Pair>
+        <Section title="Charges">
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className={labelCls}>Delivery charge (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="0" /></div>
+            <div><label className={labelCls}>Extra discount (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={manualDiscount} onChange={(e) => setManualDiscount(e.target.value)} placeholder="0" /></div>
+          </div>
+        </Section>
+
+        <Section title="Payment">
+          <PaymentPicker
+            value={mode} onChange={setMode} split={splitInputs} onSplit={setSplitInputs} splitDiff={splitDiff}
+            matchText="Matches the total" shortText={(n) => `Still to collect ${formatCurrency(n)}`} overText={(n) => `Over the total by ${formatCurrency(n)}`}
+          />
+          {initialMode === 'keep' && (
+            <button type="button" onClick={() => setMode('keep')} className={`mt-2 text-[11px] font-bold underline cursor-pointer ${mode === 'keep' ? 'text-[#0A0A0A]' : 'text-gray-500'}`}>
+              Keep “{order.payment_mode || 'current'}” as it is
+            </button>
           )}
+        </Section>
+      </Pair>
 
-          {/* Customer */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div><label className={labelCls}>Customer name</label><input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div><label className={labelCls}>Mobile number</label><input className={fieldCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
-            <div><label className={labelCls}>Address</label><input className={fieldCls} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
-          </div>
-
-          {/* Items */}
-          <div>
-            {itemsLocked && <p className="mb-1.5 text-[11px] font-bold text-amber-700">This bill has returns, so its products and prices are locked.</p>}
-
-            {/* Add products: sits above the item list */}
-            {!itemsLocked && (
-              <div className="mb-3 rounded-xl border border-accent-light bg-accent-soft p-3 space-y-2">
-                <span className="flex items-center gap-1.5 text-[10px] font-black tracking-wider text-[#0A0A0A] uppercase"><Plus size={12} /> Add product</span>
-                <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input className={`${fieldCls} pl-9 !bg-white`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or barcode" />
-                  {results.length > 0 && (
-                    <div className="mt-1 rounded-xl border border-gray-200 bg-white shadow-sm max-h-56 overflow-y-auto">
-                      {results.map((res) => (
-                        <button key={res.id} type="button" onClick={res.add} className="w-full text-left px-3 py-2 border-t border-gray-100 first:border-t-0 hover:bg-accent-soft flex items-center justify-between gap-3 cursor-pointer">
-                          <span className="text-xs font-bold text-[#0A0A0A] truncate">{res.label}</span>
-                          <span className="text-[11px] font-semibold text-gray-500 shrink-0">{formatCurrency(res.price)} · stock {res.stock}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {search.trim().length >= 1 && results.length === 0 && (
-                    <p className="mt-1 rounded-xl border border-dashed border-gray-300 bg-white px-3 py-2 text-[11px] font-semibold text-gray-500">No product matches “{search.trim()}”. You can add it as a manual item below.</p>
-                  )}
-                </div>
-                <div className="grid grid-cols-[1fr_64px_96px_auto] gap-2">
-                  <input className={`${fieldCls} h-9 !bg-white`} value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder="Manual item name" />
-                  <input type="number" min="1" className={`${fieldCls} h-9 !bg-white`} value={manual.qty} onChange={(e) => setManual({ ...manual, qty: e.target.value })} placeholder="Qty" />
-                  <input type="number" min="0" className={`${fieldCls} h-9 !bg-white`} value={manual.price} onChange={(e) => setManual({ ...manual, price: e.target.value })} placeholder="Price" />
-                  <button type="button" onClick={addManual} className="h-9 px-3 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><Plus size={13} /> Add</button>
-                </div>
-              </div>
-            )}
-
-            <span className={labelCls}>Products on this bill</span>
-            <div className="rounded-xl border border-gray-200 overflow-hidden">
-              <div className="hidden sm:grid grid-cols-[1fr_84px_104px_92px_36px] gap-2 px-3 py-2 bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-500">
-                <span>Item</span><span>Qty</span><span>Price (₹)</span><span className="text-right">Total</span><span />
-              </div>
-              {rows.map((r) => (
-                <div key={r.key} className="grid grid-cols-2 sm:grid-cols-[1fr_84px_104px_92px_36px] gap-2 items-center px-3 py-2.5 border-t border-gray-100">
-                  <div className="col-span-2 sm:col-span-1 min-w-0">
-                    {r.is_manual ? (
-                      <input className={`${fieldCls} h-9`} disabled={itemsLocked} value={r.name} onChange={(e) => updateRow(r.key, { name: e.target.value })} />
-                    ) : (
-                      <p className="text-xs font-bold text-[#0A0A0A] truncate" title={r.name}>{r.name}</p>
-                    )}
-                    {r.is_manual && <span className="text-[10px] font-bold text-gray-500">Manual item (no stock)</span>}
-                  </div>
-                  <DraftNumber
-                    min="1" step="1" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.quantity}
-                    onValue={(n) => updateRow(r.key, { quantity: Math.max(0, Math.round(n)) })}
-                  />
-                  <DraftNumber
-                    min="0" step="0.01" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.base_price}
-                    onValue={(n) => updateRow(r.key, { base_price: Math.max(0, n) })}
-                  />
-                  <span className="text-xs font-black text-right text-[#0A0A0A]">{formatCurrency(r.line_total)}</span>
-                  <button type="button" disabled={itemsLocked} onClick={() => setRows((cur) => cur.filter((x) => x.key !== r.key))} aria-label="Remove item" className="w-9 h-9 rounded-lg border border-rose-100 text-rose-500 hover:bg-rose-50 flex items-center justify-center cursor-pointer justify-self-end">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
-              {rows.length === 0 && <p className="px-3 py-4 text-xs font-semibold text-gray-500 border-t border-gray-100">No items. Add at least one below.</p>}
-            </div>
-
-          </div>
-
-          {/* Charges */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label className={labelCls}>Delivery charge (₹)</label><input type="number" min="0" className={fieldCls} value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="0" /></div>
-            <div><label className={labelCls}>Extra discount (₹)</label><input type="number" min="0" className={fieldCls} value={manualDiscount} onChange={(e) => setManualDiscount(e.target.value)} placeholder="0" /></div>
-          </div>
-
-          {/* Payment */}
-          <div>
-            <span className={labelCls}>Payment</span>
-            <div className="grid grid-cols-4 gap-1.5">
-              {PAYMENT_MODES.map((m) => (
-                <button key={m.id} type="button" onClick={() => setMode(m.id)}
-                  className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wide border-2 cursor-pointer transition-colors ${mode === m.id ? 'bg-[#0A0A0A] text-accent border-[#0A0A0A]' : 'bg-white text-[#374151] border-gray-200 hover:border-gray-300'}`}>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            {initialMode === 'keep' && (
-              <button type="button" onClick={() => setMode('keep')} className={`mt-1.5 text-[11px] font-bold underline cursor-pointer ${mode === 'keep' ? 'text-[#0A0A0A]' : 'text-gray-500'}`}>
-                Keep “{order.payment_mode || 'current'}” as it is
-              </button>
-            )}
-            {mode === 'split' && (
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {SPLIT_PARTS.map((p) => (
-                  <div key={p.id}>
-                    <span className="block text-[11px] font-black text-[#0A0A0A] mb-0.5">{p.label}</span>
-                    <input type="number" min="0" step="0.01" className={`${fieldCls} h-9`} value={splitInputs[p.id]} placeholder="0.00"
-                      onChange={(e) => setSplitInputs({ ...splitInputs, [p.id]: e.target.value })} />
-                  </div>
-                ))}
-                <p className={`col-span-3 text-[11px] font-black ${Math.abs(splitDiff) <= 0.004 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {Math.abs(splitDiff) <= 0.004 ? 'Matches the total' : splitDiff > 0 ? `Still to collect ${formatCurrency(splitDiff)}` : `Over the total by ${formatCurrency(-splitDiff)}`}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <Pair>
+        <Section title="Notes">
+          <div className="grid grid-cols-2 gap-3">
             <div><label className={labelCls}>Remarks</label><input className={fieldCls} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
             <div><label className={labelCls}>Reference number</label><input className={fieldCls} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
           </div>
+        </Section>
 
-          {/* Totals */}
-          <div className="rounded-xl border border-gray-200 bg-[#FAFAFA] p-3.5 space-y-1 text-xs font-bold text-gray-700">
-            <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
-            {num(delivery) > 0 && <div className="flex justify-between"><span>Delivery</span><span>{formatCurrency(num(delivery))}</span></div>}
-            {order.total_gst > 0 && <div className="flex justify-between"><span>GST</span><span>{formatCurrency(order.total_gst)}</span></div>}
-            {order.discount_amount > 0 && <div className="flex justify-between"><span>Coupon discount (kept as billed)</span><span>− {formatCurrency(order.discount_amount)}</span></div>}
-            {num(manualDiscount) > 0 && <div className="flex justify-between"><span>Extra discount</span><span>− {formatCurrency(num(manualDiscount))}</span></div>}
-            <div className="flex justify-between pt-1.5 mt-1 border-t border-gray-200 text-sm font-black text-[#0A0A0A]"><span>Bill total</span><span>{formatCurrency(total)}</span></div>
+        <Section title="Bill total" tone="soft">
+          <div className="space-y-1">
+            <SumRow label="Subtotal" value={formatCurrency(subtotal)} />
+            {num(delivery) > 0 && <SumRow label="Delivery" value={formatCurrency(num(delivery))} />}
+            {order.total_gst > 0 && <SumRow label="GST" value={formatCurrency(order.total_gst)} />}
+            {order.discount_amount > 0 && <SumRow tone="good" label="Coupon discount (kept as billed)" value={`− ${formatCurrency(order.discount_amount)}`} />}
+            {num(manualDiscount) > 0 && <SumRow tone="good" label="Extra discount" value={`− ${formatCurrency(num(manualDiscount))}`} />}
+            <SumRow strong label="Bill total" value={formatCurrency(total)} />
           </div>
-          <p className="text-[11px] font-semibold text-gray-500">Stock is adjusted for the quantity changes. The invoice number, date and status stay the same.</p>
-        </div>
-
-        <div className="shrink-0 px-5 py-3.5 border-t border-gray-100 bg-white flex items-center justify-end gap-2.5">
-          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer">Cancel</button>
-          <button type="button" disabled={saving} onClick={() => void save()} className="h-10 px-6 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold tracking-wide disabled:opacity-60 cursor-pointer">
-            {saving ? 'Saving…' : 'Save changes'}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+          <p className="mt-1.5 text-[10px] font-semibold text-gray-500">Stock is adjusted for the quantity changes. The invoice number, date and status stay the same.</p>
+        </Section>
+      </Pair>
+    </ModalFrame>
   )
 }

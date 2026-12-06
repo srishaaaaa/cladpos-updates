@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { AlertCircle, ArrowLeftRight, RotateCcw, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeftRight, RotateCcw, ShieldCheck } from 'lucide-react'
 import { computeRefund, exchangeSettlement, returnableLines, type OrderReturn } from '../../lib/returns'
 import { ExchangeItemsEditor, type ExchangeRow } from './ExchangeItemsEditor'
 import { ExchangeBillPanel } from './ExchangeBillPanel'
 import { DraftNumber } from '../common/DraftNumber'
 import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
 import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
-import { PAYMENT_MODES, SPLIT_PARTS, splitDifference, type SplitAmounts } from '../../lib/paymentModes'
+import { splitDifference, type SplitAmounts } from '../../lib/paymentModes'
+import { CancelButton, ErrorBanner, ModalFrame, Pair, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { verifyAdminPassword } from '../../lib/adminConfirm'
 import { returnService } from '../../services/returnService'
@@ -22,10 +22,6 @@ export interface ReturnableOrder {
   total_gst: number
   delivery_charge: number
 }
-
-const fieldCls =
-  'w-full h-10 px-3 rounded-xl border border-gray-300 bg-[#FAFAFA] text-xs font-semibold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white'
-const labelCls = 'block text-[10px] font-black tracking-wider text-[#0A0A0A] uppercase mb-1'
 
 export const ReturnOrderModal: React.FC<{
   order: ReturnableOrder
@@ -149,206 +145,164 @@ export const ReturnOrderModal: React.FC<{
     onCreated(result.data)
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-4xl max-h-[94dvh] bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-accent-light">
-        <div className="shrink-0 px-5 py-3.5 border-b border-gray-100 bg-accent-soft flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            {isExchange ? <ArrowLeftRight size={16} className="text-accent shrink-0" /> : <RotateCcw size={16} className="text-accent shrink-0" />}
-            <h3 className="text-sm font-bold text-[#0A0A0A] truncate">{isExchange ? 'Exchange' : 'Return / refund'} · bill {formatInvoiceNo(order.invoice_no)}</h3>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center cursor-pointer">
-            <X size={15} />
+  return (
+    <ModalFrame
+      icon={isExchange ? <ArrowLeftRight size={16} /> : <RotateCcw size={16} />}
+      title={`${isExchange ? 'Exchange' : 'Return / refund'} · bill ${formatInvoiceNo(order.invoice_no)}`}
+      onClose={onClose}
+      footer={
+        <>
+          <CancelButton onClick={onClose} />
+          <PrimaryButton onClick={() => void submit()} disabled={saving || nothingLeft || refund.lines.length === 0 || (isExchange && newRows.length === 0)}>
+            {saving ? 'Processing…' : isExchange ? 'Confirm exchange' : `Confirm refund ${formatCurrency(finalRefund)}`}
+          </PrimaryButton>
+        </>
+      }
+    >
+      {error && <ErrorBanner text={error} />}
+
+      <div className="inline-flex rounded-lg border border-gray-200 p-0.5 gap-0.5">
+        {([['return', 'Return / refund'], ['exchange', 'Exchange']] as const).map(([id, text]) => (
+          <button key={id} type="button" onClick={() => { setMode(id); setError(''); setBillState(emptyBillState) }}
+            className={`h-8 px-4 rounded-md text-[10px] font-black tracking-wider uppercase cursor-pointer ${mode === id ? 'bg-[#0A0A0A] text-accent' : 'text-gray-700 hover:bg-gray-50'}`}>
+            {text}
           </button>
-        </div>
+        ))}
+      </div>
 
-        <div className="overflow-y-auto min-h-0 flex-1 p-3 sm:p-4 space-y-3">
-          {error && (
-            <div className="flex items-start gap-2 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-2.5 rounded-xl">
-              <AlertCircle size={15} className="text-rose-600 shrink-0 mt-px" />
-              <span>{error}</span>
-            </div>
-          )}
+      {/* Exchange: the search for the new items comes first */}
+      {isExchange && (
+        <Section title="New items the customer takes">
+          <ExchangeItemsEditor rows={newRows} onChange={setNewRows} />
+        </Section>
+      )}
 
-          <div className="inline-flex rounded-xl border border-gray-200 p-0.5 gap-0.5">
-            {([['return', 'Return / refund'], ['exchange', 'Exchange']] as const).map(([id, text]) => (
-              <button key={id} type="button" onClick={() => { setMode(id); setError(''); setBillState(emptyBillState) }}
-                className={`h-8 px-3.5 rounded-lg text-[10px] font-black tracking-wider uppercase cursor-pointer ${mode === id ? 'bg-[#0A0A0A] text-accent' : 'text-gray-700 hover:bg-gray-50'}`}>
-                {text}
-              </button>
-            ))}
-          </div>
-
-          {/* Exchange: the search for the new items comes first */}
-          {isExchange && (
-            <div>
-              <span className={labelCls}>New items the customer takes</span>
-              <ExchangeItemsEditor rows={newRows} onChange={setNewRows} />
-            </div>
-          )}
-
-          {nothingLeft ? (
-            <p className="text-sm font-bold text-gray-600">Everything on this bill has already been returned.</p>
-          ) : (
-            <div>
-              <span className={labelCls}>{isExchange ? 'Items coming back' : 'Items being returned'}</span>
-              <div className="rounded-xl border border-gray-200 overflow-hidden">
-                {lines.map((l) => (
-                  <div key={l.line_index} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_170px] gap-x-3 gap-y-1 items-center px-3 py-2 border-t border-gray-100 first:border-t-0">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0A0A0A] truncate" title={l.name}>{l.name}</p>
-                      <p className="text-[10px] font-semibold text-gray-500">
-                        Bought {l.ordered} · {formatCurrency(l.unit_price)} each
-                        {l.returned > 0 && ` · already returned ${l.returned}`}
-                      </p>
-                    </div>
-                    {l.available > 0 ? (
-                      <>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-black uppercase text-gray-500">Return</span>
-                          <DraftNumber
-                            min="0" max={String(l.available)} step="1" className={`${fieldCls} h-8 w-14`} value={qty[l.line_index] ?? 0}
-                            onValue={(n) => setQty({ ...qty, [l.line_index]: Math.min(l.available, Math.max(0, Math.round(n))) })}
-                          />
-                          <span className="text-[10px] font-semibold text-gray-500 whitespace-nowrap">of {l.available}</span>
-                        </div>
-                        <label className={`col-span-2 sm:col-span-1 flex items-center gap-1.5 text-[11px] font-bold ${l.is_manual || !adminUnlocked ? 'text-gray-400' : 'text-gray-800 cursor-pointer'}`}>
-                          <input
-                            type="checkbox" disabled={l.is_manual || !adminUnlocked} checked={Boolean(restock[l.line_index]) && !l.is_manual}
-                            onChange={(e) => setRestock({ ...restock, [l.line_index]: e.target.checked })}
-                          />
-                          {l.is_manual ? 'Manual item (no stock)' : adminUnlocked ? 'Add back to stock' : 'Not added (admin decides)'}
-                        </label>
-                      </>
-                    ) : (
-                      <span className="text-[11px] font-bold text-gray-400 col-span-2">Fully returned</span>
-                    )}
-                  </div>
-                ))}
+      <Section title={isExchange ? 'Items coming back' : 'Items being returned'}>
+        {nothingLeft ? (
+          <p className="text-sm font-bold text-gray-600">Everything on this bill has already been returned.</p>
+        ) : (
+          <>
+            <div className="rounded-lg border border-gray-200 overflow-hidden">
+              <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_170px_190px] gap-3 px-3 h-8 items-center bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-600">
+                <span>Item</span><span>Return</span><span>Stock</span>
               </div>
-              <p className="mt-1 text-[10px] font-semibold text-gray-500">Only the admin chooses whether returned items go back into stock. Untick “Add back to stock” for damaged items that cannot be sold again.</p>
-            </div>
-          )}
-
-          {/* Coupon, discount, GST, delivery (left) and the totals (right) */}
-          {!nothingLeft && refund.lines.length > 0 && (!isExchange || newRows.length > 0) && (
-            <div className="grid gap-3 lg:grid-cols-[1fr_1fr] items-start">
-              <div className="rounded-xl border border-gray-200 bg-white p-3">
-                <span className={labelCls}>{isExchange ? 'New bill options' : 'Refund options'}</span>
-                <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} />
-              </div>
-
-              <div className="rounded-xl border border-gray-200 bg-[#FAFAF8] p-3 space-y-1 text-xs font-bold text-gray-700">
-                <span className={labelCls}>Summary</span>
-                <div className="flex justify-between"><span>Returned items</span><span>{formatCurrency(refund.items_total)}</span></div>
-                {refund.discount_share > 0 && <div className="flex justify-between"><span>Less: their share of the bill discount</span><span>− {formatCurrency(refund.discount_share)}</span></div>}
-                {refund.gst_share > 0 && <div className="flex justify-between"><span>Add: their share of GST</span><span>+ {formatCurrency(refund.gst_share)}</span></div>}
-                {isExchange ? (
-                  <>
-                    <div className="flex justify-between pt-1 border-t border-gray-200 text-[#0A0A0A] font-black"><span>Credit from returned items</span><span>{formatCurrency(refund.refund_total)}</span></div>
-                    <div className="flex justify-between pt-1"><span>New items ({newRows.length})</span><span>{formatCurrency(newItemsTotal)}</span></div>
-                    {billCalc.couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>Coupon</span><span>− {formatCurrency(billCalc.couponDiscount)}</span></div>}
-                    {billCalc.manualDiscount > 0 && <div className="flex justify-between text-green-700"><span>Discount</span><span>− {formatCurrency(billCalc.manualDiscount)}</span></div>}
-                    {billCalc.totalGst > 0 && <div className="flex justify-between"><span>GST</span><span>+ {formatCurrency(billCalc.totalGst)}</span></div>}
-                    {billCalc.delivery > 0 && <div className="flex justify-between"><span>Delivery</span><span>+ {formatCurrency(billCalc.delivery)}</span></div>}
-                    <div className="flex justify-between pt-1 border-t border-gray-200 text-sm font-black text-[#0A0A0A]"><span>New bill total</span><span>{formatCurrency(newTotal)}</span></div>
-                    <div className={`flex justify-between rounded-lg px-2 py-1 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-gray-700'}`}>
-                      <span>{settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
-                      <span>{formatCurrency(settle.pay > 0 ? settle.pay : settle.back)}</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {refundCalc.couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>Less: coupon</span><span>− {formatCurrency(refundCalc.couponDiscount)}</span></div>}
-                    {refundCalc.manualDiscount > 0 && <div className="flex justify-between text-green-700"><span>Less: discount</span><span>− {formatCurrency(refundCalc.manualDiscount)}</span></div>}
-                    {refundCalc.totalGst > 0 && <div className="flex justify-between"><span>Add: GST</span><span>+ {formatCurrency(refundCalc.totalGst)}</span></div>}
-                    {refundCalc.delivery > 0 && <div className="flex justify-between"><span>Less: delivery</span><span>− {formatCurrency(refundCalc.delivery)}</span></div>}
-                    <div className="flex justify-between pt-1 border-t border-gray-200 text-sm font-black text-[#0A0A0A]"><span>Refund to customer</span><span>{formatCurrency(finalRefund)}</span></div>
-                  </>
-                )}
-                {order.delivery_charge > 0 && (
-                  <p className="pt-0.5 text-[10px] font-semibold text-amber-700">Delivery charge {formatCurrency(order.delivery_charge)} on the original bill is not refunded.</p>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="grid gap-3 lg:grid-cols-2 items-start">
-            {/* Refund method (or, in an exchange, how the difference is paid) */}
-            {(!isExchange || moneyDue > 0.004) ? (
-              <div>
-                <span className={labelCls}>{!isExchange ? 'Refund paid as' : settle.pay > 0 ? 'Customer pays the difference by' : 'Shop pays back by'}</span>
-                <div className="grid grid-cols-4 gap-1">
-                  {PAYMENT_MODES.map((m) => (
-                    <button key={m.id} type="button" onClick={() => setMethod(m.id)}
-                      className={`h-8 rounded-lg text-[10px] font-black uppercase tracking-wide border-2 cursor-pointer transition-colors ${method === m.id ? 'bg-[#0A0A0A] text-accent border-[#0A0A0A]' : 'bg-white text-[#374151] border-gray-200 hover:border-gray-300'}`}>
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-                {method === 'split' && (
-                  <div className="mt-2 grid grid-cols-3 gap-1.5">
-                    {SPLIT_PARTS.map((p) => (
-                      <div key={p.id}>
-                        <span className="block text-[10px] font-black text-[#0A0A0A] mb-0.5">{p.label}</span>
-                        <input type="number" min="0" step="0.01" className={`${fieldCls} h-8`} value={splitInputs[p.id]} placeholder="0.00"
-                          onChange={(e) => setSplitInputs({ ...splitInputs, [p.id]: e.target.value })} />
-                      </div>
-                    ))}
-                    <p className={`col-span-3 text-[11px] font-black ${Math.abs(splitDiff) <= 0.004 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                      {Math.abs(splitDiff) <= 0.004 ? 'Matches the amount' : splitDiff > 0 ? `Still to cover ${formatCurrency(splitDiff)}` : `Over the amount by ${formatCurrency(-splitDiff)}`}
+              {lines.map((l) => (
+                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_190px] gap-x-3 gap-y-1.5 items-center px-3 py-2 border-t border-gray-100 first:border-t-0 sm:first:border-t">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0A0A0A] truncate" title={l.name}>{l.name}</p>
+                    <p className="text-[10px] font-semibold text-gray-500">
+                      Bought {l.ordered} · {formatCurrency(l.unit_price)} each{l.returned > 0 && ` · already returned ${l.returned}`}
                     </p>
                   </div>
-                )}
-              </div>
-            ) : <div />}
-
-            <div>
-              <label className={labelCls}>Reason (optional)</label>
-              <input className={`${fieldCls} h-8`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, damaged, changed mind" />
+                  {l.available > 0 ? (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <DraftNumber
+                          min="0" max={String(l.available)} step="1" className={`${fieldCls} w-20 text-center`} value={qty[l.line_index] ?? 0}
+                          onValue={(n) => setQty({ ...qty, [l.line_index]: Math.min(l.available, Math.max(0, Math.round(n))) })}
+                        />
+                        <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">of {l.available}</span>
+                      </div>
+                      <label className={`flex items-center gap-2 text-[11px] font-bold ${l.is_manual || !adminUnlocked ? 'text-gray-400' : 'text-gray-800 cursor-pointer'}`}>
+                        <input
+                          type="checkbox" disabled={l.is_manual || !adminUnlocked} checked={Boolean(restock[l.line_index]) && !l.is_manual}
+                          onChange={(e) => setRestock({ ...restock, [l.line_index]: e.target.checked })}
+                        />
+                        {l.is_manual ? 'Manual item (no stock)' : adminUnlocked ? 'Add back to stock' : 'Not added (admin decides)'}
+                      </label>
+                    </>
+                  ) : (
+                    <span className="text-[11px] font-bold text-gray-400 sm:col-span-2">Fully returned</span>
+                  )}
+                </div>
+              ))}
             </div>
-          </div>
+            <p className="mt-1.5 text-[10px] font-semibold text-gray-500">Only the admin chooses whether returned items go back into stock. Untick “Add back to stock” for damaged items that cannot be sold again.</p>
+          </>
+        )}
+      </Section>
 
-          {/* Admin confirmation */}
-          <div className="rounded-xl border border-accent-light bg-accent-soft p-3">
-            <div className="flex items-center gap-2 mb-1.5">
-              <ShieldCheck size={14} className="text-accent-dark" />
-              <span className="text-xs font-black text-[#0A0A0A]">Admin confirmation</span>
+      {/* Coupon, discount, GST, delivery (left) and the totals (right): equal height cards */}
+      {!nothingLeft && refund.lines.length > 0 && (!isExchange || newRows.length > 0) && (
+        <Pair>
+          <Section title={isExchange ? 'New bill options' : 'Refund options'}>
+            <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} />
+          </Section>
+
+          <Section title="Summary" tone="soft">
+            <div className="space-y-1">
+              <SumRow label="Returned items" value={formatCurrency(refund.items_total)} />
+              {refund.discount_share > 0 && <SumRow label="Less: their share of the bill discount" value={`− ${formatCurrency(refund.discount_share)}`} />}
+              {refund.gst_share > 0 && <SumRow label="Add: their share of GST" value={`+ ${formatCurrency(refund.gst_share)}`} />}
+              {isExchange ? (
+                <>
+                  <SumRow strong label="Credit from returned items" value={formatCurrency(refund.refund_total)} />
+                  <SumRow label={`New items (${newRows.length})`} value={formatCurrency(newItemsTotal)} />
+                  {billCalc.couponDiscount > 0 && <SumRow tone="good" label="Coupon" value={`− ${formatCurrency(billCalc.couponDiscount)}`} />}
+                  {billCalc.manualDiscount > 0 && <SumRow tone="good" label="Discount" value={`− ${formatCurrency(billCalc.manualDiscount)}`} />}
+                  {billCalc.totalGst > 0 && <SumRow label="GST" value={`+ ${formatCurrency(billCalc.totalGst)}`} />}
+                  {billCalc.delivery > 0 && <SumRow label="Delivery" value={`+ ${formatCurrency(billCalc.delivery)}`} />}
+                  <SumRow strong label="New bill total" value={formatCurrency(newTotal)} />
+                  <div className={`mt-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 h-8 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white border border-gray-200 text-gray-700'}`}>
+                    <span>{settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
+                    <span className="tabular-nums">{formatCurrency(settle.pay > 0 ? settle.pay : settle.back)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {refundCalc.couponDiscount > 0 && <SumRow tone="good" label="Less: coupon" value={`− ${formatCurrency(refundCalc.couponDiscount)}`} />}
+                  {refundCalc.manualDiscount > 0 && <SumRow tone="good" label="Less: discount" value={`− ${formatCurrency(refundCalc.manualDiscount)}`} />}
+                  {refundCalc.totalGst > 0 && <SumRow label="Add: GST" value={`+ ${formatCurrency(refundCalc.totalGst)}`} />}
+                  {refundCalc.delivery > 0 && <SumRow label="Less: delivery" value={`− ${formatCurrency(refundCalc.delivery)}`} />}
+                  <SumRow strong label="Refund to customer" value={formatCurrency(finalRefund)} />
+                </>
+              )}
+              {order.delivery_charge > 0 && (
+                <p className="pt-1 text-[10px] font-semibold text-amber-700">Delivery charge {formatCurrency(order.delivery_charge)} on the original bill is not refunded.</p>
+              )}
             </div>
-            {isAdmin ? (
-              <label className="flex items-start gap-2 text-xs font-bold text-gray-800 cursor-pointer">
-                <input type="checkbox" className="mt-0.5" checked={adminTick} onChange={(e) => setAdminTick(e.target.checked)} />
-                {isExchange ? `I confirm this exchange (credit ${formatCurrency(refund.refund_total)}) as admin.` : `I confirm this refund of ${formatCurrency(finalRefund)} as admin.`}
-              </label>
-            ) : (
-              <div>
-                {adminUnlocked ? (
-                  <p className="text-xs font-black text-emerald-700">Admin verified ✓ The admin can now choose which items go back into stock.</p>
-                ) : (
-                  <>
-                    <p className="text-[11px] font-semibold text-gray-600 mb-1.5">A refund or exchange must be approved by the admin. Ask the admin to enter their password; the admin also decides whether the returned items go back into stock.</p>
-                    <div className="flex gap-2">
-                      <input type="password" className={`${fieldCls} h-8`} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
-                      <button type="button" onClick={() => void unlockAdmin()} className="h-8 shrink-0 px-4 rounded-lg bg-[#0A0A0A] text-accent text-xs font-bold cursor-pointer">Verify</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+          </Section>
+        </Pair>
+      )}
 
-        <div className="shrink-0 px-5 py-3.5 border-t border-gray-100 bg-white flex items-center justify-end gap-2.5">
-          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer">Cancel</button>
-          <button type="button" disabled={saving || nothingLeft || refund.lines.length === 0 || (isExchange && newRows.length === 0)} onClick={() => void submit()}
-            className="h-10 px-6 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold tracking-wide disabled:opacity-50 cursor-pointer">
-            {saving ? 'Processing…' : isExchange ? 'Confirm exchange' : `Confirm refund ${formatCurrency(finalRefund)}`}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+      <Pair>
+        {/* Refund method (or, in an exchange, how the difference is paid) */}
+        {(!isExchange || moneyDue > 0.004) ? (
+          <Section title={!isExchange ? 'Refund paid as' : settle.pay > 0 ? 'Customer pays the difference by' : 'Shop pays back by'}>
+            <PaymentPicker
+              value={method} onChange={setMethod} split={splitInputs} onSplit={setSplitInputs} splitDiff={splitDiff}
+              matchText="Matches the amount" shortText={(n) => `Still to cover ${formatCurrency(n)}`} overText={(n) => `Over the amount by ${formatCurrency(n)}`}
+            />
+          </Section>
+        ) : (
+          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">No money changes hands, so there is nothing to pay.</p></Section>
+        )}
+
+        <Section title="Reason (optional)">
+          <input className={fieldCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, damaged, customer changed mind" />
+        </Section>
+      </Pair>
+
+      {/* Admin confirmation */}
+      <Section title={<><ShieldCheck size={13} className="text-accent-dark" /> Admin confirmation</>} tone="accent">
+        {isAdmin ? (
+          <label className="flex items-start gap-2 text-xs font-bold text-gray-800 cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={adminTick} onChange={(e) => setAdminTick(e.target.checked)} />
+            {isExchange ? `I confirm this exchange (credit ${formatCurrency(refund.refund_total)}) as admin.` : `I confirm this refund of ${formatCurrency(finalRefund)} as admin.`}
+          </label>
+        ) : adminUnlocked ? (
+          <p className="text-xs font-black text-emerald-700">Admin verified ✓ The admin can now choose which items go back into stock.</p>
+        ) : (
+          <>
+            <p className="text-[11px] font-semibold text-gray-600 mb-2">A refund or exchange must be approved by the admin. Ask the admin to enter their password; the admin also decides whether the returned items go back into stock.</p>
+            <div className="flex gap-2">
+              <input type="password" className={fieldCls} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
+              <button type="button" onClick={() => void unlockAdmin()} className="h-9 shrink-0 px-5 rounded-lg bg-[#0A0A0A] text-accent text-xs font-black cursor-pointer">Verify</button>
+            </div>
+          </>
+        )}
+      </Section>
+    </ModalFrame>
   )
 }
