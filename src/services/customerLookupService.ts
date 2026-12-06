@@ -25,7 +25,8 @@ export async function lookupCustomerByPhone(rawPhone: string): Promise<KnownCust
   const pattern = `%${phone.slice(2).split('').join('%')}%`
 
   try {
-    const [orders, birthdayResult] = await Promise.all([
+    const last10 = phone.slice(-10)
+    const [orders, birthdayResult, loyaltyRow, memberRow] = await Promise.all([
       supabase
         .from('orders')
         .select('customer_name, phone, address, created_at')
@@ -33,6 +34,8 @@ export async function lookupCustomerByPhone(rawPhone: string): Promise<KnownCust
         .order('created_at', { ascending: false })
         .limit(25),
       supabase.from('customer_birthdays').select('name, birth_day, birth_month, birth_year').eq('phone', phone).maybeSingle(),
+      supabase.from('loyalty_customers').select('name').eq('phone', last10).maybeSingle(),
+      supabase.from('memberships').select('name').eq('phone', last10).maybeSingle(),
     ])
 
     let name = ''
@@ -48,6 +51,11 @@ export async function lookupCustomerByPhone(rawPhone: string): Promise<KnownCust
     // birthday table may not exist yet (migration not run): ignore its error and use the bill data
     const birthdayRow = birthdayResult.data as { name?: string; birth_day?: number; birth_month?: number; birth_year?: number | null } | null
     if (!name && birthdayRow?.name) name = String(birthdayRow.name).trim()
+    // loyalty / membership tables may not exist yet: their errors are ignored
+    const loyaltyName = String((loyaltyRow.data as { name?: string } | null)?.name ?? '').trim()
+    const memberName = String((memberRow.data as { name?: string } | null)?.name ?? '').trim()
+    if (!name && loyaltyName) name = loyaltyName
+    if (!name && memberName) name = memberName
 
     const day = Number(birthdayRow?.birth_day)
     const month = Number(birthdayRow?.birth_month)
@@ -61,6 +69,11 @@ export async function lookupCustomerByPhone(rawPhone: string): Promise<KnownCust
 
 export interface CustomerSuggestion extends KnownCustomer {
   phone: string // 91XXXXXXXXXX
+  /** loyalty points, when the customer is in the loyalty programme */
+  loyaltyPoints?: number
+  /** membership id and plan, when the customer is a member */
+  memberNo?: string
+  memberPlan?: string
 }
 
 /**
@@ -71,8 +84,8 @@ export async function searchCustomers(rawQuery: string, limit = 8): Promise<Cust
   const query = (rawQuery || '').trim()
   if (!query || !isSupabaseConfigured) return []
   const digits = query.replace(/\D/g, '')
-  const byNumber = digits.length >= 4 && digits.length >= query.replace(/\s/g, '').length - 1
-  const byName = !byNumber && query.length >= 3
+  const byNumber = digits.length >= 2 && digits.length >= query.replace(/\s/g, '').length - 1
+  const byName = !byNumber && query.length >= 2
   if (!byNumber && !byName) return []
 
   try {
@@ -80,13 +93,19 @@ export async function searchCustomers(rawQuery: string, limit = 8): Promise<Cust
     const phonePattern = `%${digits.split('').join('%')}%`
     const namePattern = `%${query.replace(/[\\%_]/g, '\\$&')}%`
 
-    const [orders, saved] = await Promise.all([
+    const [orders, saved, loyalty, members] = await Promise.all([
       byNumber
         ? supabase.from('orders').select('customer_name, phone, address, created_at').ilike('phone', phonePattern).order('created_at', { ascending: false }).limit(120)
         : supabase.from('orders').select('customer_name, phone, address, created_at').ilike('customer_name', namePattern).order('created_at', { ascending: false }).limit(120),
       byNumber
         ? supabase.from('customer_birthdays').select('name, phone, birth_day, birth_month, birth_year').ilike('phone', `%${digits}%`).limit(20)
         : supabase.from('customer_birthdays').select('name, phone, birth_day, birth_month, birth_year').ilike('name', namePattern).limit(20),
+      byNumber
+        ? supabase.from('loyalty_customers').select('name, phone, available').ilike('phone', `%${digits}%`).limit(20)
+        : supabase.from('loyalty_customers').select('name, phone, available').ilike('name', namePattern).limit(20),
+      byNumber
+        ? supabase.from('memberships').select('name, phone, member_no, plan_name').ilike('phone', `%${digits}%`).limit(20)
+        : supabase.from('memberships').select('name, phone, member_no, plan_name').ilike('name', namePattern).limit(20),
     ])
 
     const found = new Map<string, CustomerSuggestion>()
@@ -113,6 +132,17 @@ export async function searchCustomers(rawQuery: string, limit = 8): Promise<Cust
       if (entry && row.birth_day >= 1 && row.birth_month >= 1) {
         entry.birthday = { day: row.birth_day, month: row.birth_month, year: row.birth_year && row.birth_year >= 1900 ? row.birth_year : null }
       }
+    }
+    // loyalty members and members of the membership: their name, points and plan show beside the number
+    for (const row of (loyalty.data || []) as { name: string; phone: string; available: number }[]) {
+      keep(row.phone, row.name || '', '')
+      const entry = found.get(normalizePhone(row.phone) || '')
+      if (entry) entry.loyaltyPoints = Number(row.available) || 0
+    }
+    for (const row of (members.data || []) as { name: string; phone: string; member_no: string; plan_name: string }[]) {
+      keep(row.phone, row.name || '', '')
+      const entry = found.get(normalizePhone(row.phone) || '')
+      if (entry) { entry.memberNo = row.member_no; entry.memberPlan = row.plan_name || '' }
     }
     // a name search only keeps rows whose name really contains the text
     return [...found.values()]

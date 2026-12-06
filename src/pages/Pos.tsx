@@ -879,7 +879,7 @@ export default function Pos(props: PosProps = {}) {
     const digits = text.replace(/\D/g, '')
     // a full valid number is handled by the autofill below, so only suggest while it is still incomplete
     if (field === 'phone' && normalizePhone(text)) return setSuggestions([])
-    if (field === 'phone' ? digits.length < 4 : text.trim().length < 3) return setSuggestions([])
+    if (field === 'phone' ? digits.length < 2 : text.trim().length < 2) return setSuggestions([])
     suggestTimer.current = window.setTimeout(() => {
       void searchCustomers(text).then(list => setSuggestions(list))
     }, 250)
@@ -910,7 +910,13 @@ export default function Pos(props: PosProps = {}) {
             onMouseDown={e => { e.preventDefault(); pickSuggestion(c) }}
             className="w-full text-left px-3 py-2 border-t border-gray-100 hover:bg-accent-soft cursor-pointer"
           >
-            <span className="block text-xs font-black text-[#0A0A0A] truncate">{c.name || 'Customer'}</span>
+            <span className="flex items-center justify-between gap-2">
+              <span className="block text-xs font-black text-[#0A0A0A] truncate">{c.name || 'Customer'}</span>
+              <span className="flex shrink-0 gap-1">
+                {c.memberNo && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-black uppercase text-emerald-700">{c.memberPlan || 'Member'}</span>}
+                {c.loyaltyPoints !== undefined && <span className="rounded border border-accent-light bg-accent-soft px-1.5 py-0.5 text-[9px] font-black text-[#0A0A0A]">★ {c.loyaltyPoints} pts</span>}
+              </span>
+            </span>
             <span className="block text-[11px] font-semibold text-gray-600">{formatPhone(c.phone)}</span>
             {c.address && <span className="block text-[10px] font-medium text-gray-400 truncate">{c.address}</span>}
           </button>
@@ -1615,7 +1621,7 @@ export default function Pos(props: PosProps = {}) {
                   onChange={e => { setCustomer({...customer, name: e.target.value}); runSuggest('name', e.target.value) }}
                   onFocus={() => runSuggest('name', customer.name)}
                   onBlur={() => window.setTimeout(() => setSuggestField(f => (f === 'name' ? null : f)), 180)}
-                  autoComplete="off"
+                  name="clad-customer-lookup-name" autoComplete="nope" data-lpignore="true" data-form-type="other"
                   placeholder="Enter name"
                   className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
                 />
@@ -1629,7 +1635,7 @@ export default function Pos(props: PosProps = {}) {
                   onChange={e => { setCustomer({...customer, phone: e.target.value}); runSuggest('phone', e.target.value) }}
                   onFocus={() => runSuggest('phone', customer.phone)}
                   onBlur={() => window.setTimeout(() => setSuggestField(f => (f === 'phone' ? null : f)), 180)}
-                  autoComplete="off"
+                  name="clad-customer-lookup-phone" autoComplete="nope" data-lpignore="true" data-form-type="other"
                   placeholder="Enter WhatsApp number"
                   className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
                 />
