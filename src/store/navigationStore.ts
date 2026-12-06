@@ -11,6 +11,7 @@ export type DashboardTab =
   | 'coupons'
   | 'birthdays'
   | 'membership'
+  | 'loyalty'
   | 'settings'
   | 'whatsapp'
   | 'products'

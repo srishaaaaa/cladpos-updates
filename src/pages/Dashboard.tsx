@@ -4,7 +4,7 @@ import {
   Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown,
   Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy,
   MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt,
-  SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard,
+  SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star,
 } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
@@ -78,6 +78,7 @@ import { useHardwareBarcodeScanner } from '../hooks/useHardwareBarcodeScanner'
 import { BarcodeRedirectDialog } from '../components/pos/BarcodeRedirectDialog'
 import { exportAnalyticsToCSV } from '../services/analyticsExport'
 import { BRAND_EN, BRAND_LOGO, BRAND_ICON } from '../lib/brand'
+import LoyaltyPanel from '../components/loyalty/LoyaltyPanel'
 import MembershipPanel from '../components/membership/MembershipPanel'
 import { FeeDuePopup } from '../components/membership/FeeAlerts'
 import MembershipAnalytics from '../components/membership/MembershipAnalytics'
@@ -113,7 +114,7 @@ type DashboardCoupon = {
   min_order_value: number
   image_url?: string | null
 }
-type TabKey = 'overview' | 'whatsapp' | 'pos_analytics' | 'billing' | 'advance_orders' | 'inventory' | 'expenses' | 'products' | 'categories' | 'coupons' | 'birthdays' | 'membership' | 'settings' | 'users' | 'history'
+type TabKey = 'overview' | 'whatsapp' | 'pos_analytics' | 'billing' | 'advance_orders' | 'inventory' | 'expenses' | 'products' | 'categories' | 'coupons' | 'birthdays' | 'membership' | 'loyalty' | 'settings' | 'users' | 'history'
 type PosAnalyticsTab = 'revenue' | 'today' | 'products' | 'categories' | 'coupons'
 type ProfileUser = { id: string; email: string; name: string; mobile: string; role: string; created_at: string }
 
@@ -368,7 +369,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (role === 'staff') {
-      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'history']
+      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'loyalty', 'history']
       if (!staffAllowedTabs.includes(tab)) {
         setTab('billing')
         navigate('/dashboard', { replace: true })
@@ -378,7 +379,7 @@ export default function Dashboard() {
 
   const handleTabClick = (tabKey: TabKey) => {
     if (role === 'staff') {
-      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'history']
+      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'loyalty', 'history']
       if (!staffAllowedTabs.includes(tabKey)) return
     }
     if (tabKey === 'inventory') {
@@ -1870,6 +1871,7 @@ export default function Dashboard() {
         { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
         { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
         { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
+        { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
         { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
       ]
     : [
@@ -1882,6 +1884,7 @@ export default function Dashboard() {
         { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
         { id: 'coupons',        icon: <Box size={18} />,          label: 'Coupons' },
         { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
+        { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
         { id: 'settings',       icon: <SlidersHorizontal size={18} />, label: 'Settings' },
       ]
 
@@ -3455,6 +3458,8 @@ export default function Dashboard() {
             <InventoryTable />
           </div>
         )}
+
+        {tab === 'loyalty' && <LoyaltyPanel admin={role === 'admin'} />}
 
         {tab === 'membership' && (
           <MembershipPanel

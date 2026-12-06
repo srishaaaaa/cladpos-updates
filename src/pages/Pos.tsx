@@ -6,7 +6,7 @@ import {
   RefreshCw, ShoppingBag, MessageCircle,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Wifi, WifiOff, Layers, X, ChevronDown, Power,
-  Edit2, AlertCircle, Check
+  Edit2, AlertCircle, Check, Lock
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { useProductStore, useVariantStore, useAdminAuthStore, type Product } from '../store/store'
@@ -22,6 +22,7 @@ import { printAdvanceReceipt } from '../lib/advanceReceipt'
 import { printThermalReceipt } from '../lib/thermalPrint'
 import {
   buildStructuredOrderItem,
+  type StructuredOrderItem,
   calculateLineTotal,
   formatCurrency,
   formatQuantityDisplay,
@@ -50,6 +51,10 @@ import { enrollFromBillingAction, attachMemberToOrderAction, markMessageAction }
 import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type MemberMessage } from '../lib/membershipTypes'
 import { waLink } from '../lib/membershipMessages'
 import { unwrap } from '../lib/actionResult'
+import { redeemCap, pointsValue } from '../lib/loyalty/engine'
+import { offerEntitlements } from '../lib/loyalty/gifts'
+import type { GiftOffer, LoyaltyLookup } from '../lib/loyalty/types'
+import { listBillOffersAction, loyaltyLookupAction, loyaltyRegisterAction, loyaltySettleAction, recordOffersGivenAction } from '../services/loyaltyActions'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type PosItem = Product & {
@@ -62,6 +67,8 @@ type PosItem = Product & {
   variantId?: string         // product_variants.id
   variantName?: string       // snapshot
   parentProductId?: string   // products.id (before synthetic override)
+  /** a free gift line (loyalty reward or bill offer): always ₹0 */
+  free?: boolean
 }
 
 type InvoiceSnap = {
@@ -191,6 +198,14 @@ export default function Pos(props: PosProps = {}) {
   const [pendingEnroll, setPendingEnroll] = useState<PendingEnroll | null>(null)
   const [savedMembershipMsg, setSavedMembershipMsg] = useState<MemberMessage | null>(null)
   const [savedMembershipNote, setSavedMembershipNote] = useState('')
+  // Loyalty: the member for the phone typed here, points used on this bill (chosen automatically), gifts and offers added
+  const [loyaltyMember, setLoyaltyMember] = useState<(LoyaltyLookup & { products: { id: string; name: string; category: string }[] }) | null>(null)
+  const [pointsToUse, setPointsToUse] = useState(0)
+  const [claimedVouchers, setClaimedVouchers] = useState<string[]>([])
+  const [billOffers, setBillOffers] = useState<GiftOffer[]>([])
+  const [addedOffers, setAddedOffers] = useState<string[]>([])
+  const [enrollingLoyalty, setEnrollingLoyalty] = useState(false)
+  const [savedLoyaltyNote, setSavedLoyaltyNote] = useState('')
   const [error, setError] = useState('')
   const [invoice, setInvoice] = useState<InvoiceSnap | null>(null)
   const [cashReceived, setCashReceived] = useState<string>('')
@@ -334,7 +349,83 @@ export default function Pos(props: PosProps = {}) {
   }, [customerPhone10, subtotal, items, manualDiscountValue, manualDiscountType, appliedCoupon, want?.value, want?.type, want?.d.total, currentMember?.id, mshipApplied, mshipRemoved])
   /* eslint-enable react-hooks/exhaustive-deps */
 
-  const discountedSubtotal = Math.max(0, subtotal - couponDiscount - manualDiscountAmount)
+  // ── Loyalty on this bill ──────────────────────────────────────────────
+  const refreshLoyalty = async (phone: string) => {
+    try { setLoyaltyMember(await loyaltyLookupAction(phone)) } catch { setLoyaltyMember(null) }
+  }
+   
+  useEffect(() => {
+    setPointsToUse(0)
+    setClaimedVouchers([])
+    setAddedOffers([])
+    setItems(prev => (prev.some(i => i.free) ? prev.filter(i => !i.free) : prev))
+    if (customerPhone10.length !== 10) { setLoyaltyMember(null); return }
+    let live = true
+    loyaltyLookupAction(customerPhone10).then(m => { if (live) setLoyaltyMember(m) }).catch(() => { if (live) setLoyaltyMember(null) })
+    return () => { live = false }
+  }, [customerPhone10])
+  useEffect(() => {
+    let live = true
+    listBillOffersAction().then(o => { if (live) setBillOffers(o) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+   
+
+  const loyaltyAvailable = loyaltyMember?.customer?.available ?? 0
+  const giftPointsReserved = loyaltyMember?.customer
+    ? loyaltyMember.vouchers.filter(v => claimedVouchers.includes(v.id)).reduce((a, v) => a + (v.pointsCost || 0), 0)
+    : 0
+  const pidOf = (i: PosItem) => (i.parentProductId ? i.parentProductId : toProductId(i.id))
+  const loyaltyCap = (() => {
+    if (!loyaltyMember?.customer || !loyaltyMember.enabled) return null
+    const prods = loyaltyMember.products
+    const lines = items.filter(i => !i.free && i.qty > 0 && i.lineTotal > 0).map(i => ({ productId: pidOf(i), name: i.name, price: i.lineTotal / i.qty, qty: i.qty }))
+    return redeemCap({
+      cfg: loyaltyMember.config, items: lines, catOf: id => prods.find(p => p.id === id)?.category ?? '', subtotal,
+      remaining: Math.max(0, subtotal - couponDiscount - manualDiscountAmount),
+      // points set aside for free gifts already added to this bill can't also pay for a discount
+      available: loyaltyMember.customer.available - giftPointsReserved,
+      couponApplied: !!appliedCoupon, manualApplied: manualDiscountAmount > 0, rewardApplied: claimedVouchers.length > 0,
+    })
+  })()
+  // Points are chosen automatically: the most the shop's rules allow on this bill amount (the cashier can't change them)
+  const autoPoints = loyaltyCap && loyaltyCap.maxPoints > 0 && loyaltyCap.maxPoints >= loyaltyCap.minPoints ? loyaltyCap.maxPoints : 0
+   
+  useEffect(() => { if (pointsToUse !== autoPoints) setPointsToUse(autoPoints) }, [autoPoints, pointsToUse])
+   
+  const loyaltyPoints = loyaltyCap && autoPoints > 0 ? Math.min(pointsToUse, loyaltyCap.maxPoints) : 0
+  const loyaltyDiscount = loyaltyMember?.customer && loyaltyPoints > 0 ? pointsValue(loyaltyPoints, loyaltyMember.config) : 0
+  // The loyalty discount is stored with the bill's manual discount so every receipt and total stays consistent
+  const manualDiscountForBill = manualDiscountAmount + loyaltyDiscount
+
+  // Bill offers (work for any customer): which ones this bill qualifies for right now
+  const offerEntitled = (() => {
+    if (!billOffers.length) return []
+    const lines = items.filter(i => !i.free && i.qty > 0 && i.lineTotal > 0).map(i => ({ productId: pidOf(i), name: i.name, price: i.lineTotal / i.qty, qty: i.qty }))
+    const paid = Math.max(0, subtotal - couponDiscount - manualDiscountForBill)
+    return offerEntitlements(billOffers, lines, paid, Date.now(), !!loyaltyMember?.customer)
+  })()
+
+  const addGiftLine = (productId: string | null, qty: number): boolean => {
+    const prod = products.find(pr => String(pr.id) === String(productId))
+    if (!prod) return false
+    setItems(prev => [...prev, { ...makePosItem(prod, qty), id: `gift-${Date.now()}-${prev.length}`, parentProductId: String(prod.id), basePrice: 0, lineTotal: 0, free: true, note: 'FREE GIFT' }])
+    return true
+  }
+  const enrolLoyalty = async () => {
+    if (enrollingLoyalty) return
+    setEnrollingLoyalty(true)
+    try {
+      await unwrap(loyaltyRegisterAction({ phone: customerPhone10, name: customer.name }, role ?? undefined))
+      await refreshLoyalty(customerPhone10)
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Could not add the customer.')
+    } finally {
+      setEnrollingLoyalty(false)
+    }
+  }
+
+  const discountedSubtotal = Math.max(0, subtotal - couponDiscount - manualDiscountForBill)
 
   const totalGst = billGstEnabled
     ? (gstType === 'percent'
@@ -823,6 +914,11 @@ export default function Pos(props: PosProps = {}) {
     setPendingEnroll(null)
     setSavedMembershipMsg(null)
     setSavedMembershipNote('')
+    setSavedLoyaltyNote('')
+    setLoyaltyMember(null)
+    setPointsToUse(0)
+    setClaimedVouchers([])
+    setAddedOffers([])
     setError('')
     setShipping('0')
     setRemarks('')
@@ -952,6 +1048,16 @@ export default function Pos(props: PosProps = {}) {
     // Validate required phone
     const normalizedPhone = normalizePhone(customer.phone || '')
     if (!normalizedPhone) { setError('Please enter a valid Indian mobile number (e.g. 9876543210 or +91 9876543210)'); return }
+    // Loyalty: points used plus points set aside for gifts can't be more than the member has; added offers must still apply
+    if (loyaltyMember?.customer && loyaltyPoints + giftPointsReserved > loyaltyMember.customer.available) {
+      setError(`This bill uses ${loyaltyPoints + giftPointsReserved} loyalty points (discount + gifts) but ${loyaltyMember.customer.name || 'the customer'} has only ${loyaltyMember.customer.available}.`)
+      return
+    }
+    const stillEntitled = new Set(offerEntitled.map(e => e.key))
+    if (addedOffers.some(k => !stillEntitled.has(k))) {
+      setError('The bill no longer qualifies for a free gift that was added. Remove that free gift line, or change the bill back.')
+      return
+    }
     // Validate payment amount (only required for cash)
     if (paymentType === 'cash' && !cashReceived.trim()) { setError('Enter the amount received from customer'); return }
     if (paymentType === 'cash' && cashReceivedNum < total) { setError(`Insufficient payment. Customer still owes ${formatCurrency(total - cashReceivedNum)}`); return }
@@ -984,14 +1090,14 @@ export default function Pos(props: PosProps = {}) {
           isManual: item.source === 'manual' || item.category === 'Unregistered',
           category: item.category || null,
           note: item.note || null,
-        })),
+        }) as StructuredOrderItem & { free?: boolean }).map((line, idx) => (items[idx].free ? { ...line, free: true } : line)),
         shipping: Number(shipping || 0),
         status: 'completed',
         orderMode: ordermode,
         orderType: getOrderType(),
         deliveryCharge: Number(shipping || 0),
         discountAmount: couponDiscount,
-        manualDiscountAmount,
+        manualDiscountAmount: manualDiscountForBill,
         manualDiscountType,
         manualDiscountValue: manualDiscountNumeric,
         couponCode: appliedCoupon?.code,
@@ -1017,7 +1123,7 @@ export default function Pos(props: PosProps = {}) {
         payment_mode: paymentMode,
         payment_method: paymentMode,
         discount_amount: couponDiscount,
-        manual_discount_amount: manualDiscountAmount,
+        manual_discount_amount: manualDiscountForBill,
         delivery_charge: Number(shipping || 0),
         remarks: remarks.trim(),
         reference_number: referenceNumber.trim(),
@@ -1048,6 +1154,16 @@ export default function Pos(props: PosProps = {}) {
           alert(`The bill was saved, but the membership could not be set up: ${e instanceof Error ? e.message : 'unknown error'}. You can do it from the Membership screen.`)
         }
       }
+      // Loyalty: take the points used, give the points earned, mark gifts claimed (everything is re-checked from the saved bill)
+      if (loyaltyMember?.customer) {
+        const settled = await loyaltySettleAction({ orderId: created.orderId, phone: customerPhone10, pointsUsed: loyaltyPoints, voucherIds: claimedVouchers }, role ?? undefined).catch(() => null)
+        if (settled && (settled.earned > 0 || settled.used > 0)) {
+          setSavedLoyaltyNote(`${loyaltyMember.customer.name || 'Customer'}: earned ${settled.earned} points${settled.used > 0 ? ` · used ${settled.used}` : ''} · balance ${settled.balance}`)
+        }
+      }
+      if (addedOffers.length > 0) {
+        void recordOffersGivenAction(offerEntitled.filter(e => addedOffers.includes(e.key)).map(e => ({ offerId: e.key.replace(/^offer:/, ''), qty: e.qty })))
+      }
       const createdInvoice: InvoiceSnap = {
         id: created.orderId,
         invoiceNo: created.invoiceNo,
@@ -1058,7 +1174,7 @@ export default function Pos(props: PosProps = {}) {
         shipping: Number(shipping || 0),
         couponCode: appliedCoupon?.code,
         couponDiscount,
-        manualDiscountAmount,
+        manualDiscountAmount: manualDiscountForBill,
         manualDiscountType,
         manualDiscountValue: manualDiscountNumeric,
         gstAmount: totalGst,
@@ -1083,6 +1199,8 @@ export default function Pos(props: PosProps = {}) {
       void persistInvoicePdf(createdInvoice)
       setPendingEnroll(null)
       setMshipApplied(null)
+      setClaimedVouchers([])
+      setAddedOffers([])
       setItems([])
       setCustomer({ name: '', phone: '', address: '' })
       setSplitInputs({ cash: '', card: '', qr: '' })
@@ -1288,8 +1406,9 @@ export default function Pos(props: PosProps = {}) {
             </button>
           </div>
 
-          {(savedMembershipNote || savedMembershipMsg) && (
+          {(savedMembershipNote || savedMembershipMsg || savedLoyaltyNote) && (
             <div className="mt-3 space-y-2">
+              {savedLoyaltyNote && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">⭐ {savedLoyaltyNote}</div>}
               {savedMembershipNote && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{savedMembershipNote}</div>}
               {savedMembershipMsg && (
                 <button
@@ -1812,6 +1931,79 @@ export default function Pos(props: PosProps = {}) {
                 onRegistered={r => membership.setData(d => applyResult(d, r))}
               />
 
+              {/* Loyalty: member card, automatic points and free gifts */}
+              {customerPhone10.length === 10 && loyaltyMember?.enabled && (
+                <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 space-y-2">
+                  {!loyaltyMember.customer ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11px] font-semibold text-emerald-900">Not in the loyalty programme yet.</span>
+                      <button type="button" onClick={() => void enrolLoyalty()} disabled={enrollingLoyalty}
+                        className="px-3 py-1.5 rounded-lg bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-60 cursor-pointer">
+                        {enrollingLoyalty ? 'Adding…' : 'Add to loyalty'}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900">Loyalty · {loyaltyMember.customer.name || loyaltyMember.customer.phone}</span>
+                        <span className="text-xs font-black text-emerald-800">{loyaltyMember.customer.available} pts</span>
+                      </div>
+                      {loyaltyCap && loyaltyCap.maxPoints > 0 ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white/70 px-3 py-1.5" title="Points are chosen automatically for the bill amount and can't be changed">
+                          <span className="flex items-center gap-1.5 text-xs font-black text-emerald-900"><Lock size={13} className="text-emerald-700" /> {loyaltyPoints > 0 ? `${loyaltyPoints} points` : 'No points on this bill'}</span>
+                        </div>
+                      ) : (
+                        loyaltyCap?.reason && <p className="text-[10px] font-semibold text-emerald-900/70">{loyaltyCap.reason}</p>
+                      )}
+                      {loyaltyDiscount > 0 && (
+                        <p className="text-[11px] font-bold text-emerald-800">{loyaltyPoints} points = {formatCurrency(loyaltyDiscount)} off this bill</p>
+                      )}
+                      {loyaltyMember.vouchers.length > 0 && (
+                        <div className="space-y-1.5 border-t border-emerald-200 pt-2">
+                          <span className="block text-[10px] font-black uppercase tracking-wider text-emerald-900">Free gifts unlocked</span>
+                          {loyaltyMember.vouchers.map(v => {
+                            const added = claimedVouchers.includes(v.id)
+                            const left = loyaltyAvailable - loyaltyPoints - giftPointsReserved
+                            return (
+                              <div key={v.id} className="flex items-center justify-between gap-2 text-[11px]">
+                                <span className="font-semibold">{v.name} × {v.giftQty}{v.pointsCost > 0 && <span className="text-emerald-800/70"> · uses {v.pointsCost} pts</span>}</span>
+                                <button type="button" disabled={added || (v.pointsCost || 0) > left}
+                                  title={(v.pointsCost || 0) > left && !added ? 'Not enough points left for this gift while points are used on the bill' : undefined}
+                                  onClick={() => { if (addGiftLine(v.productId, v.giftQty)) setClaimedVouchers(c => [...c, v.id]) }}
+                                  className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
+                                  {added ? 'Added' : 'Add to bill'}
+                                </button>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Offers on the bill: shown when the bill qualifies, added with one tap */}
+              {offerEntitled.length > 0 && (
+                <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+                  <span className="block text-[10px] font-black uppercase tracking-wider text-amber-900">Offer on this bill</span>
+                  {offerEntitled.map(e => {
+                    const prod = products.find(pr => String(pr.id) === String(e.productId))
+                    const added = addedOffers.includes(e.key)
+                    return (
+                      <div key={e.key} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-amber-950">{e.name}: free {e.qty} × {prod?.name ?? 'item'}</span>
+                        <button type="button" disabled={added || !prod}
+                          onClick={() => { if (addGiftLine(e.productId, e.qty)) setAddedOffers(a => [...a, e.key]) }}
+                          className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
+                          {added ? 'Added' : 'Add free gift'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
               {/* Coupon Code */}
               <div>
                 <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Coupon Code</label>
@@ -1933,6 +2125,12 @@ export default function Pos(props: PosProps = {}) {
                   </div>
                 )}
 
+                {loyaltyDiscount > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black text-[#374151]">Loyalty points ({loyaltyPoints} pts)</span>
+                    <span className="text-[12px] font-black text-green-700">- {formatCurrency(loyaltyDiscount)}</span>
+                  </div>
+                )}
                 {membershipFee > 0 && (
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-[#374151]">Membership fee · {pendingEnroll?.planName}</span>

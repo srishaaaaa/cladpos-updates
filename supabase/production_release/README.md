@@ -25,6 +25,7 @@ Run these files, in this order, the same way:
 | 261117-0036 | `20261117_0036_exchange_bill_options.sql` | Exchange bill: coupon, discount, GST, delivery |
 | 261118-0037 | `20261118_0037_return_adjustments.sql` | Refund adjustments on a plain return |
 | 261119-0038 | `20261119_0038_membership.sql` | Membership: plans, members, fees, WhatsApp messages |
+| 261120-0039 | `20261120_0039_loyalty.sql` | Loyalty: points, free gifts, offers, vouchers, messages |
 
 ## Notes
 - Production must already have migrations 0001 to 0027 (the files in `../migrations`).
