@@ -52,7 +52,9 @@ import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type
 import { waLink } from '../lib/membershipMessages'
 import { unwrap } from '../lib/actionResult'
 import { BRAND_EN } from '../lib/brand'
-import { UpiQrCard } from '../components/common/UpiQrCard'
+import { UpiPaymentPanel } from '../components/pos/UpiPaymentPanel'
+import { upiChannelLabel } from '../lib/upiQr'
+import { makePayToken, payUrl } from '../lib/payLink'
 import { useUpiConfig, useUpiStore } from '../store/upiSettings'
 import { manualWithoutLoyalty, type LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import { redeemCap, pointsValue } from '../lib/loyalty/engine'
@@ -199,6 +201,10 @@ export default function Pos(props: PosProps = {}) {
   // Membership: plans and members, the member discount sitting in the manual-discount slot, and a plan chosen on this bill
   const membership = useMembership()
   const upiCfg = useUpiConfig()
+  const savedUpiPhone = useUpiStore(s => s.upi.phone)
+  const [upiVia, setUpiVia] = useState('')
+  const [linkSent, setLinkSent] = useState(false)
+  const [sendingLink, setSendingLink] = useState(false)
   useEffect(() => { void useUpiStore.getState().load() }, [])
   const [mshipApplied, setMshipApplied] = useState<{ memberNo: string; plan: string; pct: number; offerPct: number; fixed?: number; phone: string } | null>(null)
   const [mshipRemoved, setMshipRemoved] = useState<string | null>(null)
@@ -458,6 +464,32 @@ export default function Pos(props: PosProps = {}) {
       : Math.max(0, Number(gstInput) || 0))
     : 0
   const total = Math.max(0, discountedSubtotal + (Number(shipping || 0) || 0) + totalGst + membershipFee)
+
+  // UPI: how the payment came through (kept with the bill), and the WhatsApp payment link
+  const upiViaValue = upiVia || (linkSent ? 'whatsapp_link' : 'counter_qr')
+  const sendPayLink = (amount: number) => {
+    if (!upiCfg || amount <= 0 || customerPhone10.length !== 10 || sendingLink) return
+    setSendingLink(true)
+    try {
+      const amt = `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`
+      const first = (customer.name || 'there').trim().split(' ')[0]
+      const text = [
+        `Hi ${first}! Your bill at ${BRAND_EN} is ${amt}.`,
+        '',
+        `Pay by UPI: ${payUrl(makePayToken(amount, customer.name))}`,
+        `Pay to: ${upiCfg.name || BRAND_EN}`,
+        `UPI ID: ${upiCfg.id}`,
+        ...(upiCfg.phone ? [`GPay number: ${upiCfg.phone.slice(0, 5)} ${upiCfg.phone.slice(5)}`] : []),
+        `Amount: ${amt}`,
+        '',
+        'After paying, please show the confirmation at the counter.',
+      ].join('\n')
+      window.open(toWhatsAppUrl(customerPhone10, text), '_blank', 'noopener,noreferrer')
+      setLinkSent(true) // if they then pay it, it is recorded as paid through the WhatsApp link
+    } finally {
+      setSendingLink(false)
+    }
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const itemQtyMap = useMemo(() => {
@@ -938,6 +970,8 @@ export default function Pos(props: PosProps = {}) {
     setMshipRemoved(null)
     setPendingEnroll(null)
     setSavedMembershipMsg(null)
+    setUpiVia('')
+    setLinkSent(false)
     setSavedMembershipNote('')
     setSavedLoyaltyNote('')
     setLoyaltyMember(null)
@@ -1154,6 +1188,12 @@ export default function Pos(props: PosProps = {}) {
         reference_number: referenceNumber.trim(),
         billing_date: effectiveBillingDate,
       }).eq('id', created.orderId)
+      // How the UPI payment came through (kept apart from the totals update so an older database never blocks a sale)
+      const usedUpi = ordermode !== 'online' && (paymentType === 'qr' || (paymentType === 'split' && splitAmounts.qr > 0))
+      if (usedUpi) {
+        const upiUpdate = await supabase.from('orders').update({ upi_channel: upiViaValue }).eq('id', created.orderId)
+        if (upiUpdate.error) console.warn('Could not save the UPI channel on the bill:', upiUpdate.error.message)
+      }
       // Membership details on the bill (kept apart from the totals update above so an older database never blocks a sale)
       const enroll = pendingEnroll && pendingEnroll.phone === customerPhone10 ? pendingEnroll : null
       const enrollLabel = enroll ? (enroll.kind === 'upgrade' ? `Upgraded to ${enroll.planName}` : `${enroll.planName} ${enroll.kind === 'activate' ? 'activated' : 'renewed'}`) : null
@@ -1219,7 +1259,7 @@ export default function Pos(props: PosProps = {}) {
         address: customer.address.trim() || 'POS Counter',
         amountReceived: paymentType === 'split' ? total : cashReceivedNum,
         balanceReturned: paymentType === 'split' ? 0 : balanceToReturn,
-        paymentMode: ordermode === 'online' ? 'Online' : paymentDisplayLabel(paymentType, splitAmounts),
+        paymentMode: ordermode === 'online' ? 'Online' : `${paymentDisplayLabel(paymentType, splitAmounts)}${usedUpi ? ` · ${upiChannelLabel(upiViaValue)}` : ''}`,
         paymentMethod: paymentMode,
       }
       // remember the birthday for the Birthdays tab (does nothing if it was left blank)
@@ -1231,6 +1271,8 @@ export default function Pos(props: PosProps = {}) {
       }
       setInvoice(createdInvoice)
       void persistInvoicePdf(createdInvoice)
+      setUpiVia('')
+      setLinkSent(false)
       setPendingEnroll(null)
       setMshipApplied(null)
       setClaimedVouchers([])
@@ -2215,10 +2257,17 @@ export default function Pos(props: PosProps = {}) {
                 </div>
               </div>
 
-              {/* UPI: a QR the customer scans to pay the GPay part of the bill */}
-              {upiCfg && ordermode !== 'online' && (() => {
-                const qrAmount = paymentType === 'qr' ? total : paymentType === 'split' ? splitAmounts.qr : 0
-                return qrAmount > 0 ? <UpiQrCard upi={upiCfg} amount={qrAmount} shop={BRAND_EN} label="Pay" /> : null
+              {/* UPI: how it came through, the scan-to-pay QR and the WhatsApp payment link */}
+              {ordermode !== 'online' && (paymentType === 'qr' || (paymentType === 'split' && splitAmounts.qr > 0)) && (() => {
+                const upiAmount = paymentType === 'qr' ? total : splitAmounts.qr
+                return (
+                  <UpiPaymentPanel
+                    amount={upiAmount} cfg={upiCfg} savedPhone={savedUpiPhone} shop={BRAND_EN}
+                    via={upiViaValue} onVia={setUpiVia} onOpenSettings={() => navigate('/dashboard?tab=settings')}
+                    canSendLink={!!upiCfg && upiAmount > 0 && customerPhone10.length === 10} onSendLink={() => sendPayLink(upiAmount)}
+                    sending={sendingLink} linkSent={linkSent} heading={paymentType === 'split' ? 'Collect the UPI part,' : 'Collect'}
+                  />
+                )
               })()}
 
               {/* Amount Received (shown for all payment modes) */}
@@ -2262,7 +2311,7 @@ export default function Pos(props: PosProps = {}) {
               </div>
               )}
 
-              {ordermode !== 'online' && paymentType !== 'split' && (
+              {ordermode !== 'online' && paymentType !== 'split' && paymentType !== 'qr' && (
               <div>
                 <div className="border border-gray-200 rounded-xl p-2.5 bg-white">
                   <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-0.5">

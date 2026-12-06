@@ -39,6 +39,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'))
 const Pos = lazyWithRetry(() => import('./pages/Pos'))
 const DigitalInvoice = lazyWithRetry(() => import('./pages/DigitalInvoice'))
+const PayPage = lazyWithRetry(() => import('./pages/PayPage'))
 const Login = lazyWithRetry(() => import('./pages/Login'))
 const AdminLogin = lazyWithRetry(() => import('./pages/AdminLogin'))
 
@@ -204,6 +205,14 @@ function AppShell() {
                   <Pos />
                 </Suspense>
               </PosGuard>
+            }
+          />
+          <Route
+            path="/pay/:token"
+            element={
+              <Suspense fallback={<LoadingSpinner />}>
+                <PayPage />
+              </Suspense>
             }
           />
           <Route

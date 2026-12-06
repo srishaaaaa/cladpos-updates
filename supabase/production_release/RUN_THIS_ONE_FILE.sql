@@ -1,4 +1,4 @@
--- ONE FILE TO RUN: exchange bill options (0036), refund adjustments (0037), membership (0038), loyalty (0039), UPI settings (0040).
+-- ONE FILE TO RUN: exchange bill options (0036), refund adjustments (0037), membership (0038), loyalty (0039), UPI settings (0040), UPI channel (0041).
 -- Needs the earlier exchange migration (0035) already run. Safe to run more than once.
 
 
@@ -540,5 +540,18 @@ ALTER TABLE public.store_settings
   ADD COLUMN IF NOT EXISTS upi_qr_minutes INTEGER NOT NULL DEFAULT 5;
 
 INSERT INTO public.store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+NOTIFY pgrst, 'reload schema';
+
+
+-- >>>>>>>>>> 20261122_0041_upi_channel <<<<<<<<<<
+-- ====================================================================
+-- Migration 0041: How a UPI payment reached the shop (ported from daddys-mens)
+--   counter_qr, whatsapp_link, guest_phone, gpay_number, other. Kept with the bill so payments from a
+--   WhatsApp link, the counter QR and a guest's phone can be told apart in reports.
+-- Safe to run multiple times.
+-- ====================================================================
+
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS upi_channel TEXT;
 
 NOTIFY pgrst, 'reload schema';

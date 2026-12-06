@@ -226,6 +226,10 @@ export default function Dashboard() {
     return 'billing'
   })
   const { setCurrentTab } = useNavigationStore()
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tab') as TabKey | null
+    if (t) setTab(prev => (prev === t ? prev : t))
+  }, [location.search])
   const [cartItemToInject, setCartItemToInject] = useState<string | null>(null)
 
   // Sync tab with navigation store

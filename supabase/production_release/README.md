@@ -27,6 +27,7 @@ Run these files, in this order, the same way:
 | 261119-0038 | `20261119_0038_membership.sql` | Membership: plans, members, fees, WhatsApp messages |
 | 261120-0039 | `20261120_0039_loyalty.sql` | Loyalty: points, free gifts, offers, vouchers, messages |
 | 261121-0040 | `20261121_0040_upi_settings.sql` | UPI payment details (QR) |
+| 261122-0041 | `20261122_0041_upi_channel.sql` | How a UPI payment came through (counter QR, WhatsApp link...) |
 
 ## Notes
 - Production must already have migrations 0001 to 0027 (the files in `../migrations`).
