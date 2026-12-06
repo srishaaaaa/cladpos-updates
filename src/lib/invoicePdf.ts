@@ -1,3 +1,4 @@
+import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
 import { BRAND_ADDRESS, BRAND_EN, BRAND_PHONE_DISPLAY, BRAND_ACCENT, BRAND_ACCENT_SOFT } from './brand'
@@ -19,6 +20,7 @@ export type InvoicePdfData = {
   manualDiscountAmount?: number
   gstAmount?: number
   membershipFee?: number
+  loyalty?: LoyaltyReceipt | null
   couponCode?: string | null
   paymentMode?: string
 }
@@ -141,6 +143,7 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   const rows: Array<[string, string, string]> = [['Subtotal', money(data.subtotal), ink]]
   if ((data.discountAmount || 0) > 0) rows.push([`Coupon${data.couponCode ? ` (${data.couponCode})` : ''}`, `-${money(data.discountAmount || 0)}`, BRAND_ACCENT])
   if ((data.manualDiscountAmount || 0) > 0) rows.push(['Discount', `-${money(data.manualDiscountAmount || 0)}`, BRAND_ACCENT])
+  if ((data.loyalty?.discount || 0) > 0) rows.push([`Loyalty points (${data.loyalty?.usedPoints ?? 0} pts)`, `-${money(data.loyalty?.discount || 0)}`, BRAND_ACCENT])
   if ((data.gstAmount || 0) > 0) rows.push(['GST', money(data.gstAmount || 0), ink])
   if ((data.membershipFee || 0) > 0) rows.push(['Membership fee', money(data.membershipFee || 0), ink])
   rows.push(['Delivery', (data.shipping || 0) > 0 ? money(data.shipping) : 'FREE', ink])
@@ -154,6 +157,20 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   doc.setTextColor(primaryColor)
   doc.text('TOTAL', 143, y + 6, { align: 'right' })
   doc.text(money(data.total), right - 4, y + 6, { align: 'right' })
+  if (data.loyalty?.summary) {
+    const sm = data.loyalty.summary
+    let ly = y + 16
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(primaryColor)
+    doc.text('LOYALTY POINTS', 143, ly, { align: 'right' })
+    doc.setFont('helvetica', 'normal')
+    for (const [k, v] of [['Previous balance', sm.prev], ['Earned on this bill', sm.earned], ['Used on this bill', sm.used], ['Balance now', sm.balance]] as const) {
+      ly += 5
+      doc.text(k, 143, ly, { align: 'right' })
+      doc.text(`${v} pts`, right - 4, ly, { align: 'right' })
+    }
+  }
 
   y = 275
   doc.setDrawColor('#d8dce0')

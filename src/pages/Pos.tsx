@@ -51,10 +51,11 @@ import { enrollFromBillingAction, attachMemberToOrderAction, markMessageAction }
 import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type MemberMessage } from '../lib/membershipTypes'
 import { waLink } from '../lib/membershipMessages'
 import { unwrap } from '../lib/actionResult'
+import { manualWithoutLoyalty, type LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import { redeemCap, pointsValue } from '../lib/loyalty/engine'
 import { offerEntitlements } from '../lib/loyalty/gifts'
 import type { GiftOffer, LoyaltyLookup } from '../lib/loyalty/types'
-import { listBillOffersAction, loyaltyLookupAction, loyaltyRegisterAction, loyaltySettleAction, recordOffersGivenAction } from '../services/loyaltyActions'
+import { allProducts, type ProductRef, listBillOffersAction, loyaltyLookupAction, loyaltyRegisterAction, loyaltySettleAction, recordOffersGivenAction } from '../services/loyaltyActions'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type PosItem = Product & {
@@ -86,6 +87,7 @@ type InvoiceSnap = {
   manualDiscountValue: number
   gstAmount: number
   membershipFee?: number
+  loyalty?: LoyaltyReceipt | null
   total: number
   customerName: string
   phone: string
@@ -205,6 +207,7 @@ export default function Pos(props: PosProps = {}) {
   const [billOffers, setBillOffers] = useState<GiftOffer[]>([])
   const [addedOffers, setAddedOffers] = useState<string[]>([])
   const [enrollingLoyalty, setEnrollingLoyalty] = useState(false)
+  const [giftRefs, setGiftRefs] = useState<ProductRef[]>([])
   const [savedLoyaltyNote, setSavedLoyaltyNote] = useState('')
   const [error, setError] = useState('')
   const [invoice, setInvoice] = useState<InvoiceSnap | null>(null)
@@ -367,6 +370,7 @@ export default function Pos(props: PosProps = {}) {
   useEffect(() => {
     let live = true
     listBillOffersAction().then(o => { if (live) setBillOffers(o) }).catch(() => {})
+    allProducts().then(r => { if (live) setGiftRefs(r) }).catch(() => {})
     return () => { live = false }
   }, [])
    
@@ -406,8 +410,24 @@ export default function Pos(props: PosProps = {}) {
     return offerEntitlements(billOffers, lines, paid, Date.now(), !!loyaltyMember?.customer)
   })()
 
-  const addGiftLine = (productId: string | null, qty: number): boolean => {
-    const prod = products.find(pr => String(pr.id) === String(productId))
+  // A free gift is its own ₹0 line; it can be a plain product or one variant of a product (the variant's stock is used)
+  const addGiftLine = async (giftId: string | null, qty: number): Promise<boolean> => {
+    const ref = giftRefs.find(r => r.id === String(giftId))
+    if (ref?.parentId) {
+      const parent = products.find(pr => String(pr.id) === ref.parentId)
+      if (!parent) return false
+      let vars = getVariants(ref.parentId)
+      if (!vars || vars.length === 0) vars = await fetchVariantsByProduct(ref.parentId)
+      const v = vars?.find(x => x.id === ref.id)
+      if (!v) return false
+      const gp: Product = {
+        ...parent, id: v.id, name: `${parent.name} - ${v.variantName}`, price: v.price, offerPrice: null, stock: v.stock, stockQuantity: v.stock,
+        hasVariants: false, unitType: 'unit', baseQuantity: 1, unitLabel: v.sizeLabel || v.variantName || 'piece',
+      }
+      setItems(prev => [...prev, { ...makePosItem(gp, qty), id: `gift-${Date.now()}-${prev.length}`, variantId: v.id, variantName: v.variantName, parentProductId: ref.parentId, basePrice: 0, lineTotal: 0, free: true, note: 'FREE GIFT' }])
+      return true
+    }
+    const prod = products.find(pr => String(pr.id) === String(giftId))
     if (!prod) return false
     setItems(prev => [...prev, { ...makePosItem(prod, qty), id: `gift-${Date.now()}-${prev.length}`, parentProductId: String(prod.id), basePrice: 0, lineTotal: 0, free: true, note: 'FREE GIFT' }])
     return true
@@ -1155,8 +1175,16 @@ export default function Pos(props: PosProps = {}) {
         }
       }
       // Loyalty: take the points used, give the points earned, mark gifts claimed (everything is re-checked from the saved bill)
+      let receiptLoyalty: LoyaltyReceipt | null = null
       if (loyaltyMember?.customer) {
         const settled = await loyaltySettleAction({ orderId: created.orderId, phone: customerPhone10, pointsUsed: loyaltyPoints, voucherIds: claimedVouchers }, role ?? undefined).catch(() => null)
+        const showSummary = !!settled && loyaltyMember.config.display.receiptSummary
+        if (loyaltyDiscount > 0 || showSummary) {
+          receiptLoyalty = {
+            usedPoints: loyaltyPoints, discount: loyaltyDiscount,
+            summary: settled && showSummary ? { prev: settled.balance - settled.earned + settled.used, earned: settled.earned, used: settled.used, balance: settled.balance } : null,
+          }
+        }
         if (settled && (settled.earned > 0 || settled.used > 0)) {
           setSavedLoyaltyNote(`${loyaltyMember.customer.name || 'Customer'}: earned ${settled.earned} points${settled.used > 0 ? ` · used ${settled.used}` : ''} · balance ${settled.balance}`)
         }
@@ -1179,6 +1207,7 @@ export default function Pos(props: PosProps = {}) {
         manualDiscountValue: manualDiscountNumeric,
         gstAmount: totalGst,
         membershipFee,
+        loyalty: receiptLoyalty,
         total,
         customerName: customer.name.trim() || 'Walk-in Customer',
         phone: normalizedPhone,
@@ -1267,9 +1296,10 @@ export default function Pos(props: PosProps = {}) {
         subtotal: inv.subtotal,
         shipping: inv.shipping,
         discountAmount: inv.couponDiscount,
-        manualDiscountAmount: inv.manualDiscountAmount,
+        manualDiscountAmount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
         gstAmount: inv.gstAmount,
         membershipFee: inv.membershipFee,
+        loyalty: inv.loyalty,
         couponCode: inv.couponCode,
         paymentMode: inv.paymentMode,
         total: inv.total,
@@ -1294,9 +1324,10 @@ export default function Pos(props: PosProps = {}) {
       subtotal: inv.subtotal,
       shipping: inv.shipping,
       couponDiscount: inv.couponDiscount,
-      manualDiscount: inv.manualDiscountAmount,
+      manualDiscount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
       totalGst: inv.gstAmount,
       membershipFee: inv.membershipFee,
+      loyalty: inv.loyalty,
       total: inv.total,
     })
   }
@@ -1456,9 +1487,10 @@ export default function Pos(props: PosProps = {}) {
             total={invoice.total}
             status="Completed"
             discountAmount={invoice.couponDiscount || 0}
-            manualDiscountAmount={invoice.manualDiscountAmount || 0}
+            manualDiscountAmount={manualWithoutLoyalty(invoice.manualDiscountAmount || 0, invoice.loyalty)}
             gstAmount={invoice.gstAmount || 0}
             membershipFee={invoice.membershipFee || 0}
+            loyalty={invoice.loyalty}
             couponCode={invoice.couponCode}
           />
         </div>
@@ -1969,7 +2001,7 @@ export default function Pos(props: PosProps = {}) {
                                 <span className="font-semibold">{v.name} × {v.giftQty}{v.pointsCost > 0 && <span className="text-emerald-800/70"> · uses {v.pointsCost} pts</span>}</span>
                                 <button type="button" disabled={added || (v.pointsCost || 0) > left}
                                   title={(v.pointsCost || 0) > left && !added ? 'Not enough points left for this gift while points are used on the bill' : undefined}
-                                  onClick={() => { if (addGiftLine(v.productId, v.giftQty)) setClaimedVouchers(c => [...c, v.id]) }}
+                                  onClick={() => { void addGiftLine(v.productId, v.giftQty).then(ok => { if (ok) setClaimedVouchers(c => [...c, v.id]) }) }}
                                   className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
                                   {added ? 'Added' : 'Add to bill'}
                                 </button>
@@ -1988,13 +2020,13 @@ export default function Pos(props: PosProps = {}) {
                 <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
                   <span className="block text-[10px] font-black uppercase tracking-wider text-amber-900">Offer on this bill</span>
                   {offerEntitled.map(e => {
-                    const prod = products.find(pr => String(pr.id) === String(e.productId))
+                    const giftName = giftRefs.find(r => r.id === e.productId)?.name ?? products.find(pr => String(pr.id) === String(e.productId))?.name
                     const added = addedOffers.includes(e.key)
                     return (
                       <div key={e.key} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-amber-950">{e.name}: free {e.qty} × {prod?.name ?? 'item'}</span>
-                        <button type="button" disabled={added || !prod}
-                          onClick={() => { if (addGiftLine(e.productId, e.qty)) setAddedOffers(a => [...a, e.key]) }}
+                        <span className="font-semibold text-amber-950">{e.name}: free {e.qty} × {giftName ?? 'item'}</span>
+                        <button type="button" disabled={added || !giftName}
+                          onClick={() => { void addGiftLine(e.productId, e.qty).then(ok => { if (ok) setAddedOffers(a => [...a, e.key]) }) }}
                           className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
                           {added ? 'Added' : 'Add free gift'}
                         </button>

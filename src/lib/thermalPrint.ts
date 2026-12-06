@@ -1,3 +1,4 @@
+import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { LOGO_BASE64 } from './logoBase64'
 import { formatCurrency, formatInvoiceNo } from './retail'
@@ -21,6 +22,7 @@ export interface ThermalReceiptData {
   manualDiscount?: number
   totalGst?: number
   membershipFee?: number
+  loyalty?: LoyaltyReceipt | null
   total: number
   storeName?: string
   storePhone?: string
@@ -186,6 +188,12 @@ export function printThermalReceipt(data: ThermalReceiptData) {
                 <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.manualDiscount || 0)}</td>
               </tr>
             ` : ''}
+            ${(data.loyalty?.discount || 0) > 0 ? `
+              <tr style="font-weight: bold;">
+                <td class="text-left" style="font-weight: bold;">Loyalty (${data.loyalty?.usedPoints ?? 0} pts)</td>
+                <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.loyalty?.discount || 0)}</td>
+              </tr>
+            ` : ''}
             ${(data.totalGst || 0) > 0 ? `
               <tr style="font-weight: bold;">
                 <td class="text-left" style="font-weight: bold;">GST</td>
@@ -210,6 +218,12 @@ export function printThermalReceipt(data: ThermalReceiptData) {
             </tr>
           </table>
         </div>
+        ${data.loyalty?.summary ? `
+        <div style="font-size: 11px; font-weight: bold; margin-top: 6px; border-top: 1px dashed #000; padding-top: 4px;">
+          <div>LOYALTY POINTS</div>
+          <div>Previous: ${data.loyalty.summary.prev} · Earned: ${data.loyalty.summary.earned}</div>
+          <div>Used: ${data.loyalty.summary.used} · Balance: ${data.loyalty.summary.balance}</div>
+        </div>` : ''}
 
         <div class="text-center mt-2" style="font-size: 11px; font-weight: bold; color: #000;">
           <div class="font-bold" style="font-weight: bold;">Thank you for shopping at CLAD Clothing!</div>

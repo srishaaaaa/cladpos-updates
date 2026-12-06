@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { BRAND_EN } from '../lib/brand'
 import { run } from '../lib/actionResult'
+import { requireAdmin } from '../lib/role'
 import {
   DEFAULT_SETTINGS, addMonths, daysBetween, feesDue, stateOf, todayIST,
   type Eligibility, type Member, type MemberEvent, type MemberMessage, type MemberSettings, type MessageKind, type Overview, type PayMethod, type PaymentStatus, type Plan, type Source,
@@ -481,14 +482,14 @@ export const enrollFromBillingAction = (i: BillingEnroll) => run(() => enrollFro
 export const setMemberStatusAction = (id: string, active: boolean) => run(() => setMemberStatus(id, active))
 export const markMemberPaidAction = (id: string, method: PayMethod = 'cash', note = '') => run(() => markPaid(id, method, note))
 export const setFeeDueAction = (id: string, dueDate: string) => run(() => setFeeDue(id, dueDate))
-export const savePlanAction = (i: PlanInput) => run(() => savePlan(i))
+export const savePlanAction = (i: PlanInput) => run(async () => { requireAdmin(); return savePlan(i) })
 export const getMembershipSettingsAction = () => run(getSettings)
-export const saveMembershipSettingsAction = (s: MemberSettings) => run(() => saveSettings(s))
+export const saveMembershipSettingsAction = (s: MemberSettings) => run(async () => { requireAdmin(); return saveSettings(s) })
 export const markMessageAction = (id: string, status: 'sent' | 'failed' | 'pending') => run(() => markMessage(id, status))
 export const markMessagesAction = (ids: string[], status: 'sent' | 'failed' | 'pending') => run(() => markMessages(ids.slice(0, 500), status))
 export const deleteMessagesAction = (ids: string[]) => run(() => deleteMessages(ids.slice(0, 500)))
 export const eligibilityMessageAction = (phone: string, name: string, planId: string) => run(() => eligibilityMessage(phone, name, planId))
-export const queueOfferAction = (planId: string, text: string) => run(() => queueOffer(planId, text))
+export const queueOfferAction = (planId: string, text: string) => run(async () => { requireAdmin(); return queueOffer(planId, text) })
 export const attachMemberToOrderAction = (orderId: string, memberNo: string) => attachToOrder(orderId, memberNo)
 
 /** Phone-number suggestions while typing: customers from earlier bills (newest first). */

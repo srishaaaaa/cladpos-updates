@@ -79,6 +79,8 @@ import { BarcodeRedirectDialog } from '../components/pos/BarcodeRedirectDialog'
 import { exportAnalyticsToCSV } from '../services/analyticsExport'
 import { BRAND_EN, BRAND_LOGO, BRAND_ICON } from '../lib/brand'
 import LoyaltyPanel from '../components/loyalty/LoyaltyPanel'
+import { orderLoyalty } from '../services/loyaltyActions'
+import { loyaltyFromSummary, manualWithoutLoyalty, type LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import MembershipPanel from '../components/membership/MembershipPanel'
 import { FeeDuePopup } from '../components/membership/FeeAlerts'
 import MembershipAnalytics from '../components/membership/MembershipAnalytics'
@@ -283,6 +285,16 @@ export default function Dashboard() {
   const [analyticsTab, setAnalyticsTab] = useState('revenue')
 
   const [invoicePreviewOrder, setInvoicePreviewOrder] = useState<DashboardOrder | null>(null)
+  // what loyalty did on the bill being previewed (its own line and points box on the invoice)
+  const [previewLoyalty, setPreviewLoyalty] = useState<LoyaltyReceipt | null>(null)
+  useEffect(() => {
+    setPreviewLoyalty(null)
+    const id = invoicePreviewOrder?.id
+    if (!id) return
+    let live = true
+    orderLoyalty(id).then(r => { if (live) setPreviewLoyalty(loyaltyFromSummary(r)) }).catch(() => {})
+    return () => { live = false }
+  }, [invoicePreviewOrder?.id])
   const [editingOrder, setEditingOrder] = useState<DashboardOrder | null>(null)
   const [returningOrder, setReturningOrder] = useState<DashboardOrder | null>(null)
   const [orderReturns, setOrderReturns] = useState<OrderReturn[]>([])
@@ -1870,8 +1882,8 @@ export default function Dashboard() {
         { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
         { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
         { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
-        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
+        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
       ]
     : [
@@ -1883,8 +1895,8 @@ export default function Dashboard() {
         { id: 'pos_analytics',  icon: <BarChart2 size={18} />,    label: 'Analytics Dashboard' },
         { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
         { id: 'coupons',        icon: <Box size={18} />,          label: 'Coupons' },
-        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
+        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'settings',       icon: <SlidersHorizontal size={18} />, label: 'Settings' },
       ]
 
@@ -5093,7 +5105,8 @@ export default function Dashboard() {
                     shipping={invoicePreviewOrder.delivery_charge}
                     deliveryCharge={invoicePreviewOrder.delivery_charge}
                     discountAmount={invoicePreviewOrder.discount_amount}
-                    manualDiscountAmount={invoicePreviewOrder.manual_discount_amount}
+                    manualDiscountAmount={manualWithoutLoyalty(invoicePreviewOrder.manual_discount_amount, previewLoyalty)}
+                    loyalty={previewLoyalty}
                     gstAmount={invoicePreviewOrder.total_gst}
                     paymentMode={orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details)}
                     total={invoicePreviewOrder.total}

@@ -16,11 +16,14 @@ const saveOffer = (...a: Parameters<typeof loyaltyOfferSaveAction>) => unwrap(lo
 
 type Prod = LoyaltyData["products"][number];
 
-function ProductSelect({ value, onChange, products }: { value: string; onChange: (v: string) => void; products: Prod[] }) {
+/** gift: the free item (a product, or one variant of a product). Otherwise the item a customer has to buy (a product, not a variant). */
+function ProductSelect({ value, onChange, products, gift = false }: { value: string; onChange: (v: string) => void; products: Prod[]; gift?: boolean }) {
+  const parents = new Set(products.filter((p) => p.parentId).map((p) => p.parentId as string));
+  const list = gift ? products.filter((p) => !parents.has(p.id)) : products.filter((p) => !p.parentId);
   return (
     <select className={field} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Pick a menu item…</option>
-      {products.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.category}</option>)}
+      <option value="">Pick a product…</option>
+      {list.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.category}</option>)}
     </select>
   );
 }
@@ -116,7 +119,7 @@ function RewardForm({ r, products, onClose, onSaved }: { r: Partial<Reward> & { 
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn kind="red" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Btn></>}>
       <div className="space-y-4">
         <label className="block"><span className={labelCls}>Name *</span><input className={field} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={isPts ? "e.g. Free handkerchief" : "e.g. ₹1,000 spending gift"} /></label>
-        <label className="block"><span className={labelCls}>Free menu item *</span><ProductSelect value={f.productId} onChange={(v) => setF({ ...f, productId: v })} products={products} /></label>
+        <label className="block"><span className={labelCls}>Free product *</span><ProductSelect gift value={f.productId} onChange={(v) => setF({ ...f, productId: v })} products={products} /></label>
         <div className="grid grid-cols-2 gap-3">
           {isPts ? (
             <label className="block"><span className={labelCls}>Points needed *</span><input className={field} type="number" min={1} value={f.pointsCost} onChange={(e) => setF({ ...f, pointsCost: e.target.value })} /></label>
@@ -159,7 +162,7 @@ function OfferForm({ o, products, onClose, onSaved }: { o: Partial<GiftOffer>; p
           </div>
         )}
         <div className="grid grid-cols-[1fr_96px] gap-3">
-          <label className="block"><span className={labelCls}>Free item *</span><ProductSelect value={f.giftProductId} onChange={(v) => setF({ ...f, giftProductId: v })} products={products} /></label>
+          <label className="block"><span className={labelCls}>Free item *</span><ProductSelect gift value={f.giftProductId} onChange={(v) => setF({ ...f, giftProductId: v })} products={products} /></label>
           <label className="block"><span className={labelCls}>Qty</span><input className={field} type="number" min={1} value={f.giftQty} onChange={(e) => setF({ ...f, giftQty: e.target.value })} /></label>
         </div>
         <div className="flex items-center justify-between rounded-xl bg-accent-soft px-4 py-3"><span className="text-[13px] font-bold">Repeats on bigger bills</span><Switch on={f.repeatable} onChange={(v) => setF({ ...f, repeatable: v })} /></div>

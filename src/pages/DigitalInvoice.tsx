@@ -10,6 +10,7 @@ import { isUuid, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/re
 import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
 import { toWhatsAppUrl } from '../lib/phone'
 import { forceUnlockScroll } from '../lib/scrollLock'
+import { loyaltyFromOrderRow, manualWithoutLoyalty } from '../lib/loyaltyReceipt'
 
 export function extractInvoiceCandidates(rawInput: string): string[] {
   if (!rawInput) return []
@@ -532,7 +533,8 @@ export default function DigitalInvoice() {
             subtotal={subtotal}
             shipping={invoice.delivery_charge || 0}
             discountAmount={invoice.discount_amount || 0}
-            manualDiscountAmount={invoice.manual_discount_amount || 0}
+            manualDiscountAmount={manualWithoutLoyalty(invoice.manual_discount_amount || 0, loyaltyFromOrderRow(invoice))}
+            loyalty={loyaltyFromOrderRow(invoice)}
             gstAmount={invoice.total_gst || invoice.gst_amount || 0}
             couponCode={invoice.coupon_code}
             total={

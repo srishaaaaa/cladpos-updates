@@ -1,3 +1,4 @@
+import type { LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import React from 'react'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_ICON } from '../lib/brand'
 import { formatCurrency, formatQuantityDisplay, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
@@ -34,6 +35,8 @@ export interface InvoiceProps {
   gstAmount?: number
   /** membership fee charged on this bill (never discounted or taxed) */
   membershipFee?: number
+  /** loyalty points used on this bill, and the points summary box */
+  loyalty?: LoyaltyReceipt | null
   couponCode?: string
   total: number
   status?: string
@@ -56,6 +59,7 @@ export const Invoice: React.FC<InvoiceProps> = ({
   manualDiscountAmount = 0,
   gstAmount = 0,
   membershipFee = 0,
+  loyalty = null,
   couponCode,
   total,
   status = 'completed',
@@ -206,6 +210,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(manualDiscountAmount)}</span>
               </div>
             )}
+            {loyalty && loyalty.discount > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: 'var(--accent-dark)' }}>Loyalty points ({loyalty.usedPoints} pts)</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(loyalty.discount)}</span>
+              </div>
+            )}
             {gstAmount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 12, color: '#666' }}>GST</span>
@@ -233,6 +243,16 @@ export const Invoice: React.FC<InvoiceProps> = ({
               <span style={{ fontSize: 15, fontWeight: 900, color: '#0A0A0A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Total</span>
               <span style={{ fontSize: 20, fontWeight: 900, color: '#0A0A0A', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(total)}</span>
             </div>
+            {loyalty?.summary && (
+              <div style={{ marginTop: 12, border: '1px solid var(--accent-light)', background: 'var(--accent-soft)', borderRadius: 8, padding: '8px 10px' }}>
+                <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: 1, textTransform: 'uppercase', color: '#0A0A0A', marginBottom: 4 }}>Loyalty points</div>
+                {([['Previous balance', loyalty.summary.prev], ['Earned on this bill', loyalty.summary.earned], ['Used on this bill', loyalty.summary.used], ['Balance now', loyalty.summary.balance]] as const).map(([k, v]) => (
+                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 2 }}>
+                    <span style={{ color: '#555' }}>{k}</span><span style={{ fontWeight: 700 }}>{v} pts</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

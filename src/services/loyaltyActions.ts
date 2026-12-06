@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { BRAND_EN } from '../lib/brand'
 import { run } from '../lib/actionResult'
+import { requireAdmin } from '../lib/role'
 import { DEFAULT_CONFIG, sanitizeConfig, type LoyaltyConfig, type MessageKey } from '../lib/loyalty/config'
 import { earnFor, pointsValue, segmentOf, statsFrom } from '../lib/loyalty/engine'
 import { fillMessage } from '../lib/loyalty/messages'
@@ -90,7 +91,7 @@ export type LoyaltyData = LoyaltyState & {
   stats: Record<string, PurchaseStats>
   segments: Record<string, Segment | null>
   purchases: Record<string, { id: string; total: number; createdAt: number }[]>
-  products: { id: string; name: string; category: string }[]
+  products: ProductRef[]
   categories: string[]
   shopName: string
 }
@@ -104,9 +105,23 @@ async function allOrders(limit = 8000): Promise<Bill[]> {
   }))
 }
 
-async function allProducts() {
-  const { data } = await db().from('products').select('id, name, category').order('name')
-  return ((data ?? []) as Row[]).map((p) => ({ id: str(p.id), name: str(p.name), category: str(p.category) || 'General' }))
+/** A product, or (parentId set) one variant of a product: free gifts can be either. */
+export type ProductRef = { id: string; name: string; category: string; parentId?: string }
+
+export async function allProducts(): Promise<ProductRef[]> {
+  const [p, v] = await Promise.all([
+    db().from('products').select('id, name, category').order('name'),
+    db().from('product_variants').select('id, product_id, variant_name, is_active').eq('is_active', true),
+  ])
+  const products = ((p.data ?? []) as Row[]).map((r) => ({ id: str(r.id), name: str(r.name), category: str(r.category) || 'General' }))
+  const byId = new Map(products.map((x) => [x.id, x]))
+  const variants = ((v.data ?? []) as Row[])
+    .filter((r) => byId.has(str(r.product_id)))
+    .map((r) => {
+      const parent = byId.get(str(r.product_id))!
+      return { id: str(r.id), name: `${parent.name} - ${str(r.variant_name)}`, category: parent.category, parentId: parent.id }
+    })
+  return [...products, ...variants]
 }
 
 export async function loadState(): Promise<LoyaltyData> {
@@ -362,7 +377,7 @@ async function retryMessage(id: string) {
 }
 
 /* ---------------------------------------------------------------- billing */
-export async function lookupMember(phoneRaw: string): Promise<LoyaltyLookup & { products: { id: string; name: string; category: string }[] }> {
+export async function lookupMember(phoneRaw: string): Promise<LoyaltyLookup & { products: ProductRef[] }> {
   const config = await getConfig()
   const phone = last10(phoneRaw)
   const products = await allProducts()
@@ -512,19 +527,19 @@ export async function recordOffersGiven(given: { offerId: string; qty: number }[
 const actor = (role: string | null | undefined) => role || 'staff'
 export const loyaltyStateAction = (admin: boolean) => loadState().then((s) => (admin ? s : { ...s, audit: [] }))
 export const loyaltyLedgerAction = (from?: number, to?: number) => listLedger(from, to)
-export const loyaltyConfigAction = (raw: unknown, reason: string) => run(() => saveConfig(raw, reason, actor('admin')))
+export const loyaltyConfigAction = (raw: unknown, reason: string) => run(async () => { requireAdmin(); return saveConfig(raw, reason, actor('admin')) })
 export const loyaltyRegisterAction = (input: CustomerInput, role?: string) => run(() => registerCustomer(input, actor(role)))
 export const loyaltyUpdateAction = (id: string, patch: Partial<CustomerInput>, role?: string) => run(() => updateCustomer(id, patch, actor(role)))
-export const loyaltyStatusAction = (id: string, status: 'active' | 'inactive') => setCustomerStatus(id, status, actor('admin'))
-export const loyaltyDeleteAction = (id: string) => deleteCustomer(id, actor('admin'))
-export const loyaltyAdjustAction = (id: string, points: number, reason: string) => run(() => adjustPoints(id, points, reason, actor('admin')))
-export const loyaltyRewardSaveAction = (r: Partial<Reward> & { name: string }) => run(() => saveReward(r))
-export const loyaltyRewardDeleteAction = (id: string) => deleteReward(id)
-export const loyaltyOfferSaveAction = (o: Partial<GiftOffer> & { name: string }) => run(() => saveOffer(o))
-export const loyaltyOfferDeleteAction = (id: string) => deleteOffer(id)
-export const loyaltyVoucherCancelAction = (id: string) => cancelVoucher(id, actor('admin'))
+export const loyaltyStatusAction = async (id: string, status: 'active' | 'inactive') => { requireAdmin(); return setCustomerStatus(id, status, actor('admin')) }
+export const loyaltyDeleteAction = async (id: string) => { requireAdmin(); return deleteCustomer(id, actor('admin')) }
+export const loyaltyAdjustAction = (id: string, points: number, reason: string) => run(async () => { requireAdmin(); return adjustPoints(id, points, reason, actor('admin')) })
+export const loyaltyRewardSaveAction = (r: Partial<Reward> & { name: string }) => run(async () => { requireAdmin(); return saveReward(r) })
+export const loyaltyRewardDeleteAction = async (id: string) => { requireAdmin(); return deleteReward(id) }
+export const loyaltyOfferSaveAction = (o: Partial<GiftOffer> & { name: string }) => run(async () => { requireAdmin(); return saveOffer(o) })
+export const loyaltyOfferDeleteAction = async (id: string) => { requireAdmin(); return deleteOffer(id) }
+export const loyaltyVoucherCancelAction = async (id: string) => { requireAdmin(); return cancelVoucher(id, actor('admin')) }
 export const loyaltyMsgOpenAction = (id: string) => openMessage(id)
-export const loyaltyMsgRetryAction = (id: string) => retryMessage(id)
+export const loyaltyMsgRetryAction = async (id: string) => { requireAdmin(); return retryMessage(id) }
 export const loyaltyLookupAction = (phone: string) => lookupMember(phone)
 export const loyaltySettleAction = (input: SettleInput, role?: string) => settleOrder(input, actor(role))
 export const listBillOffersAction = () => listLiveOffers()
