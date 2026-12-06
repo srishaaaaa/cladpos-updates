@@ -4,7 +4,7 @@ import {
   Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown,
   Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy,
   MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt,
-  SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw,
+  SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard,
 } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
@@ -78,6 +78,10 @@ import { useHardwareBarcodeScanner } from '../hooks/useHardwareBarcodeScanner'
 import { BarcodeRedirectDialog } from '../components/pos/BarcodeRedirectDialog'
 import { exportAnalyticsToCSV } from '../services/analyticsExport'
 import { BRAND_EN, BRAND_LOGO, BRAND_ICON } from '../lib/brand'
+import MembershipPanel from '../components/membership/MembershipPanel'
+import { FeeDuePopup } from '../components/membership/FeeAlerts'
+import MembershipAnalytics from '../components/membership/MembershipAnalytics'
+import { useMembership } from '../hooks/useMembership'
 import {
   ResponsiveContainer,
   XAxis,
@@ -109,7 +113,7 @@ type DashboardCoupon = {
   min_order_value: number
   image_url?: string | null
 }
-type TabKey = 'overview' | 'whatsapp' | 'pos_analytics' | 'billing' | 'advance_orders' | 'inventory' | 'expenses' | 'products' | 'categories' | 'coupons' | 'birthdays' | 'settings' | 'users' | 'history'
+type TabKey = 'overview' | 'whatsapp' | 'pos_analytics' | 'billing' | 'advance_orders' | 'inventory' | 'expenses' | 'products' | 'categories' | 'coupons' | 'birthdays' | 'membership' | 'settings' | 'users' | 'history'
 type PosAnalyticsTab = 'revenue' | 'today' | 'products' | 'categories' | 'coupons'
 type ProfileUser = { id: string; email: string; name: string; mobile: string; role: string; created_at: string }
 
@@ -240,6 +244,7 @@ export default function Dashboard() {
     setCartItemToInject(barcode)
   }
 
+  const membership = useMembership()
   const [posAnalyticsTab, setPosAnalyticsTab] = useState<PosAnalyticsTab>('revenue')
   const [paymentsOpen, setPaymentsOpen] = useState(false)
   const [inventorySearch, setInventorySearch] = useState('')
@@ -363,7 +368,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (role === 'staff') {
-      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'history']
+      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'history']
       if (!staffAllowedTabs.includes(tab)) {
         setTab('billing')
         navigate('/dashboard', { replace: true })
@@ -373,7 +378,7 @@ export default function Dashboard() {
 
   const handleTabClick = (tabKey: TabKey) => {
     if (role === 'staff') {
-      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'history']
+      const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'history']
       if (!staffAllowedTabs.includes(tabKey)) return
     }
     if (tabKey === 'inventory') {
@@ -1864,6 +1869,7 @@ export default function Dashboard() {
         { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
         { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
         { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
+        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
       ]
     : [
@@ -1875,6 +1881,7 @@ export default function Dashboard() {
         { id: 'pos_analytics',  icon: <BarChart2 size={18} />,    label: 'Analytics Dashboard' },
         { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
         { id: 'coupons',        icon: <Box size={18} />,          label: 'Coupons' },
+        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'settings',       icon: <SlidersHorizontal size={18} />, label: 'Settings' },
       ]
 
@@ -2862,6 +2869,10 @@ export default function Dashboard() {
                   ))}
                 </div>
 
+                {role === 'admin' && membership.data.members.length > 0 && (
+                  <MembershipAnalytics data={membership.data} allBills={membership.bills} salesBills={membership.sales} />
+                )}
+
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                   <div className="xl:col-span-2 bg-white rounded-card border border-borderLight p-6 shadow-soft">
                     <div className="flex items-center justify-between gap-4 mb-4">
@@ -3443,6 +3454,24 @@ export default function Dashboard() {
           <div className="p-2 sm:p-4">
             <InventoryTable />
           </div>
+        )}
+
+        {tab === 'membership' && (
+          <MembershipPanel
+            shop={BRAND_EN}
+            admin={role === 'admin'}
+            data={membership.data}
+            setData={membership.setData}
+            bills={membership.bills}
+            sales={membership.sales}
+            categories={[...new Set(products.map(p => p.category).filter(Boolean))].sort()}
+            productNames={[...new Set(products.map(p => p.name).filter(Boolean))].sort()}
+            upi={null}
+          />
+        )}
+
+        {role && (
+          <FeeDuePopup data={membership.data} setData={membership.setData} upi={null} shop={BRAND_EN} onOpenMembership={() => handleTabClick('membership')} />
         )}
 
         {tab === 'advance_orders' && (

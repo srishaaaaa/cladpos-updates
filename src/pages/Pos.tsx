@@ -43,6 +43,13 @@ import { fetchVariantsByProduct, type ProductVariant } from '../services/variant
 import { BarcodeScannerInput, type ScannedItemPayload } from '../components/pos/BarcodeScannerInput'
 import { AddUnregisteredItemModal } from '../components/pos/AddUnregisteredItemModal'
 import { getOrCreateUnregisteredProduct } from '../services/productService'
+import MembershipBillingBox, { type PendingEnroll } from '../components/membership/MembershipBillingBox'
+import { applyResult } from '../components/membership/MembershipPanel'
+import { useMembership } from '../hooks/useMembership'
+import { enrollFromBillingAction, attachMemberToOrderAction, markMessageAction } from '../services/membershipActions'
+import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type MemberMessage } from '../lib/membershipTypes'
+import { waLink } from '../lib/membershipMessages'
+import { unwrap } from '../lib/actionResult'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type PosItem = Product & {
@@ -71,6 +78,7 @@ type InvoiceSnap = {
   manualDiscountType: 'flat' | 'percent'
   manualDiscountValue: number
   gstAmount: number
+  membershipFee?: number
   total: number
   customerName: string
   phone: string
@@ -176,6 +184,13 @@ export default function Pos(props: PosProps = {}) {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; percentage: number; minOrderValue: number; discount?: number } | null>(null)
   const [manualDiscountType, setManualDiscountType] = useState<'flat' | 'percent'>('flat')
   const [manualDiscountValue, setManualDiscountValue] = useState('')
+  // Membership: plans and members, the member discount sitting in the manual-discount slot, and a plan chosen on this bill
+  const membership = useMembership()
+  const [mshipApplied, setMshipApplied] = useState<{ memberNo: string; plan: string; pct: number; offerPct: number; fixed?: number; phone: string } | null>(null)
+  const [mshipRemoved, setMshipRemoved] = useState<string | null>(null)
+  const [pendingEnroll, setPendingEnroll] = useState<PendingEnroll | null>(null)
+  const [savedMembershipMsg, setSavedMembershipMsg] = useState<MemberMessage | null>(null)
+  const [savedMembershipNote, setSavedMembershipNote] = useState('')
   const [error, setError] = useState('')
   const [invoice, setInvoice] = useState<InvoiceSnap | null>(null)
   const [cashReceived, setCashReceived] = useState<string>('')
@@ -267,6 +282,58 @@ export default function Pos(props: PosProps = {}) {
     ? Math.max(0, Math.round((subtotal * manualDiscountNumeric / 100) * 100) / 100)
     : manualDiscountNumeric
 
+  // ── Membership on this bill ───────────────────────────────────────────
+  // The member discount lives in the manual-discount slot, so it is never added on top of a coupon or a hand-typed
+  // discount; changing either one switches it off by itself.
+  const customerPhone10 = (normalizePhone(customer.phone || '') ?? '').slice(-10)
+  const slotIsMine = !!mshipApplied && !appliedCoupon &&
+    (mshipApplied.fixed !== undefined
+      ? manualDiscountType === 'flat' && Number(manualDiscountValue) === mshipApplied.fixed
+      : manualDiscountType === 'percent' && Number(manualDiscountValue) === mshipApplied.pct)
+  const memberDiscountOn = slotIsMine && mshipApplied!.phone === customerPhone10
+  const currentMember = customerPhone10.length === 10 ? membership.data.members.find(x => x.phone === customerPhone10) : undefined
+  const memberEligible = currentMember
+    ? memberEligibleAmount(currentMember, items.map(i => ({ name: i.name, price: i.qty > 0 ? i.lineTotal / i.qty : 0, qty: i.qty })), n => items.find(i => i.name === n)?.category ?? '')
+    : { amount: subtotal, restricted: false }
+  const foundDiscount = currentMember ? memberDiscount(currentMember, subtotal) : null
+  const wantedDiscount = foundDiscount && !(memberEligible.restricted && memberEligible.amount <= 0) ? foundDiscount : null
+  const slotFor = (d: { total: number }) =>
+    memberEligible.restricted ? { type: 'flat' as const, value: Math.round(memberEligible.amount * d.total) / 100 } : { type: 'percent' as const, value: d.total }
+  const want = wantedDiscount ? { ...slotFor(wantedDiscount), d: wantedDiscount } : null
+  // The membership fee chosen for this bill is charged as its own line (never discounted, never taxed).
+  const membershipFee = pendingEnroll && pendingEnroll.phone === customerPhone10 ? pendingEnroll.fee : 0
+
+  /* eslint-disable react-hooks/exhaustive-deps */
+  useEffect(() => {
+    if (mshipApplied) {
+      if (!slotIsMine) {
+        // the cashier changed the discount by hand: ours is off, and stays off for this customer
+        setMshipApplied(null)
+        setMshipRemoved(customerPhone10)
+        return
+      }
+      if (mshipApplied.phone !== customerPhone10 || !want) {
+        // another customer, or the bill no longer qualifies: take our discount off again
+        setManualDiscountValue('')
+        setMshipApplied(null)
+        return
+      }
+      if (want.value !== Number(manualDiscountValue) || want.type !== manualDiscountType) {
+        // the items changed: keep the discount in step
+        setManualDiscountType(want.type)
+        setManualDiscountValue(String(want.value))
+        setMshipApplied({ ...mshipApplied, pct: want.d.total, offerPct: want.d.offerPct, fixed: want.type === 'flat' ? want.value : undefined })
+      }
+      return
+    }
+    if (currentMember && want && subtotal > 0 && !Number(manualDiscountValue) && !appliedCoupon && mshipRemoved !== customerPhone10) {
+      setManualDiscountType(want.type)
+      setManualDiscountValue(String(want.value))
+      setMshipApplied({ memberNo: currentMember.memberNo, plan: currentMember.planName, pct: want.d.total, offerPct: want.d.offerPct, fixed: want.type === 'flat' ? want.value : undefined, phone: currentMember.phone })
+    }
+  }, [customerPhone10, subtotal, items, manualDiscountValue, manualDiscountType, appliedCoupon, want?.value, want?.type, want?.d.total, currentMember?.id, mshipApplied, mshipRemoved])
+  /* eslint-enable react-hooks/exhaustive-deps */
+
   const discountedSubtotal = Math.max(0, subtotal - couponDiscount - manualDiscountAmount)
 
   const totalGst = billGstEnabled
@@ -274,7 +341,7 @@ export default function Pos(props: PosProps = {}) {
       ? Math.max(0, Math.round((discountedSubtotal * (Math.max(0, Number(gstInput) || 0) / 100)) * 100) / 100)
       : Math.max(0, Number(gstInput) || 0))
     : 0
-  const total = Math.max(0, discountedSubtotal + (Number(shipping || 0) || 0) + totalGst)
+  const total = Math.max(0, discountedSubtotal + (Number(shipping || 0) || 0) + totalGst + membershipFee)
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const itemQtyMap = useMemo(() => {
@@ -751,6 +818,11 @@ export default function Pos(props: PosProps = {}) {
     setCouponError('')
     setManualDiscountValue('')
     setManualDiscountType('flat')
+    setMshipApplied(null)
+    setMshipRemoved(null)
+    setPendingEnroll(null)
+    setSavedMembershipMsg(null)
+    setSavedMembershipNote('')
     setError('')
     setShipping('0')
     setRemarks('')
@@ -951,6 +1023,31 @@ export default function Pos(props: PosProps = {}) {
         reference_number: referenceNumber.trim(),
         billing_date: effectiveBillingDate,
       }).eq('id', created.orderId)
+      // Membership details on the bill (kept apart from the totals update above so an older database never blocks a sale)
+      const enroll = pendingEnroll && pendingEnroll.phone === customerPhone10 ? pendingEnroll : null
+      const enrollLabel = enroll ? (enroll.kind === 'upgrade' ? `Upgraded to ${enroll.planName}` : `${enroll.planName} ${enroll.kind === 'activate' ? 'activated' : 'renewed'}`) : null
+      if (memberDiscountOn || enroll) {
+        const memberUpdate = await supabase.from('orders').update({
+          member_no: memberDiscountOn ? mshipApplied!.memberNo : null,
+          member_plan: memberDiscountOn ? mshipApplied!.plan : null,
+          membership_fee: membershipFee,
+          member_event: enrollLabel,
+          member_offer: memberDiscountOn && currentMember ? liveOffer(currentMember) || null : null,
+          member_offer_amount: memberDiscountOn ? Math.round(memberEligible.amount * mshipApplied!.offerPct) / 100 : 0,
+        }).eq('id', created.orderId)
+        if (memberUpdate.error) console.warn('Could not save the membership details on the bill:', memberUpdate.error.message)
+      }
+      if (enroll) {
+        try {
+          const r = await unwrap(enrollFromBillingAction({ kind: enroll.kind, planId: enroll.planId, phone: customerPhone10, name: (customer.name || enroll.name).trim(), source: enroll.source }))
+          membership.setData(d => applyResult(d, r))
+          void attachMemberToOrderAction(created.orderId, r.member.memberNo)
+          setSavedMembershipMsg(r.message ?? null)
+          setSavedMembershipNote(`Membership: ${r.label} · ${r.member.memberNo}`)
+        } catch (e) {
+          alert(`The bill was saved, but the membership could not be set up: ${e instanceof Error ? e.message : 'unknown error'}. You can do it from the Membership screen.`)
+        }
+      }
       const createdInvoice: InvoiceSnap = {
         id: created.orderId,
         invoiceNo: created.invoiceNo,
@@ -965,6 +1062,7 @@ export default function Pos(props: PosProps = {}) {
         manualDiscountType,
         manualDiscountValue: manualDiscountNumeric,
         gstAmount: totalGst,
+        membershipFee,
         total,
         customerName: customer.name.trim() || 'Walk-in Customer',
         phone: normalizedPhone,
@@ -983,6 +1081,8 @@ export default function Pos(props: PosProps = {}) {
       }
       setInvoice(createdInvoice)
       void persistInvoicePdf(createdInvoice)
+      setPendingEnroll(null)
+      setMshipApplied(null)
       setItems([])
       setCustomer({ name: '', phone: '', address: '' })
       setSplitInputs({ cash: '', card: '', qr: '' })
@@ -1051,6 +1151,7 @@ export default function Pos(props: PosProps = {}) {
         discountAmount: inv.couponDiscount,
         manualDiscountAmount: inv.manualDiscountAmount,
         gstAmount: inv.gstAmount,
+        membershipFee: inv.membershipFee,
         couponCode: inv.couponCode,
         paymentMode: inv.paymentMode,
         total: inv.total,
@@ -1077,6 +1178,7 @@ export default function Pos(props: PosProps = {}) {
       couponDiscount: inv.couponDiscount,
       manualDiscount: inv.manualDiscountAmount,
       totalGst: inv.gstAmount,
+      membershipFee: inv.membershipFee,
       total: inv.total,
     })
   }
@@ -1186,6 +1288,27 @@ export default function Pos(props: PosProps = {}) {
             </button>
           </div>
 
+          {(savedMembershipNote || savedMembershipMsg) && (
+            <div className="mt-3 space-y-2">
+              {savedMembershipNote && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{savedMembershipNote}</div>}
+              {savedMembershipMsg && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = savedMembershipMsg
+                    const w = window.open(waLink(msg.phone, msg.text), '_blank', 'noopener,noreferrer')
+                    void unwrap(markMessageAction(msg.id, w ? 'sent' : 'failed')).catch(() => {})
+                    membership.setData(d => ({ ...d, messages: d.messages.map(x => (x.id === msg.id ? { ...x, status: w ? 'sent' : 'failed' } : x)) }))
+                    setSavedMembershipMsg(null)
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-xs font-black uppercase tracking-wide text-white hover:bg-green-600"
+                >
+                  <MessageCircle size={15} /> Send the membership message on WhatsApp
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Items summary */}
           <div className="surface-panel p-4 rounded-xl border border-gray-100 bg-white shadow-sm mt-4">
             <p className="text-xs font-bold text-textMuted uppercase tracking-wide mb-3">{l('Items Sold', 'விற்ற பொருட்கள்')}</p>
@@ -1216,6 +1339,7 @@ export default function Pos(props: PosProps = {}) {
             discountAmount={invoice.couponDiscount || 0}
             manualDiscountAmount={invoice.manualDiscountAmount || 0}
             gstAmount={invoice.gstAmount || 0}
+            membershipFee={invoice.membershipFee || 0}
             couponCode={invoice.couponCode}
           />
         </div>
@@ -1656,6 +1780,38 @@ export default function Pos(props: PosProps = {}) {
                 )}
               </div>
 
+              <MembershipBillingBox
+                phone={customerPhone10}
+                name={customer.name}
+                members={membership.data.members}
+                plans={membership.data.plans}
+                basis={membership.data.settings.basis}
+                countCurrent={membership.data.settings.countCurrentBill}
+                eligibleAmount={memberEligible.amount}
+                restricted={memberEligible.restricted}
+                bills={membership.bills}
+                billSubtotal={subtotal}
+                billDiscount={couponDiscount + manualDiscountAmount}
+                applied={memberDiscountOn}
+                pending={pendingEnroll}
+                onPending={setPendingEnroll}
+                onApply={(m, d) => {
+                  const slot = slotFor(d)
+                  setManualDiscountType(slot.type)
+                  setManualDiscountValue(String(slot.value))
+                  setAppliedCoupon(null)
+                  setCouponInput('')
+                  setMshipRemoved(null)
+                  setMshipApplied({ memberNo: m.memberNo, plan: m.planName, pct: d.total, offerPct: d.offerPct, fixed: slot.type === 'flat' ? slot.value : undefined, phone: m.phone })
+                }}
+                onRemove={() => {
+                  setManualDiscountValue('')
+                  setMshipApplied(null)
+                  setMshipRemoved(customerPhone10)
+                }}
+                onRegistered={r => membership.setData(d => applyResult(d, r))}
+              />
+
               {/* Coupon Code */}
               <div>
                 <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Coupon Code</label>
@@ -1774,6 +1930,13 @@ export default function Pos(props: PosProps = {}) {
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-[#374151]">GST Amount</span>
                     <span className="text-[12px] font-black text-[#111111]">{formatCurrency(totalGst)}</span>
+                  </div>
+                )}
+
+                {membershipFee > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black text-[#374151]">Membership fee · {pendingEnroll?.planName}</span>
+                    <span className="text-[12px] font-black text-[#111111]">{formatCurrency(membershipFee)}</span>
                   </div>
                 )}
 

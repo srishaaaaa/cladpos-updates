@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
-  AtSign, Bell, Clock, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, SlidersHorizontal, Store, User, Volume2,
+  AtSign, Bell, Clock, IdCard, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, SlidersHorizontal, Store, User, Volume2,
 } from 'lucide-react'
 import { useShopSettingsStore, type ProfileFields } from '../../store/shopSettings'
 import { useAlarmStore } from '../../store/alarmStore'
@@ -8,6 +8,9 @@ import { alarmSound } from '../../lib/alarmAudio'
 import { ACCENT_PALETTE, DEFAULT_ACCENT, accentProblem, applyAccentToDocument, normalizeHex } from '../../lib/accent'
 import { changePortalPassword, type PortalRole } from '../../lib/credentials'
 import { normalizePhone } from '../../lib/phone'
+import type { MemberSettings } from '../../lib/membershipTypes'
+import { getMembershipSettingsAction, saveMembershipSettingsAction } from '../../services/membershipActions'
+import { unwrap } from '../../lib/actionResult'
 
 const card = 'bg-white rounded-2xl border border-gray-200 shadow-sm p-4'
 const heading = 'flex items-center gap-2 text-[11px] font-black tracking-[0.16em] text-[#0A0A0A] uppercase'
@@ -145,6 +148,82 @@ const StockAlertsCard: React.FC = () => {
 }
 
 // ───────────────────────── Shop profile ─────────────────────────
+// ───────────────────────── Membership fee alert ─────────────────────────
+const MembershipFeeAlertCard: React.FC = () => {
+  const [ms, setMs] = useState<MemberSettings | null>(null)
+  const [saved, setSaved] = useState<MemberSettings | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    let live = true
+    void unwrap(getMembershipSettingsAction())
+      .then((m) => { if (live) { setMs(m); setSaved(m) } })
+      .catch(() => { /* membership is not set up yet: the card says so */ })
+    return () => { live = false }
+  }, [])
+
+  const dirty = !!ms && JSON.stringify(ms) !== JSON.stringify(saved)
+  const save = async () => {
+    if (!ms) return
+    setBusy(true)
+    setNote('')
+    try {
+      const m = await unwrap(saveMembershipSettingsAction(ms))
+      setMs(m)
+      setSaved(m)
+      setNote('Saved.')
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not save.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const row = (icon: React.ReactNode, title: string, hint: string, control: React.ReactNode, dim = false) => (
+    <div className={`mt-2 rounded-xl border border-gray-200 px-3 py-2.5 flex items-center gap-3 ${dim ? 'opacity-60' : ''}`}>
+      <span className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-black text-[#0A0A0A]">{title}</p>
+        <p className="text-xs text-gray-600">{hint}</p>
+      </div>
+      {control}
+    </div>
+  )
+
+  return (
+    <div className={card}>
+      <h3 className={heading}><IdCard size={15} /> Membership fee alert</h3>
+      <p className="mt-2 text-sm text-gray-600">For membership fees marked &ldquo;Pending&rdquo; with a pay-by date.</p>
+      {!ms ? (
+        <p className="mt-3 rounded-xl bg-accent-soft px-3 py-3 text-xs text-gray-600">Loading… (if this stays, run the membership SQL in Supabase first).</p>
+      ) : (
+        <>
+          {row(<Bell size={18} />, 'Fee-due alert', 'A pop-up lists members whose fee has reached its pay-by date. It shows once a day, and again when another fee falls due.',
+            <Toggle on={ms.feeAlerts} onChange={(v) => setMs({ ...ms, feeAlerts: v })} label="Fee-due alert" />)}
+          {row(<Volume2 size={18} />, 'Alert sound', 'A short beep when the fee alert pops up.',
+            <Toggle on={ms.feeAlerts && ms.feeAlertSound} disabled={!ms.feeAlerts} onChange={(v) => setMs({ ...ms, feeAlertSound: v })} label="Alert sound" />, !ms.feeAlerts)}
+          {row(<MessageCircle size={18} />, 'WhatsApp fee reminder', 'Prepares a reminder on the due date, ready to send from Membership → WhatsApp messages.',
+            <Toggle on={ms.msgFee} onChange={(v) => setMs({ ...ms, msgFee: v })} label="WhatsApp fee reminder" />)}
+          <div className="mt-2">
+            <label className={label}>Default time to pay (days)</label>
+            <input type="number" min={0} max={365} value={ms.feeDueDays}
+              onChange={(e) => setMs({ ...ms, feeDueDays: Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0))) })}
+              className="h-9 w-28 px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" />
+            <p className="mt-1 text-[10px] text-gray-500">When a fee is marked Pending, the pay-by date starts this many days ahead. It can be changed on each member.</p>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <button type="button" disabled={busy || !dirty} onClick={() => void save()} className="h-9 px-5 rounded-lg bg-[#0A0A0A] text-accent text-[11px] font-black tracking-wider disabled:opacity-50 cursor-pointer">
+              {busy ? 'SAVING…' : 'SAVE'}
+            </button>
+            {note && <span className="text-xs font-bold text-gray-600">{note}</span>}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 const Field: React.FC<{
   title: string
   icon: React.ReactNode
@@ -339,6 +418,7 @@ export const SettingsView: React.FC = () => {
         <div className="space-y-4">
           <AppearanceCard />
           <StockAlertsCard />
+          <MembershipFeeAlertCard />
         </div>
         <div className="space-y-4">
           <ShopProfileCard key={version} />

@@ -24,6 +24,7 @@ Run these files, in this order, the same way:
 | 261116-0035 | `20261116_0035_order_exchange.sql` | Exchange: credit note + new bill in one step |
 | 261117-0036 | `20261117_0036_exchange_bill_options.sql` | Exchange bill: coupon, discount, GST, delivery |
 | 261118-0037 | `20261118_0037_return_adjustments.sql` | Refund adjustments on a plain return |
+| 261119-0038 | `20261119_0038_membership.sql` | Membership: plans, members, fees, WhatsApp messages |
 
 ## Notes
 - Production must already have migrations 0001 to 0027 (the files in `../migrations`).

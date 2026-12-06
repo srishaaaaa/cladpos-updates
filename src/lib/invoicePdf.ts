@@ -18,6 +18,7 @@ export type InvoicePdfData = {
   discountAmount?: number
   manualDiscountAmount?: number
   gstAmount?: number
+  membershipFee?: number
   couponCode?: string | null
   paymentMode?: string
 }
@@ -141,6 +142,7 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   if ((data.discountAmount || 0) > 0) rows.push([`Coupon${data.couponCode ? ` (${data.couponCode})` : ''}`, `-${money(data.discountAmount || 0)}`, BRAND_ACCENT])
   if ((data.manualDiscountAmount || 0) > 0) rows.push(['Discount', `-${money(data.manualDiscountAmount || 0)}`, BRAND_ACCENT])
   if ((data.gstAmount || 0) > 0) rows.push(['GST', money(data.gstAmount || 0), ink])
+  if ((data.membershipFee || 0) > 0) rows.push(['Membership fee', money(data.membershipFee || 0), ink])
   rows.push(['Delivery', (data.shipping || 0) > 0 ? money(data.shipping) : 'FREE', ink])
   doc.setFontSize(9)
   rows.forEach(([label, value, color]) => { doc.setFont('helvetica', 'normal'); doc.setTextColor(color); doc.text(label, 143, y, { align: 'right' }); doc.text(value, right - 4, y, { align: 'right' }); y += 7 })

@@ -32,6 +32,8 @@ export interface InvoiceProps {
   discountAmount?: number
   manualDiscountAmount?: number
   gstAmount?: number
+  /** membership fee charged on this bill (never discounted or taxed) */
+  membershipFee?: number
   couponCode?: string
   total: number
   status?: string
@@ -53,6 +55,7 @@ export const Invoice: React.FC<InvoiceProps> = ({
   discountAmount = 0,
   manualDiscountAmount = 0,
   gstAmount = 0,
+  membershipFee = 0,
   couponCode,
   total,
   status = 'completed',
@@ -207,6 +210,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 12, color: '#666' }}>GST</span>
                 <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>+{formatCurrency(gstAmount)}</span>
+              </div>
+            )}
+            {membershipFee > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: '#666' }}>Membership fee</span>
+                <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>+{formatCurrency(membershipFee)}</span>
               </div>
             )}
             {effectiveDelivery > 0 && (

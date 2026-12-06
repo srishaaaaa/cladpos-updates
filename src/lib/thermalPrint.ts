@@ -20,6 +20,7 @@ export interface ThermalReceiptData {
   couponDiscount?: number
   manualDiscount?: number
   totalGst?: number
+  membershipFee?: number
   total: number
   storeName?: string
   storePhone?: string
@@ -189,6 +190,12 @@ export function printThermalReceipt(data: ThermalReceiptData) {
               <tr style="font-weight: bold;">
                 <td class="text-left" style="font-weight: bold;">GST</td>
                 <td class="text-right" style="font-weight: bold;">+${formatCurrency(data.totalGst || 0)}</td>
+              </tr>
+            ` : ''}
+            ${(data.membershipFee || 0) > 0 ? `
+              <tr style="font-weight: bold;">
+                <td class="text-left" style="font-weight: bold;">Membership fee</td>
+                <td class="text-right" style="font-weight: bold;">+${formatCurrency(data.membershipFee || 0)}</td>
               </tr>
             ` : ''}
             ${data.shipping > 0 ? `
