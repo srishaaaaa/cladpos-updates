@@ -9,9 +9,9 @@ import { ACCENT_PALETTE, DEFAULT_ACCENT, accentProblem, applyAccentToDocument, n
 import { changePortalPassword, type PortalRole } from '../../lib/credentials'
 import { normalizePhone } from '../../lib/phone'
 
-const card = 'bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-7'
-const heading = 'flex items-center gap-2 text-[12px] font-black tracking-[0.2em] text-[#0A0A0A] uppercase'
-const label = 'block text-[10px] font-black tracking-[0.18em] text-gray-600 uppercase mb-1.5'
+const card = 'bg-white rounded-2xl border border-gray-200 shadow-sm p-4'
+const heading = 'flex items-center gap-2 text-[11px] font-black tracking-[0.16em] text-[#0A0A0A] uppercase'
+const label = 'block text-[10px] font-black tracking-[0.12em] text-gray-700 uppercase mb-1'
 
 // ───────────────────────── Appearance ─────────────────────────
 const AppearanceCard: React.FC = () => {
@@ -42,8 +42,8 @@ const AppearanceCard: React.FC = () => {
 
       {ACCENT_PALETTE.map((group) => (
         <div key={group.title} className="mt-5">
-          <p className="text-[10px] font-black tracking-[0.18em] text-gray-500 uppercase mb-2">{group.title}</p>
-          <div className="flex flex-wrap gap-2.5">
+          <p className="text-[10px] font-black tracking-[0.12em] text-gray-600 uppercase mb-1.5">{group.title}</p>
+          <div className="flex flex-wrap gap-2">
             {group.colors.map((c) => {
               const selected = normalizeHex(accent) === c.hex
               return (
@@ -53,7 +53,7 @@ const AppearanceCard: React.FC = () => {
                   title={`${c.name} ${c.hex}`}
                   aria-label={c.name}
                   onClick={() => void choose(c.hex)}
-                  className={`w-10 h-10 rounded-xl cursor-pointer transition-transform hover:scale-105 ${selected ? 'ring-2 ring-offset-2 ring-[#0A0A0A]' : 'border border-black/10'}`}
+                  className={`w-7 h-7 rounded-lg cursor-pointer transition-transform hover:scale-105 ${selected ? 'ring-2 ring-offset-1 ring-[#0A0A0A]' : 'border border-black/10'}`}
                   style={{ backgroundColor: c.hex }}
                 />
               )
@@ -62,8 +62,8 @@ const AppearanceCard: React.FC = () => {
         </div>
       ))}
 
-      <div className="mt-6 flex items-center gap-3">
-        <label className="relative w-14 h-11 rounded-xl border border-black/10 overflow-hidden cursor-pointer shrink-0" style={{ backgroundColor: normalizeHex(hexInput) ?? accent }} title="Pick any colour">
+      <div className="mt-3 flex items-center gap-2.5">
+        <label className="relative w-11 h-9 rounded-lg border border-black/10 overflow-hidden cursor-pointer shrink-0" style={{ backgroundColor: normalizeHex(hexInput) ?? accent }} title="Pick any colour">
           <input type="color" value={normalizeHex(hexInput) ?? accent} onChange={(e) => void choose(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
         </label>
         <input
@@ -72,7 +72,7 @@ const AppearanceCard: React.FC = () => {
           onBlur={() => hexInput.toUpperCase() !== accent.toUpperCase() && void choose(hexInput)}
           onKeyDown={(e) => e.key === 'Enter' && void choose(hexInput)}
           maxLength={7}
-          className="h-11 w-36 px-3 rounded-xl border border-gray-200 text-sm font-bold uppercase text-gray-900 outline-none focus:border-[#0A0A0A]"
+          className="h-9 w-32 px-3 rounded-lg border border-gray-200 text-xs font-bold uppercase text-gray-900 outline-none focus:border-[#0A0A0A]"
           aria-label="Colour code"
         />
         <button type="button" onClick={() => void choose(DEFAULT_ACCENT)} className="text-[11px] font-black tracking-wider text-gray-700 underline cursor-pointer">RESET</button>
@@ -84,8 +84,8 @@ const AppearanceCard: React.FC = () => {
           <p className="text-sm font-black tracking-wide text-accent">CARD PREVIEW</p>
           <p className="text-xs text-white/80 mt-1">Buttons, links, totals and invoice headers use this colour.</p>
         </div>
-        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-white">
-          <span className="rounded-xl bg-[#0A0A0A] px-4 py-2 text-[11px] font-black tracking-wider text-accent">BUTTON</span>
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white">
+          <span className="rounded-lg bg-[#0A0A0A] px-3 py-1.5 text-[10px] font-black tracking-wider text-accent">BUTTON</span>
           <span className="text-sm font-black text-accent-dark">Accent link</span>
           <span className="rounded-lg bg-accent-soft border border-accent-light px-3 py-1.5 text-xs font-black text-[#0A0A0A]">Total ₹1,250</span>
         </div>
@@ -118,8 +118,8 @@ const StockAlertsCard: React.FC = () => {
       <h3 className={heading}><Bell size={15} /> Stock alerts</h3>
       <p className="mt-2 text-sm text-gray-600">Choose how this device warns you when products run low or go out of stock.</p>
 
-      <div className="mt-4 rounded-2xl border border-gray-200 px-4 py-3.5 flex items-center gap-4">
-        <span className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><Bell size={18} /></span>
+      <div className="mt-3 rounded-xl border border-gray-200 px-3 py-2.5 flex items-center gap-3">
+        <span className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Bell size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black text-[#0A0A0A]">Low-stock notification</p>
           <p className="text-xs text-gray-600">Show a popup when items reach their low-stock alert level.</p>
@@ -127,8 +127,8 @@ const StockAlertsCard: React.FC = () => {
         <Toggle on={notifyEnabled} onChange={setNotifyEnabled} label="Low-stock notification" />
       </div>
 
-      <div className={`mt-3 rounded-2xl border border-gray-200 px-4 py-3.5 flex items-center gap-4 ${notifyEnabled ? '' : 'opacity-60'}`}>
-        <span className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><Volume2 size={18} /></span>
+      <div className={`mt-2 rounded-xl border border-gray-200 px-3 py-2.5 flex items-center gap-3 ${notifyEnabled ? '' : 'opacity-60'}`}>
+        <span className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Volume2 size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black text-[#0A0A0A]">Alert sound</p>
           <p className="text-xs text-gray-600">Play the alarm sound with the popup.</p>
@@ -136,10 +136,10 @@ const StockAlertsCard: React.FC = () => {
         <Toggle on={soundEnabled} onChange={setSoundEnabled} disabled={!notifyEnabled} label="Alert sound" />
       </div>
 
-      <button type="button" onClick={testSound} className="mt-4 h-10 px-4 rounded-xl border border-gray-300 text-[11px] font-black tracking-wider text-[#0A0A0A] inline-flex items-center gap-2 hover:bg-gray-50 cursor-pointer">
+      <button type="button" onClick={testSound} className="mt-3 h-8 px-3 rounded-lg border border-gray-300 text-[10px] font-black tracking-wider text-[#0A0A0A] inline-flex items-center gap-2 hover:bg-gray-50 cursor-pointer">
         <Volume2 size={14} /> TEST SOUND
       </button>
-      <p className="mt-2 text-[11px] text-gray-500">These two choices are saved on this device only.</p>
+      <p className="mt-1.5 text-[10px] text-gray-500">These two choices are saved on this device only.</p>
     </div>
   )
 }
@@ -157,10 +157,10 @@ const Field: React.FC<{
   <div className={className}>
     <label className={label}>{title}</label>
     <div className="relative">
-      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">{icon}</span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">{icon}</span>
       <input
         value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode}
-        className="w-full h-12 pl-11 pr-3 rounded-2xl border border-gray-200 text-sm font-bold text-[#0A0A0A] placeholder:font-semibold placeholder:text-gray-400 outline-none focus:border-[#0A0A0A]"
+        className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] placeholder:font-semibold placeholder:text-gray-400 outline-none focus:border-[#0A0A0A]"
       />
     </div>
   </div>
@@ -206,7 +206,7 @@ const ShopProfileCard: React.FC = () => {
   return (
     <form onSubmit={submit} className={card}>
       <h3 className={heading}><Store size={15} /> Shop profile</h3>
-      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
         <Field title="Shop owner name" icon={<User size={16} />} value={form.owner_name} onChange={set('owner_name')} />
         <Field title="Shop name" icon={<Store size={16} />} value={form.name} onChange={set('name')} />
         <Field title="Contact number" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} inputMode="tel" placeholder="98765 43210" />
@@ -216,10 +216,10 @@ const ShopProfileCard: React.FC = () => {
         <div className="sm:col-span-2">
           <label className={label}>Shop address</label>
           <div className="relative">
-            <MapPin size={16} className="absolute left-3.5 top-4 text-gray-400" />
+            <MapPin size={14} className="absolute left-3 top-2.5 text-gray-400" />
             <textarea
-              value={form.address} onChange={(e) => set('address')(e.target.value)} rows={3}
-              className="w-full pl-11 pr-3 py-3.5 rounded-2xl border border-gray-200 text-sm font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A] resize-y"
+              value={form.address} onChange={(e) => set('address')(e.target.value)} rows={2}
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A] resize-y"
             />
           </div>
         </div>
@@ -230,11 +230,11 @@ const ShopProfileCard: React.FC = () => {
         <Field title="GSTIN (on GST invoices)" icon={<Hash size={16} />} value={form.gstin} onChange={set('gstin')} placeholder="Optional" />
       </div>
 
-      {error && <p className="mt-4 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{error}</p>}
-      {saved && <p className="mt-4 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">Saved. The new details are now used on bills, return invoices, receipts, PDFs, WhatsApp messages and labels.</p>}
+      {error && <p className="mt-3 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{error}</p>}
+      {saved && <p className="mt-3 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">Saved. The new details are now used on bills, return invoices, receipts, PDFs, WhatsApp messages and labels.</p>}
 
-      <div className="mt-5 flex justify-end">
-        <button type="submit" disabled={saving} className="h-11 px-6 rounded-xl bg-[#0A0A0A] text-accent text-xs font-black tracking-wider disabled:opacity-60 cursor-pointer">
+      <div className="mt-3 flex justify-end">
+        <button type="submit" disabled={saving} className="h-9 px-5 rounded-lg bg-[#0A0A0A] text-accent text-[11px] font-black tracking-wider disabled:opacity-60 cursor-pointer">
           {saving ? 'SAVING…' : 'SAVE SHOP PROFILE'}
         </button>
       </div>
@@ -273,28 +273,28 @@ const ChangePasswordCard: React.FC = () => {
     setConfirm('')
   }
 
-  const input = 'w-full h-12 px-4 rounded-2xl border border-gray-200 text-sm font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]'
+  const input = 'w-full h-9 px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]'
 
   return (
     <form onSubmit={submit} className={`${card} mt-6`}>
       <div className="flex items-center gap-3">
-        <span className="w-11 h-11 rounded-xl bg-[#0A0A0A] text-white flex items-center justify-center"><KeyRound size={18} /></span>
+        <span className="w-9 h-9 rounded-lg bg-[#0A0A0A] text-white flex items-center justify-center"><KeyRound size={16} /></span>
         <div>
           <h3 className="text-sm font-black tracking-wide text-[#0A0A0A] uppercase">Change password</h3>
           <p className="text-xs text-gray-600">Change the admin password, or reset the staff password.</p>
         </div>
       </div>
 
-      <div className="mt-4 inline-flex rounded-2xl border border-gray-200 p-1.5 gap-1">
+      <div className="mt-3 inline-flex rounded-xl border border-gray-200 p-1 gap-1">
         {(['admin', 'staff'] as const).map((r) => (
           <button key={r} type="button" onClick={() => switchRole(r)}
-            className={`h-10 px-5 rounded-xl text-[11px] font-black tracking-wider uppercase cursor-pointer ${role === r ? 'bg-[#0A0A0A] text-white' : 'text-gray-700 hover:bg-gray-50'}`}>
+            className={`h-8 px-4 rounded-lg text-[10px] font-black tracking-wider uppercase cursor-pointer ${role === r ? 'bg-[#0A0A0A] text-white' : 'text-gray-700 hover:bg-gray-50'}`}>
             {r} password
           </button>
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
           <label className={label}>Your current admin password</label>
           <input type="password" className={input} value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
@@ -313,7 +313,7 @@ const ChangePasswordCard: React.FC = () => {
       {done && <p className="mt-4 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">{done}</p>}
 
       <button type="submit" disabled={busy || !current || !next || !confirm}
-        className="mt-5 h-12 px-6 rounded-2xl bg-[#0A0A0A] text-white text-xs font-black tracking-wider inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+        className="mt-3 h-9 px-5 rounded-lg bg-[#0A0A0A] text-white text-[11px] font-black tracking-wider inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer">
         <KeyRound size={14} /> {busy ? 'CHANGING…' : 'CHANGE PASSWORD'}
       </button>
     </form>
@@ -326,24 +326,25 @@ export const SettingsView: React.FC = () => {
   const version = useShopSettingsStore((s) => s.version)
 
   return (
-    <div className="space-y-6">
-      <div className={`${card} flex items-center gap-4`}>
-        <span className="w-14 h-14 rounded-2xl bg-[#0A0A0A] text-white flex items-center justify-center shrink-0"><SlidersHorizontal size={22} /></span>
+    <div className="space-y-4">
+      <div className={`${card} flex items-center gap-3`}>
+        <span className="w-10 h-10 rounded-xl bg-[#0A0A0A] text-white flex items-center justify-center shrink-0"><SlidersHorizontal size={18} /></span>
         <div>
-          <h2 className="text-lg font-black tracking-wide text-[#0A0A0A] uppercase">Shop settings</h2>
-          <p className="text-sm text-gray-600">Update the shop profile, colours and stock alerts used across the POS and invoices.</p>
+          <h2 className="text-base font-black tracking-wide text-[#0A0A0A] uppercase">Shop settings</h2>
+          <p className="text-xs text-gray-600">Update the shop profile, colours and stock alerts used across the POS and invoices.</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+        <div className="space-y-4">
           <AppearanceCard />
           <StockAlertsCard />
         </div>
-        <ShopProfileCard key={version} />
+        <div className="space-y-4">
+          <ShopProfileCard key={version} />
+          <ChangePasswordCard />
+        </div>
       </div>
-
-      <ChangePasswordCard />
     </div>
   )
 }

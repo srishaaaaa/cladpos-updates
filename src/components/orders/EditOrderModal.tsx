@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { DraftNumber } from '../common/DraftNumber'
+import React,{ useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useProductStore, useVariantStore } from '../../store/store'
@@ -41,7 +42,7 @@ type Row = StructuredOrderItem & { key: string }
 
 const fieldCls =
   'w-full h-10 px-3 rounded-xl border border-gray-300 bg-[#FAFAFA] text-xs font-semibold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white'
-const labelCls = 'block text-[10px] font-black tracking-wider text-gray-500 uppercase mb-1'
+const labelCls = 'block text-[11px] font-black tracking-wider text-[#0A0A0A] uppercase mb-1.5'
 
 const toMode = (raw: string): PaymentMode | 'keep' => {
   const v = raw.toLowerCase()
@@ -243,8 +244,36 @@ export const EditOrderModal: React.FC<{
 
           {/* Items */}
           <div>
-            <span className={labelCls}>Products on this bill</span>
             {itemsLocked && <p className="mb-1.5 text-[11px] font-bold text-amber-700">This bill has returns, so its products and prices are locked.</p>}
+
+            {/* Add products: sits above the item list */}
+            {!itemsLocked && (
+              <div className="mb-3 rounded-xl border border-accent-light bg-accent-soft p-3 space-y-2">
+                <span className="flex items-center gap-1.5 text-[10px] font-black tracking-wider text-[#0A0A0A] uppercase"><Plus size={12} /> Add product</span>
+                <div className="relative">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input className={`${fieldCls} pl-9 !bg-white`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or barcode" />
+                  {results.length > 0 && (
+                    <div className="absolute z-30 left-0 right-0 mt-1 rounded-xl border border-gray-200 bg-white shadow-xl max-h-56 overflow-y-auto">
+                      {results.map((res) => (
+                        <button key={res.id} type="button" onClick={res.add} className="w-full text-left px-3 py-2 border-t border-gray-100 first:border-t-0 hover:bg-accent-soft flex items-center justify-between gap-3 cursor-pointer">
+                          <span className="text-xs font-bold text-[#0A0A0A] truncate">{res.label}</span>
+                          <span className="text-[11px] font-semibold text-gray-500 shrink-0">{formatCurrency(res.price)} · stock {res.stock}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="grid grid-cols-[1fr_64px_96px_auto] gap-2">
+                  <input className={`${fieldCls} h-9 !bg-white`} value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder="Manual item name" />
+                  <input type="number" min="1" className={`${fieldCls} h-9 !bg-white`} value={manual.qty} onChange={(e) => setManual({ ...manual, qty: e.target.value })} placeholder="Qty" />
+                  <input type="number" min="0" className={`${fieldCls} h-9 !bg-white`} value={manual.price} onChange={(e) => setManual({ ...manual, price: e.target.value })} placeholder="Price" />
+                  <button type="button" onClick={addManual} className="h-9 px-3 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><Plus size={13} /> Add</button>
+                </div>
+              </div>
+            )}
+
+            <span className={labelCls}>Products on this bill</span>
             <div className="rounded-xl border border-gray-200 overflow-hidden">
               <div className="hidden sm:grid grid-cols-[1fr_84px_104px_92px_36px] gap-2 px-3 py-2 bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-500">
                 <span>Item</span><span>Qty</span><span>Price (₹)</span><span className="text-right">Total</span><span />
@@ -259,15 +288,13 @@ export const EditOrderModal: React.FC<{
                     )}
                     {r.is_manual && <span className="text-[10px] font-bold text-gray-500">Manual item (no stock)</span>}
                   </div>
-                  <input
-                    type="number" min="1" step="1" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.quantity}
-                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                    onChange={(e) => updateRow(r.key, { quantity: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                  <DraftNumber
+                    min="1" step="1" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.quantity}
+                    onValue={(n) => updateRow(r.key, { quantity: Math.max(0, Math.round(n)) })}
                   />
-                  <input
-                    type="number" min="0" step="0.01" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.base_price}
-                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                    onChange={(e) => updateRow(r.key, { base_price: Math.max(0, Number(e.target.value) || 0) })}
+                  <DraftNumber
+                    min="0" step="0.01" disabled={itemsLocked} className={`${fieldCls} h-9`} value={r.base_price}
+                    onValue={(n) => updateRow(r.key, { base_price: Math.max(0, n) })}
                   />
                   <span className="text-xs font-black text-right text-[#0A0A0A]">{formatCurrency(r.line_total)}</span>
                   <button type="button" disabled={itemsLocked} onClick={() => setRows((cur) => cur.filter((x) => x.key !== r.key))} aria-label="Remove item" className="w-9 h-9 rounded-lg border border-rose-100 text-rose-500 hover:bg-rose-50 flex items-center justify-center cursor-pointer justify-self-end">
@@ -278,31 +305,6 @@ export const EditOrderModal: React.FC<{
               {rows.length === 0 && <p className="px-3 py-4 text-xs font-semibold text-gray-500 border-t border-gray-100">No items. Add at least one below.</p>}
             </div>
 
-            {/* Add a catalogue product */}
-            {!itemsLocked && (<>
-            <div className="mt-3 relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input className={`${fieldCls} pl-9`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Add a product: search name or barcode" />
-              {results.length > 0 && (
-                <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-gray-200 bg-white shadow-lg max-h-56 overflow-y-auto">
-                  {results.map((res) => (
-                    <button key={res.id} type="button" onClick={res.add} className="w-full text-left px-3 py-2 border-t border-gray-100 first:border-t-0 hover:bg-accent-soft flex items-center justify-between gap-3 cursor-pointer">
-                      <span className="text-xs font-bold text-[#0A0A0A] truncate">{res.label}</span>
-                      <span className="text-[11px] font-semibold text-gray-500 shrink-0">{formatCurrency(res.price)} · stock {res.stock}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Add a manual item */}
-            <div className="mt-2 grid grid-cols-[1fr_64px_96px_auto] gap-2">
-              <input className={`${fieldCls} h-9`} value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} placeholder="Manual item name" />
-              <input type="number" min="1" className={`${fieldCls} h-9`} value={manual.qty} onChange={(e) => setManual({ ...manual, qty: e.target.value })} placeholder="Qty" />
-              <input type="number" min="0" className={`${fieldCls} h-9`} value={manual.price} onChange={(e) => setManual({ ...manual, price: e.target.value })} placeholder="Price" />
-              <button type="button" onClick={addManual} className="h-9 px-3 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><Plus size={13} /> Add</button>
-            </div>
-            </>)}
           </div>
 
           {/* Charges */}
@@ -331,7 +333,7 @@ export const EditOrderModal: React.FC<{
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {SPLIT_PARTS.map((p) => (
                   <div key={p.id}>
-                    <span className="block text-[10px] font-bold text-gray-500 mb-0.5">{p.label}</span>
+                    <span className="block text-[11px] font-black text-[#0A0A0A] mb-0.5">{p.label}</span>
                     <input type="number" min="0" step="0.01" className={`${fieldCls} h-9`} value={splitInputs[p.id]} placeholder="0.00"
                       onChange={(e) => setSplitInputs({ ...splitInputs, [p.id]: e.target.value })} />
                   </div>

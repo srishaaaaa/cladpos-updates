@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { AlertCircle, ArrowLeftRight, RotateCcw, ShieldCheck, X } from 'lucide-react'
 import { computeRefund, exchangeSettlement, returnableLines, type OrderReturn } from '../../lib/returns'
 import { ExchangeItemsEditor, type ExchangeRow } from './ExchangeItemsEditor'
-import { ExchangeBillPanel, computeBill, emptyBillState, type ExchangeBillState } from './ExchangeBillPanel'
+import { ExchangeBillPanel } from './ExchangeBillPanel'
+import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
 import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
 import { PAYMENT_MODES, SPLIT_PARTS, splitDifference, type SplitAmounts } from '../../lib/paymentModes'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
@@ -23,7 +24,7 @@ export interface ReturnableOrder {
 
 const fieldCls =
   'w-full h-10 px-3 rounded-xl border border-gray-300 bg-[#FAFAFA] text-xs font-semibold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white'
-const labelCls = 'block text-[10px] font-black tracking-wider text-gray-500 uppercase mb-1'
+const labelCls = 'block text-[11px] font-black tracking-wider text-[#0A0A0A] uppercase mb-1.5'
 
 export const ReturnOrderModal: React.FC<{
   order: ReturnableOrder
@@ -274,7 +275,7 @@ export const ReturnOrderModal: React.FC<{
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {SPLIT_PARTS.map((p) => (
                   <div key={p.id}>
-                    <span className="block text-[10px] font-bold text-gray-500 mb-0.5">{p.label}</span>
+                    <span className="block text-[11px] font-black text-[#0A0A0A] mb-0.5">{p.label}</span>
                     <input type="number" min="0" step="0.01" className={`${fieldCls} h-9`} value={splitInputs[p.id]} placeholder="0.00"
                       onChange={(e) => setSplitInputs({ ...splitInputs, [p.id]: e.target.value })} />
                   </div>

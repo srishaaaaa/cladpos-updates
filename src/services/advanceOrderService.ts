@@ -269,6 +269,21 @@ export async function updateAdvanceStatus(orderId: string, status: AdvanceStatus
   throw new Error('Order not found')
 }
 
+/** Change the expected delivery date of an advance order (a date is required). */
+export async function updateAdvanceDeliveryDate(orderId: string, date: string): Promise<AdvanceOrder> {
+  if (!date) throw new Error('Pick a delivery date')
+  if (isSupabaseConfigured) {
+    const { error } = await supabase.from('advance_orders').update({ expected_delivery_date: date, updated_at: new Date().toISOString() }).eq('id', orderId)
+    if (error) throw new Error(error.message || 'Unable to update the delivery date')
+  }
+  const localOrders = loadLocalOrders()
+  const existing = localOrders.find(o => o.id === orderId)
+  if (!existing) throw new Error('Order not found')
+  const updated: AdvanceOrder = { ...existing, expected_delivery_date: date, updated_at: new Date().toISOString() }
+  saveLocalOrders(localOrders.map(o => o.id === orderId ? updated : o))
+  return updated
+}
+
 export async function addAdvanceEvent(orderId: string, eventType: string, label: string, remarks = '') {
   if (isSupabaseConfigured) {
     try {
