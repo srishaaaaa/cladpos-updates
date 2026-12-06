@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
-  AtSign, Bell, Clock, IdCard, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, SlidersHorizontal, Store, User, Volume2,
+  AtSign, Bell, Clock, IdCard, QrCode, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, SlidersHorizontal, Store, User, Volume2,
 } from 'lucide-react'
 import { useShopSettingsStore, type ProfileFields } from '../../store/shopSettings'
 import { useAlarmStore } from '../../store/alarmStore'
@@ -11,6 +11,10 @@ import { normalizePhone } from '../../lib/phone'
 import type { MemberSettings } from '../../lib/membershipTypes'
 import { getMembershipSettingsAction, saveMembershipSettingsAction } from '../../services/membershipActions'
 import { unwrap } from '../../lib/actionResult'
+import { useUpiStore } from '../../store/upiSettings'
+import { UPI_ID_FORMAT } from '../../lib/upiQr'
+import { UpiQrCard } from '../common/UpiQrCard'
+import { BRAND_EN } from '../../lib/brand'
 
 const card = 'bg-white rounded-2xl border border-gray-200 shadow-sm p-4'
 const heading = 'flex items-center gap-2 text-[11px] font-black tracking-[0.16em] text-[#0A0A0A] uppercase'
@@ -224,6 +228,74 @@ const MembershipFeeAlertCard: React.FC = () => {
   )
 }
 
+// ───────────────────────── UPI payments ─────────────────────────
+const UpiCard: React.FC = () => {
+  const saved = useUpiStore((st) => st.upi)
+  const load = useUpiStore((st) => st.load)
+  const save = useUpiStore((st) => st.save)
+  const [f, setF] = useState({ id: saved.id, name: saved.name, phone: saved.phone, minutes: String(saved.minutes) })
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    let live = true
+    void load().then(() => {
+      if (!live) return
+      const u = useUpiStore.getState().upi
+      setF({ id: u.id, name: u.name, phone: u.phone, minutes: String(u.minutes) })
+    })
+    return () => { live = false }
+  }, [load])
+
+  const dirty = f.id !== saved.id || f.name !== saved.name || f.phone !== saved.phone || Number(f.minutes) !== saved.minutes
+  const ready = UPI_ID_FORMAT.test(f.id.trim())
+  const submit = async () => {
+    setBusy(true)
+    setNote('')
+    const err = await save({ id: f.id, name: f.name, phone: f.phone, minutes: Number(f.minutes) || 5 })
+    setNote(err ?? 'Saved. The QR now shows on the billing screen for GPay payments.')
+    setBusy(false)
+  }
+  const input = 'h-9 w-full px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]'
+
+  return (
+    <div className={card}>
+      <h3 className={heading}><QrCode size={15} /> UPI payments</h3>
+      <p className="mt-2 text-sm text-gray-600">Shows a QR the customer scans with any UPI app, on the billing screen and when collecting a membership fee.</p>
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
+        <div className="sm:col-span-2">
+          <label className={label}>UPI ID</label>
+          <input className={input} value={f.id} placeholder="e.g. 9876543210@okaxis" autoComplete="off" onChange={(e) => setF({ ...f, id: e.target.value })} />
+          <p className="mt-1 text-[10px] text-gray-500">Where customers' payments arrive. Leave empty to switch the UPI QR off.</p>
+        </div>
+        <div>
+          <label className={label}>Payee name</label>
+          <input className={input} value={f.name} maxLength={40} placeholder={`Shown to the customer, e.g. ${BRAND_EN}`} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        </div>
+        <div>
+          <label className={label}>GPay number (optional)</label>
+          <input className={input} inputMode="numeric" value={f.phone} maxLength={10} placeholder="10-digit mobile" onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} />
+        </div>
+        <div>
+          <label className={label}>QR renews every (minutes)</label>
+          <input className={input} type="number" min={1} max={60} value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} />
+        </div>
+      </div>
+      {ready ? (
+        <UpiQrCard upi={{ id: f.id.trim(), name: f.name.trim() || BRAND_EN, minutes: Number(f.minutes) || 5, phone: f.phone }} amount={100} shop={BRAND_EN} label="Preview ·" tag="TEST" />
+      ) : (
+        <p className="mt-3 rounded-xl bg-accent-soft px-3 py-4 text-center text-xs text-gray-500">Enter a valid UPI ID to see the QR.</p>
+      )}
+      <div className="mt-3 flex items-center gap-3">
+        <button type="button" disabled={busy || !dirty} onClick={() => void submit()} className="h-9 px-5 rounded-lg bg-[#0A0A0A] text-accent text-[11px] font-black tracking-wider disabled:opacity-50 cursor-pointer">
+          {busy ? 'SAVING…' : 'SAVE UPI DETAILS'}
+        </button>
+        {note && <span className="text-xs font-bold text-gray-600">{note}</span>}
+      </div>
+    </div>
+  )
+}
+
 const Field: React.FC<{
   title: string
   icon: React.ReactNode
@@ -422,6 +494,7 @@ export const SettingsView: React.FC = () => {
         </div>
         <div className="space-y-4">
           <ShopProfileCard key={version} />
+          <UpiCard />
           <ChangePasswordCard />
         </div>
       </div>

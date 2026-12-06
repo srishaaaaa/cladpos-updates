@@ -6,6 +6,7 @@ import { msgFee, waLink } from "../../lib/membershipMessages";
 import { markMemberPaidAction, setFeeDueAction } from "../../services/membershipActions";
 import { unwrap } from "../../lib/actionResult";
 import { Btn, Modal, cx, field, labelCls, rupee } from "./loyaltyKit";
+import { UpiQrCard } from "../common/UpiQrCard";
 import { applyResult } from "./MembershipPanel";
 
 /** A short double beep for the fee alert (plain Web Audio, no files needed). */
@@ -48,7 +49,7 @@ export function dueLabel(due: string, today = todayIST()) {
   return `due in ${d} day${d === 1 ? "" : "s"}`;
 }
 
-export function CollectFeeModal({ m, amount, upi, onClose, onDone }: {
+export function CollectFeeModal({ m, amount, upi, shop, onClose, onDone }: {
   m: Member; amount: number; upi: UpiInfo; shop: string; onClose: () => void; onDone: (r: Parameters<typeof applyResult>[1]) => void;
 }) {
   const [method, setMethod] = useState<PayMethod>("cash");
@@ -108,11 +109,9 @@ export function CollectFeeModal({ m, amount, upi, onClose, onDone }: {
           </div>
         </div>
 
-        {method === "upi" && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-[12px] font-semibold text-amber-900">
-            {upi?.id ? `Ask the customer to pay ${amount > 0 ? rupee(amount) : "the fee"} to ${upi.id}.` : "Collect the fee on the shop's UPI / GPay."} Check the UPI app for the payment, then mark it paid.
-          </p>
-        )}
+        {method === "upi" && (upi?.id && amount > 0
+          ? <UpiQrCard upi={upi} amount={amount} shop={shop} label="Membership fee" tag="MBR" />
+          : <p className="rounded-xl bg-amber-50 px-4 py-3 text-[12px] font-semibold text-amber-900">{upi?.id ? "There is no amount to show a QR for." : "Add the shop's UPI ID in Settings to show a payment QR here."} Check the UPI app for the payment, then mark it paid.</p>)}
 
         <div>
           <label className={labelCls}>Note (optional)</label>

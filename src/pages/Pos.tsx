@@ -51,6 +51,9 @@ import { enrollFromBillingAction, attachMemberToOrderAction, markMessageAction }
 import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type MemberMessage } from '../lib/membershipTypes'
 import { waLink } from '../lib/membershipMessages'
 import { unwrap } from '../lib/actionResult'
+import { BRAND_EN } from '../lib/brand'
+import { UpiQrCard } from '../components/common/UpiQrCard'
+import { useUpiConfig, useUpiStore } from '../store/upiSettings'
 import { manualWithoutLoyalty, type LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import { redeemCap, pointsValue } from '../lib/loyalty/engine'
 import { offerEntitlements } from '../lib/loyalty/gifts'
@@ -195,6 +198,8 @@ export default function Pos(props: PosProps = {}) {
   const [manualDiscountValue, setManualDiscountValue] = useState('')
   // Membership: plans and members, the member discount sitting in the manual-discount slot, and a plan chosen on this bill
   const membership = useMembership()
+  const upiCfg = useUpiConfig()
+  useEffect(() => { void useUpiStore.getState().load() }, [])
   const [mshipApplied, setMshipApplied] = useState<{ memberNo: string; plan: string; pct: number; offerPct: number; fixed?: number; phone: string } | null>(null)
   const [mshipRemoved, setMshipRemoved] = useState<string | null>(null)
   const [pendingEnroll, setPendingEnroll] = useState<PendingEnroll | null>(null)
@@ -2209,6 +2214,12 @@ export default function Pos(props: PosProps = {}) {
                   ))}
                 </div>
               </div>
+
+              {/* UPI: a QR the customer scans to pay the GPay part of the bill */}
+              {upiCfg && ordermode !== 'online' && (() => {
+                const qrAmount = paymentType === 'qr' ? total : paymentType === 'split' ? splitAmounts.qr : 0
+                return qrAmount > 0 ? <UpiQrCard upi={upiCfg} amount={qrAmount} shop={BRAND_EN} label="Pay" /> : null
+              })()}
 
               {/* Amount Received (shown for all payment modes) */}
               {ordermode !== 'online' && paymentType === 'split' && (

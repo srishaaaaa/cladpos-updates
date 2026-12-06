@@ -1,4 +1,4 @@
--- ONE FILE TO RUN: exchange bill options (0036), refund adjustments (0037), membership (0038), loyalty (0039).
+-- ONE FILE TO RUN: exchange bill options (0036), refund adjustments (0037), membership (0038), loyalty (0039), UPI settings (0040).
 -- Needs the earlier exchange migration (0035) already run. Safe to run more than once.
 
 
@@ -523,3 +523,22 @@ end $$;
 grant usage, select on sequence public.loyalty_ledger_id_seq, public.loyalty_audit_id_seq to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+
+-- >>>>>>>>>> 20261121_0040_upi_settings <<<<<<<<<<
+-- ====================================================================
+-- Migration 0040: UPI payment details (ported from daddys-mens)
+--   The shop's UPI ID, payee name, optional GPay number and how often the counter QR renews.
+--   Stored on the single store_settings row. Leave the UPI ID empty to switch the QR off.
+-- Safe to run multiple times.
+-- ====================================================================
+
+ALTER TABLE public.store_settings
+  ADD COLUMN IF NOT EXISTS upi_id         TEXT    NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS upi_name       TEXT    NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS upi_phone      TEXT    NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS upi_qr_minutes INTEGER NOT NULL DEFAULT 5;
+
+INSERT INTO public.store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+NOTIFY pgrst, 'reload schema';
