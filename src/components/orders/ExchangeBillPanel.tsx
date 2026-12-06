@@ -4,18 +4,18 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/retail'
 import { computeBill, type ExchangeBillState } from '../../lib/exchangeBill'
 
-const inputCls = 'w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-[#0A0A0A]'
-const labelCls = 'block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1'
+const labelCls = 'mb-1 block text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase'
+const inputCls = 'w-full h-8 px-2.5 bg-white border border-gray-200 rounded-lg text-xs font-bold text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
+const selectCls = 'appearance-none h-8 bg-white border border-gray-200 rounded-lg pl-2 pr-6 text-xs font-black text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
 
-/** Coupon, manual discount, GST, delivery and grand total for the new bill of an exchange. */
+/** Compact coupon, manual discount, GST and delivery fields for the new bill of an exchange (or to adjust a refund). */
 export const ExchangeBillPanel: React.FC<{
   subtotal: number
-  itemCount: number
   state: ExchangeBillState
   onChange: (next: ExchangeBillState) => void
-  /** refund mode: delivery is deducted and the total is the refund */
+  /** refund mode: delivery is deducted from the refund */
   refund?: boolean
-}> = ({ subtotal, itemCount, state, onChange, refund = false }) => {
+}> = ({ subtotal, state, onChange, refund = false }) => {
   const [couponInput, setCouponInput] = useState('')
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
@@ -48,23 +48,21 @@ export const ExchangeBillPanel: React.FC<{
     setCouponError('')
   }
 
-  const selectCls = 'appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
-
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
       <div>
-        <label className={labelCls}>Coupon Code</label>
-        <div className="flex gap-2">
+        <label className={labelCls}>Coupon code</label>
+        <div className="flex gap-1.5">
           <input
             type="text" value={state.coupon ? state.coupon.code : couponInput} placeholder="Enter code" disabled={state.coupon !== null}
             onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-            className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-[#0A0A0A] uppercase disabled:bg-gray-100"
+            className={`${inputCls} uppercase font-semibold disabled:bg-gray-100 placeholder:font-normal placeholder:text-gray-400`}
           />
           {state.coupon ? (
-            <button type="button" onClick={removeCoupon} className="h-9 px-3 bg-red-100 text-red-600 hover:bg-red-200 rounded-xl text-[11px] font-black shrink-0 cursor-pointer">Remove</button>
+            <button type="button" onClick={removeCoupon} className="h-8 px-2.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">Remove</button>
           ) : (
             <button type="button" onClick={() => void applyCoupon()} disabled={couponLoading || !couponInput.trim()}
-              className="h-9 px-3 bg-[#0A0A0A] text-accent border border-accent rounded-xl text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
+              className="h-8 px-2.5 bg-[#0A0A0A] text-accent rounded-lg text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
           )}
         </div>
         {couponError && <p className="text-[10px] font-bold text-red-500 mt-0.5">{couponError}</p>}
@@ -72,65 +70,45 @@ export const ExchangeBillPanel: React.FC<{
       </div>
 
       <div>
-        <label className={labelCls}>Manual Discount</label>
-        <div className="flex gap-2">
+        <label className={labelCls}>Manual discount</label>
+        <div className="flex gap-1.5">
           <div className="relative shrink-0">
             <select value={state.manualType} onChange={(e) => set({ manualType: e.target.value as 'flat' | 'percent' })} className={selectCls}>
               <option value="flat">₹</option>
               <option value="percent">%</option>
             </select>
-            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
+            <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
           </div>
-          <input type="number" min="0" placeholder="0" value={state.manualValue} className={inputCls}
+          <input type="number" min="0" placeholder="0" value={state.manualValue} className={`${inputCls} text-right`}
             onWheel={(e) => (e.target as HTMLInputElement).blur()} onChange={(e) => set({ manualValue: e.target.value })} />
         </div>
       </div>
 
-      <div className="flex items-center justify-between py-1 border-b border-gray-200">
-        <span className="text-[11px] font-black text-[#374151]">Enable GST on Bill</span>
-        <button type="button" aria-label="Enable GST on bill" onClick={() => set({ gstOn: !state.gstOn })}
-          className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${state.gstOn ? 'bg-[#0A0A0A]' : 'bg-gray-200'}`}>
-          <div className={`w-4 h-4 rounded-full bg-white transition-transform ${state.gstOn ? 'translate-x-4' : 'translate-x-0'}`} />
-        </button>
+      <div>
+        <label className={labelCls}>{refund ? 'Delivery (deducted)' : 'Delivery charge'}</label>
+        <input type="number" min="0" value={state.delivery} placeholder="0" className={`${inputCls} text-right`}
+          onWheel={(e) => (e.target as HTMLInputElement).blur()} onChange={(e) => set({ delivery: e.target.value })} />
       </div>
 
-      {state.gstOn && (
-        <div className="flex gap-2">
+      <div>
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase">GST on bill</span>
+          <button type="button" aria-label="Enable GST on bill" onClick={() => set({ gstOn: !state.gstOn })}
+            className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${state.gstOn ? 'bg-[#0A0A0A]' : 'bg-gray-200'}`}>
+            <div className={`w-4 h-4 rounded-full bg-white transition-transform ${state.gstOn ? 'translate-x-4' : 'translate-x-0'}`} />
+          </button>
+        </div>
+        <div className="flex gap-1.5">
           <div className="relative shrink-0">
-            <select value={state.gstType} onChange={(e) => set({ gstType: e.target.value as 'flat' | 'percent' })} className={selectCls}>
+            <select value={state.gstType} disabled={!state.gstOn} onChange={(e) => set({ gstType: e.target.value as 'flat' | 'percent' })} className={`${selectCls} disabled:opacity-50`}>
               <option value="percent">%</option>
               <option value="flat">₹</option>
             </select>
-            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
+            <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
           </div>
-          <input type="number" min="0" value={state.gstValue} placeholder={state.gstType === 'percent' ? 'e.g. 6' : '0'} className={inputCls}
+          <input type="number" min="0" value={state.gstValue} disabled={!state.gstOn} placeholder={state.gstOn ? (state.gstType === 'percent' ? 'e.g. 6' : '0') : 'Off'}
+            className={`${inputCls} text-right disabled:bg-gray-50 disabled:opacity-60`}
             onWheel={(e) => (e.target as HTMLInputElement).blur()} onChange={(e) => set({ gstValue: e.target.value })} />
-        </div>
-      )}
-
-      <div className="bg-[#FAFAF8] rounded-xl border border-gray-200 p-2.5 space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-black text-[#374151]">{refund ? `Returned items (${itemCount})` : `Subtotal (${itemCount} items)`}</span>
-          <span className="text-[12px] font-black text-[#111111]">{formatCurrency(subtotal)}</span>
-        </div>
-        {calc.couponDiscount > 0 && (
-          <div className="flex items-center justify-between"><span className="text-[11px] font-black text-[#374151]">Coupon</span><span className="text-[12px] font-black text-green-700">- {formatCurrency(calc.couponDiscount)}</span></div>
-        )}
-        {calc.manualDiscount > 0 && (
-          <div className="flex items-center justify-between"><span className="text-[11px] font-black text-[#374151]">Discount</span><span className="text-[12px] font-black text-green-700">- {formatCurrency(calc.manualDiscount)}</span></div>
-        )}
-        {state.gstOn && calc.totalGst > 0 && (
-          <div className="flex items-center justify-between"><span className="text-[11px] font-black text-[#374151]">GST Amount</span><span className="text-[12px] font-black text-[#111111]">{formatCurrency(calc.totalGst)}</span></div>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-black text-[#374151]">{refund ? 'Delivery (deducted)' : 'Delivery'}</span>
-          <input type="number" min="0" value={state.delivery} placeholder="0" className="w-20 h-8 px-2 bg-white border border-gray-200 rounded-lg text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-[#0A0A0A]"
-            onWheel={(e) => (e.target as HTMLInputElement).blur()} onChange={(e) => set({ delivery: e.target.value })} />
-        </div>
-        <div className="h-px bg-gray-200" />
-        <div className="flex items-center justify-between pt-0.5">
-          <span className="text-[12px] font-black text-[#111111] uppercase tracking-wider">{refund ? 'Refund Total' : 'Grand Total'}</span>
-          <span className="text-[20px] font-black text-[#0A0A0A] tracking-tight">{formatCurrency(calc.total)}</span>
         </div>
       </div>
     </div>

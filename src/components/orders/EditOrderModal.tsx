@@ -254,7 +254,7 @@ export const EditOrderModal: React.FC<{
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input className={`${fieldCls} pl-9 !bg-white`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or barcode" />
                   {results.length > 0 && (
-                    <div className="absolute z-30 left-0 right-0 mt-1 rounded-xl border border-gray-200 bg-white shadow-xl max-h-56 overflow-y-auto">
+                    <div className="mt-1 rounded-xl border border-gray-200 bg-white shadow-sm max-h-56 overflow-y-auto">
                       {results.map((res) => (
                         <button key={res.id} type="button" onClick={res.add} className="w-full text-left px-3 py-2 border-t border-gray-100 first:border-t-0 hover:bg-accent-soft flex items-center justify-between gap-3 cursor-pointer">
                           <span className="text-xs font-bold text-[#0A0A0A] truncate">{res.label}</span>
@@ -262,6 +262,9 @@ export const EditOrderModal: React.FC<{
                         </button>
                       ))}
                     </div>
+                  )}
+                  {search.trim().length >= 1 && results.length === 0 && (
+                    <p className="mt-1 rounded-xl border border-dashed border-gray-300 bg-white px-3 py-2 text-[11px] font-semibold text-gray-500">No product matches “{search.trim()}”. You can add it as a manual item below.</p>
                   )}
                 </div>
                 <div className="grid grid-cols-[1fr_64px_96px_auto] gap-2">
