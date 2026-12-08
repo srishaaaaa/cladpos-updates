@@ -25,7 +25,7 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
   inline = false,
   onManageCategories,
 }) => {
-  const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [expenseDate, setExpenseDate] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [categoryId, setCategoryId] = useState<number | string>(() => categories[0]?.id || '')
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
@@ -41,7 +41,7 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         setAmount(String(expenseToEdit.amount))
         setDescription(expenseToEdit.description || '')
       } else {
-        setExpenseDate(new Date().toISOString().slice(0, 10))
+        setExpenseDate(new Date().toLocaleDateString('en-CA'))
         setCategoryId(categories[0]?.id || '')
         setAmount('')
         setDescription('')

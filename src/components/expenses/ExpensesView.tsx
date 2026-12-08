@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Trash2, Receipt, RefreshCw, Layers, Search, Edit2, Coins, Tag } from 'lucide-react'
+import { Trash2, Receipt, RefreshCw, Layers, Search, Pencil, Coins, Tag } from 'lucide-react'
 import {
   expenseService,
-  exportExpensesToCSV,
   type ExpenseCategory,
   type ExpenseRecord,
 } from '../../services/expenseService'
 import { useDebouncedValue } from '../../lib/debounce'
+import { buildXlsx } from '../../lib/xlsx'
 import { RecordExpenseModal } from './RecordExpenseModal'
 import { ExpenseCategoriesView } from './ExpenseCategoriesView'
 import { ALL_TIME, PeriodBar, rangeFor, type PeriodState } from '../membership/filterBar'
@@ -88,6 +88,21 @@ export const ExpensesView: React.FC = () => {
     return [...sums].sort((x, y) => y[1] - x[1])
   }, [inPeriod])
 
+  const exportExcel = () => {
+    const blob = buildXlsx({
+      sheetName: 'Expenses',
+      headers: ['#', 'Date', 'Category', 'Description', 'Payment Mode', 'Amount (₹)', 'Recorded By'],
+      rows: filteredExpenses.map((e, i) => [i + 1, e.expense_date, e.category_name, e.description || '', e.payment_mode || '', Number(e.amount) || 0, e.recorded_by_name || '']),
+      widths: [6, 14, 18, 40, 14, 14, 18],
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `expenses-${new Date().toISOString().slice(0, 10)}.xlsx`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const handleDeleteExpense = async (id: string) => {
     if (!window.confirm('Delete this expense record?')) return
     try {
@@ -132,7 +147,7 @@ export const ExpensesView: React.FC = () => {
           <p className="text-xs text-black/70 font-semibold mt-1">Track shop spending against sales</p>
         </div>
         {activeTab === 'expenses' ? (
-          <PeriodBar value={period} onChange={setPeriod} onExport={() => exportExpensesToCSV(filteredExpenses)} exportDisabled={filteredExpenses.length === 0} />
+          <PeriodBar value={period} onChange={setPeriod} exportLabel="Export Excel" onExport={exportExcel} exportDisabled={filteredExpenses.length === 0} />
         ) : (
           <button type="button" onClick={() => setActiveTab('expenses')}
             className="rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark cursor-pointer">
@@ -291,18 +306,20 @@ export const ExpensesView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleEditExpense(exp)}
-                              title="Edit record"
-                              className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 inline-flex items-center justify-center transition-colors cursor-pointer"
+                              title="Edit expense"
+                              aria-label="Edit expense"
+                              className="w-8 h-8 rounded-md bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
-                              <Edit2 size={13} />
+                              <Pencil size={14} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteExpense(exp.id)}
-                              title="Delete record"
-                              className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-rose-50 hover:text-rose-600 text-gray-500 inline-flex items-center justify-center transition-colors cursor-pointer"
+                              title="Delete expense"
+                              aria-label="Delete expense"
+                              className="w-8 h-8 rounded-md bg-red-700/10 hover:bg-red-700/20 text-red-700 inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={14} />
                             </button>
                           </div>
                         </td>

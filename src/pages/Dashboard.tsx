@@ -57,9 +57,10 @@ import { printReturnReceipt } from '../lib/thermalPrint'
 import { askPrint } from '../lib/printSettings'
 import { printInvoice } from '../lib/invoicePrint'
 import { InvoicePreviewModal } from '../components/print/InvoicePreviewModal'
-import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
+import { buildProfessionalWhatsAppMessage, publicInvoiceUrl } from '../lib/whatsappMessage'
+import { WhatsAppIcon } from '../components/common/WhatsAppIcon'
 import { invoicePdfFile } from '../lib/invoicePdf'
-import { formatPhoneForCSV, formatPhone } from '../lib/phone'
+import { formatPhoneForCSV, formatPhone, toWhatsAppUrl } from '../lib/phone'
 import { getDateRange, isInRange, formatLocalDate } from '../lib/dateRange'
 import { useDebouncedValue } from '../lib/debounce'
 // toWhatsAppUrl removed - using direct link building in handlers
@@ -1226,6 +1227,17 @@ export default function Dashboard() {
     thermal: (width) => printReturnReceipt(ret, width),
     sheet: () => <ReturnInvoice ret={ret} />,
   })
+
+  const sendBillOnWhatsApp = (order: DashboardOrder) => {
+    const invoiceNumber = formatInvoiceNo(order.invoice_no || order.id)
+    const message = buildProfessionalWhatsAppMessage({
+      customerName: order.customer_name,
+      phone: order.phone,
+      invoiceNumber,
+      invoiceUrl: publicInvoiceUrl(order.invoice_no || order.id),
+    })
+    window.open(toWhatsAppUrl(order.phone, message), '_blank', 'noopener,noreferrer')
+  }
 
   const openOrderInvoice = async (order: DashboardOrder, mode: 'view' | 'download' | 'print') => {
     if (mode === 'view') {
@@ -3330,7 +3342,7 @@ export default function Dashboard() {
                           <button onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB]/60 px-2 sm:px-3 text-[12px] font-black text-[#111111] transition-colors hover:bg-white" title="View Invoice">
                             <Eye size={14} /> View
                           </button>
-                          <button onClick={() => window.open(`/invoice/${o.id}`, '_blank')} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-500 px-2 sm:px-3 text-[12px] font-black text-white transition-colors hover:bg-green-600" title="Invoice & Share">
+                          <button onClick={() => sendBillOnWhatsApp(o)} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-500 px-2 sm:px-3 text-[12px] font-black text-white transition-colors hover:bg-green-600" title="Send on WhatsApp">
                             <MessageCircle size={14} /> Share
                           </button>
                         </div>
@@ -3386,7 +3398,7 @@ export default function Dashboard() {
                       const billTypeLabel = normalizeOrderType(o.order_type) === 'manual_sale' ? 'MANUAL' : normalizeOrderMode(o.order_mode) === 'online' ? 'ONLINE' : 'OFFLINE'
                       const done = normalizeStatus(o.status) === 'completed'
                       const hasGst = toNumber(o.total_gst, 0) > 0 || (inclusiveRates[o.id] || 0) > 0
-                      const ib = 'w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
+                      const ib = 'w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0'
                       return (
                         <React.Fragment key={o.id}>
                         <tr className="hover:bg-black/5 transition-colors">
@@ -3415,16 +3427,16 @@ export default function Dashboard() {
                               ) : (
                                 <span className={`mr-1 rounded-md px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{done ? l('Completed', 'முடிந்தது') : l('Pending', 'நிலுவை')}</span>
                               )}
-                              <button onClick={() => window.open(`/invoice/${o.id}`, '_blank')} className={`${ib} bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} title="Invoice & Share (WhatsApp)"><MessageCircle size={13} /></button>
-                              <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-red-50 text-red-600 hover:bg-red-100`} title="View invoice"><FileText size={13} /></button>
-                              <button onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} className={`${ib} ${historyExpandedId === o.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`} title="View details"><Eye size={13} /></button>
-                              <button onClick={() => setReturningOrder(o)} className={`${ib} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Return / refund"><RotateCcw size={13} /></button>
+                              <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
+                              <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-accent/10 text-accent-dark hover:bg-accent/20`} title="View invoice"><FileText size={16} /></button>
+                              <button onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} className={`${ib} ${historyExpandedId === o.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`} title="View details"><Eye size={16} /></button>
+                              <button onClick={() => setReturningOrder(o)} className={`${ib} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Return / refund"><RotateCcw size={16} /></button>
                               {(returnsByOrder[o.id]?.length || 0) > 0 && (
-                                <button onClick={() => openReturnInvoices(o)} className="h-7 rounded-lg border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-black text-rose-700 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
+                                <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-black text-rose-700 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
                               )}
-                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Edit bill"><Edit2 size={13} /></button>
+                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Edit bill"><Edit2 size={16} /></button>
                               {role === 'admin' && (
-                                <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className={`${ib} bg-red-50 text-red-600 hover:bg-red-100`} title="Delete order"><Trash2 size={13} /></button>
+                                <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className={`${ib} bg-red-600/10 text-red-600 hover:bg-red-600/20`} title="Delete order"><Trash2 size={16} /></button>
                               )}
                             </div>
                           </td>

@@ -428,9 +428,9 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                         className={`appearance-none rounded-md border py-1 pl-2.5 pr-6 text-[10px] font-black uppercase tracking-wide outline-none cursor-pointer ${STATUS_STYLES[order.status]}`}
                       >
                         <option value="pending_deposit">Pending</option>
-                        <option value="waiting_final_payment">Waiting for Final Payment</option>
-                        <option value="completed">Completed (receive payment)</option>
-                        <option value="ready_for_delivery">Ready to Collect</option>
+                        {order.status === 'waiting_final_payment' && <option value="waiting_final_payment">Waiting for Final Payment</option>}
+                        <option value="ready_for_delivery">Ready</option>
+                        <option value="completed">Completed</option>
                         <option value="cancelled">Cancelled</option>
                       </select>
                       <ChevronDown size={11} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-current opacity-70" />

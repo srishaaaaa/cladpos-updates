@@ -11,7 +11,7 @@ export const rangeFor = (p: PeriodState): Range => rangeOf(p.period, p.from, p.t
 const LABEL: Record<Exclude<Period, "custom">, string> = { all: "All Time", today: "Today", week: "This Week", month: "This Month", year: "This Year" };
 
 /** Period buttons, From/To dates and the Export CSV button, in the Order History style. */
-export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value: PeriodState; onChange: (v: PeriodState) => void; onExport?: () => void; exportDisabled?: boolean }) {
+export function PeriodBar({ value, onChange, onExport, exportDisabled, exportLabel = 'Export CSV' }: { value: PeriodState; onChange: (v: PeriodState) => void; onExport?: () => void; exportDisabled?: boolean; exportLabel?: string }) {
   return (
     <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
       <div className="flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5">
@@ -39,7 +39,7 @@ export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value
       {onExport && (
         <button onClick={onExport} disabled={exportDisabled}
           className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark shadow-sm transition-all duration-200 hover:bg-accent-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent-dark">
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <Download className="h-3.5 w-3.5" /> {exportLabel}
         </button>
       )}
     </div>
