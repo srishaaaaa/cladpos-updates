@@ -78,6 +78,7 @@ export const isUuid = (value: unknown): value is string =>
 
 export const formatInvoiceNo = (invNo: unknown): string => {
   const raw = String(invNo || '').trim()
+  if (/^DEP[-_ ]?\d/i.test(raw)) return raw.toUpperCase() // advance receipt numbers stay as they are
   const base = raw.replace(/^INV/i, '')
   if (!base) return 'INV10000001'
   if (/^\d{8}$/.test(base)) return `INV${base}`

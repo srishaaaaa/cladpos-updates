@@ -1,5 +1,7 @@
 import { jsPDF } from 'jspdf'
-import { BRAND_ADDRESS, BRAND_EN, BRAND_PHONE_DISPLAY, BRAND_ACCENT, BRAND_ACCENT_SOFT } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_LOGO, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
+import { amountInWords } from './invoiceTax'
+import { returnExchangeRows, returnTotalRows } from './returnRows'
 import { formatCurrency, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
 import { LOGO_BASE64 } from './logoBase64'
@@ -8,157 +10,125 @@ import { isExchange, refundMethodText, type OrderReturn } from './returns'
 // jsPDF's built-in font has no rupee glyph, so amounts are written as "Rs. 1,234.00" (same as the sales invoice).
 const money = (value: number): string => formatCurrency(Number(value || 0)).replace(/\s+/g, ' ').replace(/^[₹₹]\s*/, 'Rs. ')
 
-// the PDF font has no rupee glyph either
-const methodText = (ret: OrderReturn): string => refundMethodText(ret).replace(/₹/g, 'Rs. ')
-
-/** A4 return invoice (credit note) for one return. */
+/** A4 return invoice (credit note), laid out like the sales invoice. */
 export function createReturnInvoicePdf(ret: OrderReturn): Blob {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const exchange = isExchange(ret)
-  const pay = Math.max(0, ret.exchange_total - ret.credit_applied)
-  const back = Math.max(0, ret.refund_total - ret.credit_applied)
-  const left = 16
-  const right = 194
-  const ink = '#18202a'
-  const muted = '#68717c'
-  const gold = BRAND_ACCENT
-  const red = '#B91C1C'
-  let y = 16
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.setTextColor(red)
-  doc.text(exchange ? 'EXCHANGE CREDIT NOTE' : 'RETURN INVOICE (CREDIT NOTE)', left, y)
-  doc.setTextColor(muted)
-  doc.text(`Return: ${ret.return_no}`, right, y, { align: 'right' })
-  y += 7
-  doc.setDrawColor('#d8dce0')
-  doc.line(left, y, right, y)
-  y += 10
+  const left = 14
+  const right = 196
+  const ink = '#18181b'
+  const muted = '#71717a'
+  const rose = '#be123c'
+  const text = (value: string | string[], x: number, y: number, size = 9, color = ink, bold = false, align: 'left' | 'right' | 'center' = 'left') => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal')
+    doc.setFontSize(size)
+    doc.setTextColor(color)
+    doc.text(value, x, y, { align })
+  }
+  const hr = (y: number, x1 = left, x2 = right, color = '#e4e4e7', width = 0.2) => {
+    doc.setDrawColor(color)
+    doc.setLineWidth(width)
+    doc.line(x1, y, x2, y)
+  }
+  const wrap = (value: string, width: number) => doc.splitTextToSize(value, width) as string[]
+  const plain = (value: string) => value.replace(/₹\s*/g, 'Rs. ').replace(/·/g, '-')
 
   try {
-    doc.addImage(LOGO_BASE64, 'PNG', left, y, 20, 20)
-  } catch {
-    doc.setTextColor(gold)
-    doc.setFontSize(16)
-    doc.text(BRAND_EN, left, y + 10)
+    doc.addImage(BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64, 'PNG', left, 12, 18, 18)
+  } catch { /* an unreadable logo just leaves the space empty */ }
+  text(BRAND_EN.toUpperCase(), left, 37, 14, ink, true)
+  const address = wrap(BRAND_ADDRESS, 95)
+  text(address, left, 42, 8, muted)
+  let y = 42 + address.length * 3.6
+  for (const info of [`Phone: ${BRAND_PHONE_DISPLAY}`, BRAND_EMAIL ? `Email: ${BRAND_EMAIL}` : '']) {
+    if (!info) continue
+    text(info, left, y, 8, muted)
+    y += 3.8
   }
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(13)
-  doc.setTextColor(gold)
-  doc.text(BRAND_EN, left + 24, y + 5)
-  doc.setFontSize(8)
-  doc.setTextColor(muted)
-  doc.setFont('helvetica', 'normal')
-  doc.text(BRAND_ADDRESS, left + 24, y + 10, { maxWidth: 85 })
-  doc.text(`Phone: ${BRAND_PHONE_DISPLAY}`, left + 24, y + 18)
-  doc.text(`Date: ${new Date(ret.created_at).toLocaleDateString('en-IN')}`, right, y + 2, { align: 'right' })
-  doc.text(`Original bill: #${formatInvoiceNo(ret.invoice_no)}`, right, y + 7, { align: 'right' })
-  y += 28
+  text(exchange ? 'EXCHANGE CREDIT NOTE' : 'RETURN INVOICE', right, 16, 11, rose, true, 'right')
+  text(`#${ret.return_no}`, right, 22, 9, ink, true, 'right')
+  text(new Date(ret.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), right, 27, 8, muted, false, 'right')
+  text(`ORIGINAL BILL: #${formatInvoiceNo(ret.invoice_no)}`, right, 32, 8, muted, false, 'right')
 
-  doc.setFillColor(BRAND_ACCENT_SOFT)
-  doc.roundedRect(left, y, right - left, 20, 2, 2, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.setTextColor(muted)
-  doc.text('CUSTOMER', left + 5, y + 7)
-  doc.setFontSize(10)
-  doc.setTextColor(ink)
-  doc.text(String(ret.customer_name || 'Walk-in Customer'), left + 5, y + 13)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(muted)
-  doc.text(`Mobile Number: ${formatPhone(ret.phone)}`, left + 5, y + 18)
-  y += 28
+  y += 1
+  hr(y)
+  y += 6
+  text('BILLED TO', left, y, 7, muted, true)
+  text('PLACE OF SUPPLY', right, y, 7, muted, true, 'right')
+  y += 5
+  text(String(ret.customer_name || 'Counter Customer'), left, y, 10, ink, true)
+  text('Tamil Nadu (33)', right, y, 9, ink, true, 'right')
+  y += 4.5
+  text(ret.phone ? formatPhone(ret.phone) : 'Walk-in Counter Sale', left, y, 8, muted)
+  y += 5
+  hr(y)
 
-  doc.setFillColor(gold)
-  doc.rect(left, y, right - left, 9, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.setTextColor('#ffffff')
-  doc.text('#', left + 4, y + 6)
-  doc.text('RETURNED ITEM', left + 14, y + 6)
-  doc.text('QTY', 140, y + 6, { align: 'right' })
-  doc.text('RATE', 166, y + 6, { align: 'right' })
-  doc.text('AMOUNT', right - 4, y + 6, { align: 'right' })
-  y += 14
-
-  ret.items.forEach((line, index) => {
-    if (y > 250) { doc.addPage(); y = 20 }
-    const nameLines = doc.splitTextToSize(line.name || 'Item', 105) as string[]
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(9)
-    doc.setTextColor(ink)
-    doc.text(String(index + 1), left + 4, y)
-    doc.text(nameLines, left + 14, y)
-    doc.text(String(line.quantity), 140, y, { align: 'right' })
-    doc.setFont('helvetica', 'normal')
-    doc.text(money(line.unit_price), 166, y, { align: 'right' })
-    doc.setFont('helvetica', 'bold')
-    doc.text(money(line.base_total), right - 4, y, { align: 'right' })
-    const note = line.is_manual ? 'Manual item' : line.restocked ? 'Added back to stock' : 'Not added to stock'
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    doc.setTextColor(muted)
-    doc.text(note, left + 14, y + nameLines.length * 4 + 1)
-    y += nameLines.length * 4 + 8
-    doc.setDrawColor('#eef0f2')
-    doc.line(left, y - 4, right, y - 4)
+  const head = () => {
+    y += 6
+    text('#', left + 2, y, 7, muted, true)
+    text('RETURNED ITEM', left + 12, y, 7, muted, true)
+    text('QTY', 128, y, 7, muted, true, 'right')
+    text('RATE', 160, y, 7, muted, true, 'right')
+    text('TOTAL', right - 2, y, 7, muted, true, 'right')
+    y += 3
+    hr(y)
+    y += 6
+  }
+  head()
+  ret.items.forEach((item, index) => {
+    const lines = wrap(item.name || 'Item', 95)
+    if (y + lines.length * 4 > 265) { doc.addPage(); y = 14; head() }
+    text(String(index + 1), left + 2, y, 8, muted)
+    text(lines, left + 12, y, 8.5, ink)
+    text(String(item.quantity), 128, y, 8.5, ink, false, 'right')
+    text(money(item.unit_price), 160, y, 8.5, muted, false, 'right')
+    text(money(item.base_total), right - 2, y, 8.5, ink, true, 'right')
+    text(item.is_manual ? 'Manual item' : item.restocked ? 'Added back to stock' : 'Not added to stock', left + 12, y + lines.length * 4, 7, muted)
+    y += lines.length * 4 + 5
+    hr(y - 1)
+    y += 4
   })
 
-  y += 4
-  if (y > 230) { doc.addPage(); y = 20 }
-  doc.setDrawColor(gold)
-  doc.line(120, y, right, y)
-  y += 7
-  const row = (label: string, value: string, color = ink) => {
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9)
-    doc.setTextColor(color)
-    doc.text(label, 124, y)
-    doc.setFont('helvetica', 'bold')
-    doc.text(value, right, y, { align: 'right' })
-    y += 6
+  if (y > 200) { doc.addPage(); y = 20 }
+  const top = y + 4
+  let ry = top
+  for (const [label, value] of returnTotalRows(ret)) {
+    const color = value.startsWith('-') ? BRAND_ACCENT : ink
+    text(label, 120, ry, 8.5, color)
+    text(plain(value), right - 2, ry, 8.5, color, false, 'right')
+    ry += 5.5
   }
-  row('Returned items', money(ret.items_total))
-  if (ret.discount_share > 0) row('Less: bill discount share', `-${money(ret.discount_share)}`, gold)
-  if (ret.gst_share > 0) row('Add: GST share', `+${money(ret.gst_share)}`)
-  y += 1
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.setTextColor(red)
-  doc.text(exchange ? 'CREDIT FROM RETURNED ITEMS' : 'REFUND TOTAL', 124, y)
-  doc.text(money(ret.refund_total), right, y, { align: 'right' })
-  y += 6
+  hr(ry - 2, 120, right, BRAND_ACCENT, 0.7)
+  ry += 5
+  text(exchange ? 'CREDIT FROM RETURNS' : 'REFUND TOTAL', 120, ry, 10, BRAND_ACCENT, true)
+  text(money(ret.refund_total), right - 2, ry, 12, BRAND_ACCENT, true, 'right')
   if (ret.delivery_charge_kept > 0) {
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    doc.setTextColor('#B45309')
-    doc.text(`Delivery charge ${money(ret.delivery_charge_kept)} is not refunded.`, right, y, { align: 'right' })
-    y += 6
+    text(`Delivery charge ${money(ret.delivery_charge_kept)} is not refunded.`, right - 2, ry + 6, 7, '#b45309', false, 'right')
   }
 
-  y += 6
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(ink)
-  if (exchange) {
-    doc.setFont('helvetica', 'bold')
-    doc.text(`Exchanged for new bill #${ret.exchange_invoice_no ? formatInvoiceNo(ret.exchange_invoice_no) : ''} worth ${money(ret.exchange_total)}`, left, y); y += 5
-    doc.setFont('helvetica', 'normal')
-    doc.text(`Credit used against the new bill: ${money(ret.credit_applied)}`, left, y); y += 5
-    if (pay > 0) { doc.text(`Customer paid the difference: ${money(pay)} (shown on the new bill)`, left, y); y += 5 }
-    if (back > 0) { doc.text(`Paid back to the customer: ${money(back)}`, left, y); y += 5 }
-    if (pay <= 0 && back <= 0) { doc.text('Even exchange: no money changed hands.', left, y); y += 5 }
+  let ly = top
+  text('AMOUNT IN WORDS', left, ly, 7, muted, true)
+  ly += 5
+  const words = wrap(amountInWords(ret.refund_total), 92)
+  text(words, left, ly, 8.5, ink, true)
+  ly += words.length * 4 + 3
+  const info: Array<[string, string]> = [[exchange ? 'Settled As:' : 'Refunded As:', plain(refundMethodText(ret))]]
+  if (ret.reason) info.push(['Reason:', ret.reason])
+  if (ret.confirmed_by) info.push(['Approved By:', ret.confirmed_by])
+  if (exchange) info.push(...returnExchangeRows(ret).map(([k, v]): [string, string] => [`${k}:`, plain(v)]))
+  for (const [k, v] of info) {
+    text(k, left, ly, 8, muted)
+    const value = wrap(v, 55)
+    text(value, left + 92, ly, 8, ink, true, 'right')
+    ly += value.length * 4 + 0.5
   }
-  doc.text(`${exchange ? 'Settled as' : 'Refunded as'}: ${methodText(ret)}`, left, y); y += 5
-  if (ret.reason) { doc.text(`Reason: ${ret.reason}`, left, y, { maxWidth: 170 }); y += 5 }
-  if (ret.confirmed_by) { doc.text(`Approved by: ${ret.confirmed_by}`, left, y); y += 5 }
-  y += 4
-  doc.setFontSize(7)
-  doc.setTextColor(muted)
-  doc.text(`This is a credit note for the original bill #${formatInvoiceNo(ret.invoice_no)}.`, 105, y, { align: 'center' })
+  ly += 6
+  text('Terms & Notes:', left, ly, 8, ink, true)
+  text(`- This is a credit note for the original bill #${formatInvoiceNo(ret.invoice_no)}.`, left, ly + 4, 7.5, muted)
+  text(`- Thank you for choosing ${BRAND_EN}.`, left, ly + 8, 7.5, muted)
 
+  hr(282)
+  text(`(c) ${new Date().getFullYear()} ${BRAND_EN} - Powered by Cenexa Systems`, 105, 287, 7.5, muted, false, 'center')
   return doc.output('blob')
 }
 

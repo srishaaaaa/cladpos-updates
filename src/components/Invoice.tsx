@@ -22,7 +22,14 @@ export interface InvoiceItem {
   lineTotal?: number
 }
 
+/** A payment line under the amount in words (advance receipts show deposit and balance). */
+export type PayRow = { label: string; value: string; strong?: boolean; tone?: 'good' | 'bad' }
+
 export interface InvoiceProps {
+  /** replaces the INVOICE / TAX INVOICE badge */
+  title?: string
+  /** replaces the usual Paid Via / Amount Paid / Balance Due lines */
+  payRows?: PayRow[]
   invoiceNo: string
   date: string
   customerName?: string
@@ -52,6 +59,8 @@ export interface InvoiceProps {
 }
 
 export const Invoice: React.FC<InvoiceProps> = ({
+  title,
+  payRows,
   invoiceNo,
   date,
   customerName,
@@ -107,12 +116,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
         </div>
         <div className="sm:text-right shrink-0">
           <span className="inline-block px-3 py-1 text-xs font-black rounded uppercase tracking-wider bg-accent/10 border border-accent/40 text-accent-dark">
-            {tax ? 'TAX INVOICE' : 'INVOICE'}
+            {title || (tax ? 'TAX INVOICE' : 'INVOICE')}
           </span>
           <p className="text-xs font-mono font-bold text-zinc-700 mt-2">#{formattedInvoiceNo}</p>
           <p className="text-xs text-zinc-500 mt-0.5">{dateStr}</p>
           {paymentMode && <p className="text-xs text-zinc-500 mt-0.5 uppercase">Mode: {paymentMode}</p>}
-          {!done && <p className={`text-xs font-black mt-0.5 uppercase ${status === 'cancelled' ? 'text-rose-600' : 'text-amber-600'}`}>{status}</p>}
+          {!done && !payRows && <p className={`text-xs font-black mt-0.5 uppercase ${status === 'cancelled' ? 'text-rose-600' : 'text-amber-600'}`}>{status}</p>}
           {userId && <p className="text-[10px] text-zinc-400 mt-0.5">User ID: {userId}</p>}
         </div>
       </div>
@@ -134,7 +143,25 @@ export const Invoice: React.FC<InvoiceProps> = ({
 
       {/* Items */}
       <div className="py-4">
-        <table className="w-full text-left text-xs border-collapse table-fixed">
+        {/* On a phone the items are stacked so amounts never break */}
+        <div className="sm:hidden print:hidden divide-y divide-zinc-200 border-t border-b border-zinc-200">
+          {items.map((item, idx) => {
+            const n = normalizeStructuredOrderItem(item as unknown as Record<string, unknown>)
+            return (
+              <div key={idx} className="py-2.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-semibold text-xs text-zinc-900 leading-snug break-words min-w-0">{idx + 1}. {n.name}</span>
+                  <span className="font-mono font-bold text-xs text-zinc-900 tabular-nums whitespace-nowrap">{formatCurrency(n.line_total)}</span>
+                </div>
+                <div className="flex justify-between items-center text-[11px] text-zinc-600 font-mono">
+                  <span>Qty: <strong className="text-zinc-800 font-medium">{formatQuantityDisplay(n.quantity, n.unit, n.unit_type)}</strong></span>
+                  <span className="tabular-nums">Rate: {formatCurrency(n.base_price)}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <table className="hidden sm:table print:table w-full text-left text-xs border-collapse table-fixed">
           <thead>
             <tr className="border-b border-zinc-200 text-[10px] font-bold text-zinc-500 uppercase tracking-wider bg-gray-50/50">
               <th className="py-2.5 px-1 sm:px-2 text-center w-[7%]">#</th>
@@ -173,7 +200,17 @@ export const Invoice: React.FC<InvoiceProps> = ({
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Amount in Words</div>
             <div className="text-xs font-semibold italic text-slate-900 leading-relaxed break-words">{amountInWords(total)}</div>
           </div>
-          {done && (
+          {payRows && (
+            <div className="space-y-1.5 pt-2 border-t border-zinc-100">
+              {payRows.map((row) => (
+                <div key={row.label} className="flex justify-between gap-3">
+                  <span className="text-slate-600 font-medium">{row.label}</span>
+                  <span className={`font-mono text-right ${row.strong ? 'font-bold' : 'font-medium'} ${row.tone === 'good' ? 'text-emerald-600' : row.tone === 'bad' ? 'text-rose-600' : 'text-slate-900'}`}>{row.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {done && !payRows && (
             <div className="space-y-1.5 pt-2 border-t border-zinc-100">
               {paymentMode && <div className="flex justify-between gap-3"><span className="text-slate-600 font-medium">Paid Via:</span><span className="font-mono font-medium text-right">{paymentMode}</span></div>}
               <div className="flex justify-between gap-3"><span className="text-slate-600 font-medium">Amount Paid:</span><span className="font-mono font-bold">{formatCurrency(total)}</span></div>

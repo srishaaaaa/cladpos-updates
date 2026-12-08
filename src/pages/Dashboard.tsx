@@ -53,7 +53,10 @@ import { SettingsView } from '../components/settings/SettingsView'
 import { formatCurrency, normalizeOrderMode, normalizeUnitType, toNumber, type UnitType } from '../lib/retail'
 import { normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
 import { Invoice } from '../components/Invoice'
-import { printThermalReceipt } from '../lib/thermalPrint'
+import { printReturnReceipt } from '../lib/thermalPrint'
+import { askPrint } from '../lib/printSettings'
+import { printInvoice } from '../lib/invoicePrint'
+import { InvoicePreviewModal } from '../components/print/InvoicePreviewModal'
 import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
 import { invoicePdfFile } from '../lib/invoicePdf'
 import { formatPhoneForCSV, formatPhone } from '../lib/phone'
@@ -1212,54 +1215,17 @@ export default function Dashboard() {
     setInvoicePreviewOrder(order)
   }
 
-  const openReturnPdf = (ret: OrderReturn, mode: 'download' | 'print') => {
+  const downloadReturnPdf = (ret: OrderReturn) => {
     const file = returnInvoicePdfFile(ret)
     const url = URL.createObjectURL(file)
-    if (mode === 'download') {
-      const link = document.createElement('a'); link.href = url; link.download = file.name; link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      return
-    }
-    const opened = window.open(url, '_blank', 'noopener,noreferrer')
-    opened?.addEventListener('load', () => opened.print())
+    const link = document.createElement('a'); link.href = url; link.download = file.name; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const handlePrintReceipt = (order: DashboardOrder) => {
-    const preview = getOrderWhatsAppPreview(order)
-    if (!preview) { alert('This order has no invoice details available.'); return }
-    const subtotal = preview.subtotal
-
-    printThermalReceipt({
-      invoiceNo: order.invoice_no || order.id,
-      date: order.created_at,
-      customerName: order.customer_name,
-      phone: order.phone,
-      items: (preview.items as Array<{
-        name?: string
-        product_name?: string
-        qty?: number
-        quantity?: number
-        unit?: string
-        price?: number
-        base_price?: number
-        line_total?: number
-      }>).map((item) => ({
-        name: item.name || item.product_name || '',
-        qty: item.qty || item.quantity || 0,
-        unit: item.unit || '',
-        price: item.price || item.base_price || 0,
-        line_total: item.line_total || 0
-      })),
-      subtotal,
-      shipping: order.delivery_charge || 0,
-      couponDiscount: order.discount_amount || 0,
-      totalGst: order.total_gst || 0,
-      gstInclusiveRate: inclusiveRates[order.id],
-      paymentMode: orderPaymentLabel(order.payment_mode, order.split_details),
-      manualDiscount: order.manual_discount_amount || 0,
-      total: order.total
-    })
-  }
+  const printReturn = (ret: OrderReturn) => askPrint({
+    thermal: (width) => printReturnReceipt(ret, width),
+    sheet: () => <ReturnInvoice ret={ret} />,
+  })
 
   const openOrderInvoice = async (order: DashboardOrder, mode: 'view' | 'download' | 'print') => {
     if (mode === 'view') {
@@ -4373,47 +4339,38 @@ export default function Dashboard() {
         const previewReturns = returnsByOrder[invoicePreviewOrder.id] || []
         const activeReturn = previewReturns.find(r => r.id === invoiceView) || null
 
+        const billProps: import('../components/Invoice').InvoiceProps = {
+          invoiceNo: formatInvoiceNo(invoicePreviewOrder.invoice_no || invoicePreviewOrder.id),
+          date: invoicePreviewOrder.created_at,
+          customerName: invoicePreviewOrder.customer_name,
+          phone: invoicePreviewOrder.phone,
+          address: invoicePreviewOrder.address,
+          items: preview.items as unknown as import('../components/Invoice').InvoiceItem[],
+          subtotal: preview.subtotal,
+          shipping: invoicePreviewOrder.delivery_charge,
+          deliveryCharge: invoicePreviewOrder.delivery_charge,
+          discountAmount: invoicePreviewOrder.discount_amount,
+          couponCode: invoicePreviewOrder.coupon_code || undefined,
+          manualDiscountAmount: manualWithoutLoyalty(invoicePreviewOrder.manual_discount_amount, previewLoyalty),
+          loyalty: previewLoyalty,
+          member: previewMember,
+          membershipFee: previewFee,
+          gstAmount: invoicePreviewOrder.total_gst,
+          gstInclusiveRate: inclusiveRates[invoicePreviewOrder.id],
+          paymentMode: orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details),
+          total: invoicePreviewOrder.total,
+          status: invoicePreviewOrder.status,
+        }
+
         return (
-          <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 sm:p-6 print:static print:p-0 print:bg-white print:block print:inset-auto"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Invoice ${invoicePreviewOrder.invoice_no || invoicePreviewOrder.id}`}
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setInvoicePreviewOrder(null)
-            }}
-          >
-            <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#FCFCFC] shadow-2xl print:max-h-none print:shadow-none print:rounded-none print:bg-white print:w-full print:max-w-full print:overflow-visible">
-              <div className="flex shrink-0 items-center justify-between border-b border-[#E5E7EB]/60 bg-white px-4 py-3 sm:px-6 print:hidden">
-                <div>
-                  <h2 className="text-base font-black text-[#111111]">{activeReturn ? 'Return Invoice' : 'Invoice Preview'}</h2>
-                  <p className="text-xs font-semibold text-[#6B7280]">{activeReturn ? `${activeReturn.return_no} · bill ${formatInvoiceNo(invoicePreviewOrder.invoice_no || invoicePreviewOrder.id)}` : formatInvoiceNo(invoicePreviewOrder.invoice_no || invoicePreviewOrder.id)}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => activeReturn ? openReturnPdf(activeReturn, 'print') : handlePrintReceipt(invoicePreviewOrder)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E7EB]/70 px-3 text-xs font-black text-[#111111] hover:bg-black/[0.03]"
-                  >
-                    <Printer size={15} /> Print
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => activeReturn ? openReturnPdf(activeReturn, 'download') : void openOrderInvoice(invoicePreviewOrder, 'download')}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent-dark px-3 text-xs font-black text-white hover:brightness-90"
-                  >
-                    <Download size={15} /> Download
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInvoicePreviewOrder(null)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-black/[0.03] hover:text-[#111111]"
-                    aria-label="Close invoice preview"
-                  >
-                    <X size={19} />
-                  </button>
-                </div>
-              </div>
+          <InvoicePreviewModal
+            title={activeReturn ? 'Return Invoice' : 'Invoice Preview'}
+            invoiceNo={activeReturn ? activeReturn.return_no : billProps.invoiceNo}
+            onClose={() => setInvoicePreviewOrder(null)}
+            onPrint={() => activeReturn ? printReturn(activeReturn) : printInvoice(billProps)}
+            onDownload={activeReturn ? () => downloadReturnPdf(activeReturn) : undefined}
+            fullPageHref={activeReturn ? undefined : `/invoice/${invoicePreviewOrder.invoice_no || invoicePreviewOrder.id}`}
+            bars={<>
               {previewReturns.length > 0 && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#E5E7EB]/60 bg-white px-4 py-2 sm:px-6 print:hidden">
                   <button type="button" onClick={() => setInvoiceView('original')}
@@ -4438,35 +4395,10 @@ export default function Dashboard() {
                   </div>
                 ) : null
               })()}
-              <div className="overflow-y-auto p-2 sm:p-5 print:p-0 print:overflow-visible print:max-h-none">
-                <div className="mx-auto max-w-3xl overflow-hidden rounded-xl bg-white shadow-sm print:shadow-none print:rounded-none print:max-w-full print:m-0 print:p-0 print:overflow-visible">
-                  {activeReturn ? <ReturnInvoice ret={activeReturn} /> : (
-                  <Invoice
-                    invoiceNo={formatInvoiceNo(invoicePreviewOrder.invoice_no || invoicePreviewOrder.id)}
-                    date={invoicePreviewOrder.created_at}
-                    customerName={invoicePreviewOrder.customer_name}
-                    phone={invoicePreviewOrder.phone}
-                    address={invoicePreviewOrder.address}
-                    items={preview.items as unknown as import('../components/Invoice').InvoiceItem[]}
-                    subtotal={preview.subtotal}
-                    shipping={invoicePreviewOrder.delivery_charge}
-                    deliveryCharge={invoicePreviewOrder.delivery_charge}
-                    discountAmount={invoicePreviewOrder.discount_amount}
-                    manualDiscountAmount={manualWithoutLoyalty(invoicePreviewOrder.manual_discount_amount, previewLoyalty)}
-                    loyalty={previewLoyalty}
-                    member={previewMember}
-                    membershipFee={previewFee}
-                    gstAmount={invoicePreviewOrder.total_gst}
-                    gstInclusiveRate={inclusiveRates[invoicePreviewOrder.id]}
-                    paymentMode={orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details)}
-                    total={invoicePreviewOrder.total}
-                    status={invoicePreviewOrder.status}
-                  />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+            </>}
+          >
+            {activeReturn ? <ReturnInvoice ret={activeReturn} /> : <Invoice {...billProps} />}
+          </InvoicePreviewModal>
         )
       })()}
 

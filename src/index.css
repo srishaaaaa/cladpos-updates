@@ -373,7 +373,9 @@
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 auto !important;
-    padding: 0 !important;
+    /* space inside the page so nothing sits on, or is cut at, the paper's edge */
+    padding: 8mm 9mm !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -391,8 +393,6 @@
 
   #invoice-print-root,
   #invoice-print-root * {
-    color: #000 !important;
-    border-color: #000 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -438,6 +438,25 @@
   .bg-bgMain {
     background: #fff !important;
     padding: 0 !important;
+  }
+}
+
+/* The page built for sheet printing (Print Settings) is the only thing that prints while it exists. */
+#print-root {
+  display: none;
+}
+@media print {
+  body.printing-isolated > *:not(#print-root) {
+    display: none !important;
+  }
+  body.printing-isolated #print-root {
+    display: block !important;
+  }
+  #print-root .invoice-header,
+  #print-root .invoice-meta,
+  #print-root .invoice-totals {
+    flex-direction: row !important;
+    justify-content: space-between !important;
   }
 }
 

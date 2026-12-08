@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { Invoice } from '../components/Invoice'
-import { Printer, ArrowLeft, MessageCircle, RefreshCw, Search } from 'lucide-react'
-import { printThermalReceipt } from '../lib/thermalPrint'
+import { Printer, ArrowLeft, MessageCircle, RefreshCw, Search, Copy, Check, Download } from 'lucide-react'
+import { invoicePropsFromRow, printInvoice } from '../lib/invoicePrint'
 import { invoicePdfFile, invoicePdfFileFromElement } from '../lib/invoicePdf'
 import { isUuid, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
 import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
@@ -127,6 +127,7 @@ export default function DigitalInvoice() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [searchInput, setSearchInput] = useState('')
+  const [copied, setCopied] = useState(false)
   const invoiceElementRef = useRef<HTMLDivElement>(null)
 
   const handleBack = () => {
@@ -456,35 +457,11 @@ export default function DigitalInvoice() {
     window.location.href = toWhatsAppUrl(invoice.phone, whatsappMessage)
   }
 
-  const printReceipt = () => {
-    const subtotalCalc = invoice.total - (invoice.delivery_charge || 0) + (invoice.discount_amount || 0)
-    printThermalReceipt({
-      invoiceNo: invoice.invoice_no,
-      date: invoice.created_at,
-      customerName: invoice.customer_name,
-      phone: invoice.phone,
-      items: (invoice.items || []).map((item: Record<string, unknown>) => ({
-        name: String(item.name || item.product_name || 'Item'),
-        qty: Number(item.qty || item.quantity || 1),
-        unit: String(item.unit || 'piece'),
-        price: Number(item.price || item.base_price || 0),
-        line_total: Number(item.line_total || 0),
-      })),
-      subtotal: subtotalCalc,
-      shipping: invoice.delivery_charge || 0,
-      couponDiscount: invoice.discount_amount || 0,
-      manualDiscount: invoice.manual_discount_amount || 0,
-      totalGst: invoice.total_gst || invoice.gst_amount || 0,
-      gstInclusiveRate: Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0),
-      paymentMode: invoice.payment_mode || invoice.payment_method || undefined,
-      total:
-        invoice.total > 0
-          ? invoice.total
-          : subtotalCalc +
-            (invoice.delivery_charge || 0) +
-            (invoice.total_gst || invoice.gst_amount || 0) -
-            (invoice.discount_amount || 0) -
-            (invoice.manual_discount_amount || 0),
+  const bill = invoicePropsFromRow(invoice)
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href.split('?')[0]).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     })
   }
 
@@ -501,15 +478,27 @@ export default function DigitalInvoice() {
         <div className="flex items-center gap-2">
           <button
             onClick={downloadPdf}
-            className="flex items-center gap-2 bg-[#0A0A0A] text-accent border border-accent px-4 sm:px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow-md hover:bg-[#1A1A1A] transition-colors cursor-pointer min-h-[44px]"
+            className="flex items-center gap-1.5 bg-white text-zinc-800 border border-zinc-200 px-3 py-1.5 rounded-sm font-medium text-xs hover:bg-zinc-50 transition-colors cursor-pointer"
           >
-            <Printer size={15} /> PDF Invoice
+            <Download size={14} /> <span className="hidden sm:inline">PDF</span>
           </button>
           <button
             onClick={shareViaWhatsApp}
-            className="flex items-center gap-2 bg-emerald-600 text-white px-4 sm:px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow-md hover:bg-emerald-700 transition-colors cursor-pointer min-h-[44px]"
+            className="flex items-center gap-1.5 bg-emerald-600 text-white px-3 py-1.5 rounded-sm font-semibold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
           >
-            <MessageCircle size={15} /> WhatsApp
+            <MessageCircle size={14} /> <span className="hidden sm:inline">WhatsApp</span>
+          </button>
+          <button
+            onClick={copyLink}
+            className="flex items-center gap-1.5 bg-white text-zinc-800 border border-zinc-200 px-3 py-1.5 rounded-sm font-medium text-xs hover:bg-zinc-50 transition-colors cursor-pointer"
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy Link'}
+          </button>
+          <button
+            onClick={() => printInvoice({ ...bill, invoiceNo: invoice.invoice_no })}
+            className="flex items-center gap-1.5 bg-accent-dark text-white px-4 py-1.5 rounded-sm font-semibold text-xs hover:brightness-90 transition cursor-pointer"
+          >
+            <Printer size={14} /> Print
           </button>
         </div>
       </div>
@@ -546,7 +535,6 @@ export default function DigitalInvoice() {
             }
             status={invoice.status}
             paymentMode={invoice.payment_mode || invoice.payment_method}
-            onPrintReceipt={printReceipt}
           />
         </div>
       </div>

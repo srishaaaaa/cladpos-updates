@@ -13,8 +13,8 @@ import { Invoice } from '../components/Invoice'
 import CatalogModal from '../components/CatalogModal'
 import { createOrderWithStock } from '../services/orderService'
 import { createAdvanceOrder, type AdvanceOrder, type AdvancePaymentMethod } from '../services/advanceOrderService'
-import { printAdvanceReceipt } from '../lib/advanceReceipt'
-import { printThermalReceipt } from '../lib/thermalPrint'
+import { loadAdvanceInvoice } from '../lib/advanceDocs'
+import { printInvoice } from '../lib/invoicePrint'
 import {
   buildStructuredOrderItem,
   type StructuredOrderItem,
@@ -1367,27 +1367,24 @@ export default function Pos(props: PosProps = {}) {
     window.location.href = toWhatsAppUrl(inv.phone || customer.phone || '', message)
   }
 
-  const printReceipt = (inv: InvoiceSnap) => {
-    // Print a Bluetooth/thermal receipt directly
-    printThermalReceipt({
-      invoiceNo: inv.invoiceNo,
-      date: inv.date,
-      customerName: inv.customerName,
-      phone: inv.phone,
-      items: inv.items.map(item => ({ name: item.name, qty: item.qty, unit: item.selectedUnit, price: Number(item.basePrice) || 0, line_total: item.lineTotal })),
-      subtotal: inv.subtotal,
-      shipping: inv.shipping,
-      couponDiscount: inv.couponDiscount,
-      manualDiscount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
-      totalGst: inv.gstAmount,
-      gstInclusiveRate: inv.gstInclusiveRate,
-      paymentMode: inv.paymentMode,
-      membershipFee: inv.membershipFee,
-      loyalty: inv.loyalty,
-      member: inv.member,
-      total: inv.total,
-    })
-  }
+  const printReceipt = (inv: InvoiceSnap) => printInvoice({
+    invoiceNo: inv.invoiceNo,
+    date: inv.date,
+    customerName: inv.customerName,
+    phone: inv.phone,
+    items: inv.items.map(item => ({ id: String(item.id), name: item.name, qty: item.qty, quantity: item.qty, unit: item.selectedUnit, unit_type: item.unitType, base_quantity: item.baseQuantity, base_price: Number(item.basePrice) || 0, line_total: item.lineTotal, price: item.price })),
+    subtotal: inv.subtotal,
+    shipping: inv.shipping,
+    discountAmount: inv.couponDiscount,
+    manualDiscountAmount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
+    gstAmount: inv.gstAmount,
+    gstInclusiveRate: inv.gstInclusiveRate,
+    paymentMode: inv.paymentMode,
+    membershipFee: inv.membershipFee,
+    loyalty: inv.loyalty,
+    member: inv.member,
+    total: inv.total,
+  })
 
   // ══ INVOICE SCREEN ════════════════════════════════════════════════════
   if (invoice) {
@@ -2400,7 +2397,7 @@ export default function Pos(props: PosProps = {}) {
             <p className="mt-4 text-[11px] font-black uppercase tracking-[.16em] text-accent-dark">Deposit order saved</p>
             <h3 className="mt-1 text-2xl font-black text-[#111111]">{depositCreated.deposit_id}</h3>
             <p className="mt-2 text-sm text-[#6B7280]">Deposit {formatCurrency(depositCreated.deposit_amount)} · Balance {formatCurrency(depositCreated.remaining_balance)}</p>
-            <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={() => printAdvanceReceipt(depositCreated)} className="rounded-xl border border-accent/30 py-3 text-sm font-black text-accent-dark"><Printer size={16} className="mr-1 inline"/>Print Receipt</button><button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="rounded-xl bg-[#25D366] py-3 text-sm font-black text-white"><MessageCircle size={16} className="mr-1 inline -mt-0.5"/>WhatsApp</button></div>
+            <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={() => void loadAdvanceInvoice(depositCreated).then(printInvoice)} className="rounded-xl border border-accent/30 py-3 text-sm font-black text-accent-dark"><Printer size={16} className="mr-1 inline"/>Print Receipt</button><button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="rounded-xl bg-[#25D366] py-3 text-sm font-black text-white"><MessageCircle size={16} className="mr-1 inline -mt-0.5"/>WhatsApp</button></div>
             <button onClick={() => { setDepositCreated(null); searchRef.current?.focus() }} className="mt-3 w-full rounded-xl bg-accent-dark py-3 text-sm font-black text-white">Start New Order</button>
           </div>
         </div>

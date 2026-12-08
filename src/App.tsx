@@ -7,6 +7,7 @@ import { useShopPrefsStore } from './store/shopPrefs'
 import { clearLocalOrders } from './lib/ordersFallback'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useShopSettingsStore } from './store/shopSettings'
+import { PrintSettingsHost } from './components/print/PrintSettingsModal'
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -249,6 +250,7 @@ function AppShell() {
           />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        <PrintSettingsHost />
       </main>
 
     </div>

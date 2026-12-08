@@ -4,13 +4,15 @@ import { createPortal } from 'react-dom'
 import { CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Printer, Search, Trash2, X } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { formatCurrency } from '../lib/retail'
-import { invoicePdfFile } from '../lib/invoicePdf'
-import { printThermalReceipt } from '../lib/thermalPrint'
+import { Invoice, type InvoiceProps } from '../components/Invoice'
+import { InvoicePreviewModal } from '../components/print/InvoicePreviewModal'
+import { WhatsAppIcon } from '../components/common/WhatsAppIcon'
+import { loadAdvanceInvoice } from '../lib/advanceDocs'
+import { printInvoice } from '../lib/invoicePrint'
 import { buildAdvanceDepositWhatsAppMessage, buildProfessionalWhatsAppMessage, publicInvoiceUrl } from '../lib/whatsappMessage'
 import { toWhatsAppUrl, formatPhone } from '../lib/phone'
 import { getDateRange, isInRange } from '../lib/dateRange'
 import { ADVANCE_PAYMENT_METHODS, advanceMethodLabel } from '../lib/paymentModes'
-import { advanceReceiptPdf, downloadFile, printAdvanceReceipt } from '../lib/advanceReceipt'
 import { useAdminAuthStore, useProductStore } from '../store/store'
 import { lockScroll, unlockScroll } from '../lib/scrollLock'
 import {
@@ -227,10 +229,15 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to complete payment') } finally { setSaving(false) }
   }
 
-  const productRows = (order: AdvanceOrder) => order.products.length ? order.products : [{ name: order.product_name, quantity: 1, base_price: order.total_amount, line_total: order.total_amount, unit: 'piece', unit_type: 'unit' }]
-  const invoiceFile = (order: AdvanceOrder) => invoicePdfFile({ invoiceNo: order.invoice_number || order.deposit_id, date: order.completed_at || new Date().toISOString(), customerName: order.customer_name, phone: order.phone, address: order.address, items: productRows(order), subtotal: order.total_amount, shipping: 0, total: order.total_amount, paymentMode: order.final_payment_method || 'Paid' })
-  const printFinal = (order: AdvanceOrder) => printThermalReceipt({ invoiceNo: order.invoice_number || order.deposit_id, date: order.completed_at || new Date().toISOString(), customerName: order.customer_name, phone: order.phone, items: productRows(order).map(item => ({ name: String(item.name || 'Product'), qty: Number(item.quantity || 1), unit: String(item.unit || 'piece'), price: Number(item.base_price || 0), line_total: Number(item.line_total || 0) })), subtotal: order.total_amount, shipping: 0, total: order.total_amount })
-  
+  // The advance receipt (or, once completed, the final bill) opens as an invoice preview
+  const [preview, setPreview] = useState<{ order: AdvanceOrder; props: InvoiceProps | null } | null>(null)
+  const openReceipt = async (order: AdvanceOrder) => {
+    setPreview({ order, props: null })
+    const props = await loadAdvanceInvoice(order)
+    setPreview(current => current?.order.id === order.id ? { order, props } : current)
+  }
+  const printReceipt = (order: AdvanceOrder) => void loadAdvanceInvoice(order).then(printInvoice)
+
   const whatsappDepositReceipt = (order: AdvanceOrder) => {
     const message = buildAdvanceDepositWhatsAppMessage({
       customerName: order.customer_name,
@@ -322,7 +329,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   const periods: [DateFilter, string][] = [['all', 'All Time'], ['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['year', 'This Year']]
   const small = 'h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none transition focus:border-accent'
   const th = 'px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#0A0A0A] whitespace-nowrap'
-  const iconBtn = 'w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
+  const iconBtn = 'w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -428,15 +435,15 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                       </select>
                       <ChevronDown size={11} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-current opacity-70" />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => order.status === 'completed' ? whatsappInvoice(order) : whatsappDepositReceipt(order)} className={`${iconBtn} bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} title="Share via WhatsApp"><MessageCircle size={13} /></button>
-                      <button type="button" onClick={() => downloadFile(order.status === 'completed' ? invoiceFile(order) : advanceReceiptPdf(order))} className={`${iconBtn} bg-red-50 text-red-600 hover:bg-red-100`} title="Download PDF"><FileText size={13} /></button>
-                      <button type="button" onClick={() => order.status === 'completed' ? printFinal(order) : printAdvanceReceipt(order)} className={`${iconBtn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Print"><Printer size={13} /></button>
-                      <button type="button" onClick={() => void openDetails(order)} className={`${iconBtn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="View details"><Eye size={13} /></button>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" onClick={() => order.status === 'completed' ? whatsappInvoice(order) : whatsappDepositReceipt(order)} className={`${iconBtn} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => void openReceipt(order)} className={`${iconBtn} bg-accent/15 text-accent-dark hover:bg-accent/30`} title="Receipt"><FileText size={16} /></button>
+                      <button type="button" onClick={() => printReceipt(order)} className={`${iconBtn} bg-black/5 text-black hover:bg-black/10`} title="Print receipt"><Printer size={16} /></button>
+                      <button type="button" onClick={() => void openDetails(order)} className={`${iconBtn} bg-black/5 text-black hover:bg-black/10`} title="View details"><Eye size={16} /></button>
                       {order.status !== 'completed' && order.status !== 'cancelled' && (
-                        <button type="button" onClick={() => setPaymentOrder(order)} className={`${iconBtn} bg-emerald-100 text-emerald-700 hover:bg-emerald-200`} title="Receive remaining balance"><IndianRupee size={13} /></button>
+                        <button type="button" onClick={() => setPaymentOrder(order)} className={`${iconBtn} bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25`} title="Receive balance"><IndianRupee size={16} /></button>
                       )}
-                      <button type="button" onClick={() => void handleDeleteOrder(order)} disabled={saving} className={`${iconBtn} bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40`} title="Delete advance order"><Trash2 size={13} /></button>
+                      <button type="button" onClick={() => void handleDeleteOrder(order)} disabled={saving} className={`${iconBtn} bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40`} title="Delete"><Trash2 size={16} /></button>
                     </div>
                   </div>
                 </td>
@@ -446,6 +453,18 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         </table>
       </div>
     </div>
+
+    {preview && (
+      <InvoicePreviewModal
+        invoiceNo={preview.props?.invoiceNo || preview.order.deposit_id}
+        loading={!preview.props}
+        onClose={() => setPreview(null)}
+        onPrint={() => preview.props && printInvoice(preview.props)}
+        fullPageHref={preview.order.status === 'completed' && preview.order.invoice_number ? `/invoice/${preview.order.invoice_number}` : undefined}
+      >
+        {preview.props && <Invoice {...preview.props} />}
+      </InvoicePreviewModal>
+    )}
 
     {createOpen && createPortal(
       <div
@@ -716,11 +735,11 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => downloadFile(selected.status === 'completed' ? invoiceFile(selected) : advanceReceiptPdf(selected))}
+                onClick={() => void openReceipt(selected)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
-                title={selected.status === 'completed' ? 'Download PDF Invoice' : 'Download PDF Receipt'}
+                title={selected.status === 'completed' ? 'View invoice' : 'View receipt'}
               >
-                <Download size={14} /> PDF
+                <FileText size={14} /> {selected.status === 'completed' ? 'Invoice' : 'Receipt'}
               </button>
               <button
                 type="button"
