@@ -29,7 +29,7 @@ export async function validateCoupon(
 
     if (dbErr || !data) return { data: null, error: 'Invalid or expired coupon code' }
 
-    if (data.expiry_date && new Date(data.expiry_date) < new Date()) {
+    if (data.expiry_date && new Date(`${String(data.expiry_date).slice(0, 10)}T23:59:59`) < new Date()) {
       return { data: null, error: 'This coupon has expired' }
     }
 

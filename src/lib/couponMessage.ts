@@ -1,4 +1,4 @@
-import { BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
+import { BRAND_ADDRESS, BRAND_EN, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_PRODUCTION_DOMAIN, BRAND_TAGLINE } from './brand'
 
 export interface CouponForMessage {
   code: string
@@ -6,11 +6,20 @@ export interface CouponForMessage {
   min_order_value?: number | null
   expiry_date?: string | null
   image_url?: string | null
+  sent_only?: boolean | null
 }
 
 const formatExpiry = (iso: string): string => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+/** Public coupon page (the live site, never localhost); the customer can save it as a PDF there. */
+export const couponUrl = (code: string, customerName?: string): string => {
+  const envUrl = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, '')
+  const origin = envUrl || (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('localhost') ? window.location.origin : BRAND_PRODUCTION_DOMAIN)
+  const name = (customerName || '').trim().slice(0, 40)
+  return `${origin}/coupon/${encodeURIComponent(code)}${name ? `?n=${encodeURIComponent(name)}` : ''}`
 }
 
 /**
@@ -18,25 +27,28 @@ const formatExpiry = (iso: string): string => {
  * as a link on its own line: WhatsApp shows it as an image preview in the chat.
  */
 export const buildCouponMessage = (coupon: CouponForMessage, customerName?: string): string => {
-  const name = (customerName || '').trim().split(/\s+/)[0]
+  const who = (customerName || '').trim()
   const minOrder = Number(coupon.min_order_value || 0)
   const expiry = coupon.expiry_date ? formatExpiry(coupon.expiry_date) : ''
 
-  const lines = [
-    `🎟️ *${BRAND_EN}*`,
-    '',
-    name ? `Hi ${name}! Here's a coupon just for you.` : "Here's a coupon just for you.",
-    '',
-    `Use code *${coupon.code}* to get *${coupon.percentage}% OFF*${minOrder > 0 ? ` on orders above ₹${minOrder}` : ''}.`,
-  ]
-  if (expiry) lines.push(`⏳ Valid till ${expiry}`)
-  if (coupon.image_url) lines.push('', coupon.image_url)
+  const lines = [`👑 *${BRAND_EN.toUpperCase()}* 👑`]
+  if (BRAND_TAGLINE) lines.push(`_${BRAND_TAGLINE}_`)
   lines.push(
+    '━━━━━━━━━━━━━━━',
     '',
-    'Show this message or tell us the code at billing.',
-    `📞 ${BRAND_PRIMARY_PHONE_DISPLAY}`,
-    `📸 @${BRAND_INSTAGRAM}`,
+    who ? `Dear *${who}*,` : 'Dear Valued Customer,',
+    coupon.sent_only ? 'An exclusive privilege, reserved only for you.' : 'An exclusive privilege, curated for you.',
+    '',
+    `🎩 *${coupon.percentage}% OFF*${minOrder > 0 ? ` on purchases above ₹${minOrder.toLocaleString('en-IN')}` : ' on your next purchase'}`,
+    `🔑 Privilege Code: *${coupon.code}*`,
   )
+  if (expiry) lines.push(`⏳ Valid till *${expiry}*`)
+  if (coupon.sent_only) lines.push('🔒 Valid only for this mobile number')
+  lines.push('', '✨ *View & download your coupon:*', couponUrl(coupon.code, who))
+  if (coupon.image_url) lines.push('', coupon.image_url)
+  lines.push('', '━━━━━━━━━━━━━━━', 'Present this code at our billing counter to redeem.')
+  if (BRAND_ADDRESS) lines.push('', `📍 ${BRAND_ADDRESS}`)
+  if (BRAND_PRIMARY_PHONE_DISPLAY) lines.push(`📞 ${BRAND_PRIMARY_PHONE_DISPLAY}`)
   return lines.join('\n')
 }
 
