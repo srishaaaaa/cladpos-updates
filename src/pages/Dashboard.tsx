@@ -487,6 +487,15 @@ export default function Dashboard() {
     setOrderItems(current => [...completedItems.map(item => ({ order_id: completed.id, product_name: String(item.name || 'Product'), category: String(item.category || advance.category || ''), quantity: Number(item.quantity || 1), line_total: Number(item.line_total || 0), is_manual: false })), ...current.filter(row => row.order_id !== completed.id)])
   }, [user?.id])
 
+  /** order id -> GST rate already inside the price (inclusive bills) */
+  const [inclusiveRates, setInclusiveRates] = useState<Record<string, number>>({})
+  useEffect(() => {
+    if (!['pos_analytics', 'history'].includes(tab)) return
+    // asked for separately so a database without the column still loads every order
+    void supabase.from('orders').select('id, gst_inclusive_rate').gt('gst_inclusive_rate', 0).limit(20000).then(({ data }) => {
+      if (data) setInclusiveRates(Object.fromEntries(data.map(r => [String(r.id), Number(r.gst_inclusive_rate)])))
+    })
+  }, [tab])
   const [analyticsGstFilter, setAnalyticsGstFilter] = useState<'all' | 'gst' | 'nongst'>('all')
   const analyticsDateRange = useMemo(() => {
     return getDateRange(analyticsDatePreset, new Date(), {
@@ -528,7 +537,8 @@ export default function Dashboard() {
 
   // Analytics (date-aware)
   const analytics = useMemo(() => {
-    const matchesGst = (o: { total_gst?: unknown }) => analyticsGstFilter === 'all' || (toNumber(o.total_gst, 0) > 0) === (analyticsGstFilter === 'gst')
+    const isGstBill = (o: { id?: string; total_gst?: unknown }) => toNumber(o.total_gst, 0) > 0 || (inclusiveRates[o.id || ''] || 0) > 0
+    const matchesGst = (o: { id?: string; total_gst?: unknown }) => analyticsGstFilter === 'all' || isGstBill(o) === (analyticsGstFilter === 'gst')
     const gstScoped = orders.filter(matchesGst)
     const gstScopedIds = new Set(gstScoped.map(o => o.id))
     // Apply global date filter
@@ -866,7 +876,7 @@ export default function Dashboard() {
       .sort((a, b) => b[1] - a[1]).slice(0, 8)
       .map(([name, count]) => ({ name, count }))
 
-    const gstBills = billableCompleted.filter(o => toNumber(o.total_gst, 0) > 0)
+    const gstBills = billableCompleted.filter(o => isGstBill(o))
     const gstRevenue = gstBills.reduce((s, o) => s + getOrderTotal(o), 0)
 
     return {
@@ -934,7 +944,7 @@ export default function Dashboard() {
       collections,
       exchangeStats,
     }
-  }, [orders, orderItems, products, coupons, expenses, analyticsDateRange, orderReturns, deductRefunds, analyticsGstFilter])
+  }, [orders, orderItems, products, coupons, expenses, analyticsDateRange, orderReturns, deductRefunds, analyticsGstFilter, inclusiveRates])
 
   // History Date Range for Order Management
   const historyDateRange = useMemo(() => {
@@ -1284,6 +1294,7 @@ export default function Dashboard() {
       member: previewMember,
       membershipFee: previewFee,
       gstAmount: order.total_gst,
+      gstInclusiveRate: inclusiveRates[order.id],
       paymentMode: orderPaymentLabel(order.payment_mode, order.split_details),
       total: order.total,
     })
@@ -3408,7 +3419,7 @@ export default function Dashboard() {
                     {filteredSearchResults.slice(0, 50).map(o => {
                       const billTypeLabel = normalizeOrderType(o.order_type) === 'manual_sale' ? 'MANUAL' : normalizeOrderMode(o.order_mode) === 'online' ? 'ONLINE' : 'OFFLINE'
                       const done = normalizeStatus(o.status) === 'completed'
-                      const hasGst = toNumber(o.total_gst, 0) > 0
+                      const hasGst = toNumber(o.total_gst, 0) > 0 || (inclusiveRates[o.id] || 0) > 0
                       const ib = 'w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
                       return (
                         <React.Fragment key={o.id}>
@@ -4446,6 +4457,7 @@ export default function Dashboard() {
                     member={previewMember}
                     membershipFee={previewFee}
                     gstAmount={invoicePreviewOrder.total_gst}
+                    gstInclusiveRate={inclusiveRates[invoicePreviewOrder.id]}
                     paymentMode={orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details)}
                     total={invoicePreviewOrder.total}
                     status={invoicePreviewOrder.status}

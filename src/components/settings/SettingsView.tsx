@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
-  AtSign, Bell, Check, Eye, EyeOff, IdCard, KeyRound, MapPin, Palette, Phone, QrCode, RotateCcw, Save, Store, Volume2,
+  AtSign, Bell, Check, Eye, EyeOff, IdCard, KeyRound, MapPin, Palette, Phone, QrCode, Receipt, RotateCcw, Save, Store, Upload, Volume2,
 } from 'lucide-react'
 import { useShopSettingsStore, type ProfileFields } from '../../store/shopSettings'
 import { testAlarmSound, useAlarmStore } from '../../store/alarmStore'
@@ -14,6 +14,7 @@ import { useUpiStore } from '../../store/upiSettings'
 import { UPI_ID_FORMAT } from '../../lib/upiQr'
 import { UpiQrCard } from '../common/UpiQrCard'
 import { BRAND_EN } from '../../lib/brand'
+import { DEFAULT_UPI_MESSAGE, fillUpiMessage, useShopPrefsStore } from '../../store/shopPrefs'
 
 const card = 'rounded-2xl border border-black/10 bg-white p-5 shadow-sm'
 const input = 'w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25'
@@ -187,6 +188,28 @@ const PasswordCard: React.FC = () => {
   )
 }
 
+/** Shrinks the picture so it can be kept with the settings. */
+const fileToLogo = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onerror = () => reject(new Error('Could not read that image'))
+  reader.onload = () => {
+    const img = new Image()
+    img.onerror = () => reject(new Error('Could not use that image'))
+    img.onload = () => {
+      const ratio = Math.min(1, 256 / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(img.width * ratio))
+      canvas.height = Math.max(1, Math.round(img.height * ratio))
+      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+      resolve(canvas.toDataURL('image/png'))
+    }
+    img.src = String(reader.result)
+  }
+  reader.readAsDataURL(file)
+})
+
+const segment = (on: boolean) => `flex-1 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${on ? 'bg-accent-dark text-white shadow' : 'text-gray-800 hover:bg-gray-50'}`
+
 // ───────────────────────── Page ─────────────────────────
 type Feedback = { type: 'success' | 'error'; message: string } | null
 
@@ -205,6 +228,8 @@ const SettingsForm: React.FC<{
   const loadUpi = useUpiStore((s) => s.load)
   const saveUpi = useUpiStore((s) => s.save)
   const alerts = useAlarmStore()
+  const savedPrefs = useShopPrefsStore((s) => s.prefs)
+  const savePrefs = useShopPrefsStore((s) => s.save)
 
   const profileOf = (): ProfileFields => ({
     name: settings.name, name_ta: settings.name_ta, owner_name: settings.owner_name, phone: settings.phone, whatsapp: settings.whatsapp,
@@ -218,6 +243,9 @@ const SettingsForm: React.FC<{
   const [upi, setUpi] = useState(upiOf)
   const [stock, setStock] = useState(alertsOf)
   const [accent, setAccent] = useState(settings.accent_color)
+  const prefsOf = () => ({ ...savedPrefs, gstRate: String(savedPrefs.gstRate) })
+  const [prefs, setPrefs] = useState(prefsOf)
+  useEffect(() => { setPrefs(prefsOf()) }, [savedPrefs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { void loadUpi() }, [loadUpi])
   useEffect(() => { setUpi(upiOf()) }, [savedUpi]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -247,6 +275,7 @@ const SettingsForm: React.FC<{
     setForm(profileOf())
     setUpi(upiOf())
     setStock(alertsOf())
+    setPrefs(prefsOf())
     setAccent(settings.accent_color)
     applyAccentToDocument(settings.accent_color)
     setFeedback(null)
@@ -261,6 +290,8 @@ const SettingsForm: React.FC<{
     if (form.gstin.trim() && !GSTIN_FORMAT.test(form.gstin.trim().toUpperCase())) return 'The GSTIN should be 15 characters, like 33ABCDE1234F1Z5.'
     const limit = Number(stock.limit)
     if (stock.limit.trim() === '' || !Number.isInteger(limit) || limit < 0) return 'Default low-stock limit: enter a whole number, 0 or more.'
+    const rate = Number(prefs.gstRate)
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return 'GST rate: enter a number from 0 to 100.'
     return colorError
   }
 
@@ -281,6 +312,8 @@ const SettingsForm: React.FC<{
     if (upiChanged) err = await saveUpi({ id: upi.id, name: upi.name, phone: upi.phone, minutes: Number(upi.minutes) || 5 })
     if (!err && colorChanged) err = await saveAccent(accentHex)
     if (!err && profileChanged) err = await saveProfile(form)
+    // billing defaults, logo, message and alert choices (kept on this device even if the database is older)
+    if (!err) err = await savePrefs({ ...prefs, gstRate: Number(prefs.gstRate) })
     setSaving(false)
     setFeedback(err ? { type: 'error', message: err } : { type: 'success', message: 'Store settings saved.' })
   }
@@ -316,10 +349,37 @@ const SettingsForm: React.FC<{
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <div className="flex flex-col gap-5">
           <div className={card}>
-            <SectionTitle icon={<Store size={18} />} title="Shop Profile" note="Owner and business title" />
+            <SectionTitle icon={<Store size={18} />} title="Shop Profile" note="Brand emblem, owner, and business title" />
             <div className="space-y-4">
+              <div className="flex items-center gap-4 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-100">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-black ring-1 ring-accent/50 shadow-sm">
+                  <img src={prefs.logoUrl || '/clad-logo.png'} alt="Shop logo" className="block h-full w-full object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-black">Company Logo</p>
+                  <p className="text-xs font-medium text-gray-500">Shown on receipts, invoices and the app. Square PNG works best.</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-dark px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110">
+                      <Upload size={13} /> Upload logo
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        e.target.value = ''
+                        if (!file) return
+                        fileToLogo(file).then((logoUrl) => setPrefs((p) => ({ ...p, logoUrl })))
+                          .catch((err: Error) => setFeedback({ type: 'error', message: err.message }))
+                      }} />
+                    </label>
+                    {prefs.logoUrl && (
+                      <button type="button" onClick={() => setPrefs((p) => ({ ...p, logoUrl: '' }))} className="text-xs font-bold text-gray-500 hover:underline cursor-pointer">Use default</button>
+                    )}
+                  </div>
+                </div>
+              </div>
               {text('owner_name', 'Full Name / Proprietor')}
               {text('name', 'Shop Name')}
+              <Field title="Business Type / Tagline">
+                <input className={input} value={prefs.businessType} maxLength={80} onChange={(e) => setPrefs({ ...prefs, businessType: e.target.value })} />
+              </Field>
               {text('name_ta', 'Shop Name (Tamil)')}
               {text('business_hours', 'Business Hours', { placeholder: 'e.g. Open Daily, 10 AM – 9 PM' })}
               {text('gstin', 'GSTIN (on GST invoices)', { placeholder: 'Optional' })}
@@ -343,6 +403,36 @@ const SettingsForm: React.FC<{
                 <a href={`https://instagram.com/${encodeURIComponent(form.instagram.trim().replace(/^@/, ''))}`} target="_blank" rel="noopener noreferrer" className="block truncate text-xs font-bold text-accent-dark hover:underline">
                   Visit Instagram Profile: instagram.com/{form.instagram.trim().replace(/^@/, '')}
                 </a>
+              )}
+            </div>
+          </div>
+
+          <div className={card}>
+            <SectionTitle icon={<Receipt size={18} />} title="Billing Defaults" note="Every new bill starts with these. Staff can still change them on a single bill." />
+            <div className="space-y-5">
+              <div>
+                <span className={label}>Bill Type</span>
+                <div className="flex rounded-xl border border-black/10 bg-white p-1">
+                  <button type="button" onClick={() => setPrefs({ ...prefs, gstDefault: false })} className={segment(!prefs.gstDefault)}>Non-GST Bill</button>
+                  <button type="button" onClick={() => setPrefs({ ...prefs, gstDefault: true })} className={segment(prefs.gstDefault)}>GST Invoice</button>
+                </div>
+              </div>
+              <div>
+                <span className={label}>GST Is</span>
+                <div className="flex rounded-xl border border-black/10 bg-white p-1">
+                  <button type="button" onClick={() => setPrefs({ ...prefs, taxMode: 'exclusive' })} className={segment(prefs.taxMode === 'exclusive')}>Exclusive (+GST)</button>
+                  <button type="button" onClick={() => setPrefs({ ...prefs, taxMode: 'inclusive' })} className={segment(prefs.taxMode === 'inclusive')}>Inclusive (Tax Incl.)</button>
+                </div>
+              </div>
+              <Field title="GST Rate (%)">
+                <input type="number" min={0} max={100} step="0.5" className={`${input} sm:max-w-[10rem]`} value={prefs.gstRate}
+                  onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setPrefs({ ...prefs, gstRate: e.target.value })} />
+                <span className={hint}>The rate every new GST invoice starts with.</span>
+              </Field>
+              {prefs.gstDefault && (
+                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800">
+                  GST is applied automatically to every new bill ({prefs.taxMode === 'exclusive' ? 'added on top' : 'included in the price'} at {prefs.gstRate || 0}%).
+                </p>
               )}
             </div>
           </div>
@@ -414,7 +504,7 @@ const SettingsForm: React.FC<{
                 <input type="number" min={0} step={1} className={`${input} sm:max-w-[10rem]`} value={stock.limit}
                   onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setStock({ ...stock, limit: e.target.value })} />
                 <span className={hint}>
-                  Used for products that have no limit of their own. {Number(stock.limit) > 0 ? `They alert at ${Number(stock.limit)} or fewer.` : '0 means they alert only when out of stock.'} Stock alert choices are saved on this device.
+                  Used for products that have no limit of their own. {Number(stock.limit) > 0 ? `They alert at ${Number(stock.limit)} or fewer.` : '0 means they alert only when out of stock.'}
                 </span>
               </Field>
               <button type="button" onClick={testAlarmSound} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-gray-800 hover:bg-gray-50 cursor-pointer">
@@ -442,6 +532,21 @@ const SettingsForm: React.FC<{
                 <Field title="QR Renews Every (minutes)">
                   <input className={input} type="number" min={1} max={60} value={upi.minutes} onChange={(e) => setUpi({ ...upi, minutes: e.target.value })} />
                 </Field>
+              </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Field title="WhatsApp Payment Message">
+                  <textarea rows={10} className={input} value={prefs.upiMessage} onChange={(e) => setPrefs({ ...prefs, upiMessage: e.target.value })} />
+                  <span className={hint}>
+                    Use <b>{'{name}'}</b>, <b>{'{amount}'}</b>, <b>{'{shop}'}</b>, <b>{'{link}'}</b>, <b>{'{upi}'}</b>, <b>{'{gpay}'}</b>.{' '}
+                    <button type="button" onClick={() => setPrefs({ ...prefs, upiMessage: DEFAULT_UPI_MESSAGE })} className="font-bold text-accent-dark hover:underline cursor-pointer">Reset to default</button>
+                  </span>
+                </Field>
+                <div>
+                  <span className={label}>Message Preview</span>
+                  <div className="whitespace-pre-wrap break-words rounded-xl border border-green-200 bg-green-50 p-4 text-xs text-gray-900">
+                    {fillUpiMessage(prefs.upiMessage, { name: 'Priya', amount: 2500, shop: upi.name.trim() || BRAND_EN, link: `${window.location.origin}/pay/…`, upi: upi.id.trim(), gpay: upi.phone })}
+                  </div>
+                </div>
               </div>
               <div className="border-t border-gray-200 pt-5">
                 <p className="text-xs font-black text-black">Preview</p>

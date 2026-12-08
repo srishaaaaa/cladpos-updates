@@ -1,4 +1,5 @@
 import { memberHeaderLines, type MemberReceipt } from './memberReceipt'
+import { includedGst } from '../store/shopPrefs'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { LOGO_BASE64 } from './logoBase64'
@@ -22,6 +23,7 @@ export interface ThermalReceiptData {
   couponDiscount?: number
   manualDiscount?: number
   totalGst?: number
+  gstInclusiveRate?: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
   member?: MemberReceipt | null
@@ -201,6 +203,12 @@ export function printThermalReceipt(data: ThermalReceiptData) {
               <tr style="font-weight: bold;">
                 <td class="text-left" style="font-weight: bold;">GST</td>
                 <td class="text-right" style="font-weight: bold;">+${formatCurrency(data.totalGst || 0)}</td>
+              </tr>
+            ` : ''}
+            ${(data.gstInclusiveRate || 0) > 0 ? `
+              <tr style="font-weight: bold;">
+                <td class="text-left" style="font-weight: bold;">Includes GST @ ${data.gstInclusiveRate}%</td>
+                <td class="text-right" style="font-weight: bold;">${formatCurrency(includedGst(data.subtotal - (data.couponDiscount || 0) - (data.manualDiscount || 0) - (data.loyalty?.discount || 0), data.gstInclusiveRate || 0))}</td>
               </tr>
             ` : ''}
             ${(data.membershipFee || 0) > 0 ? `

@@ -1,4 +1,5 @@
 import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from '../lib/memberReceipt'
+import { includedGst } from '../store/shopPrefs'
 import type { LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import React from 'react'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_ICON } from '../lib/brand'
@@ -34,6 +35,8 @@ export interface InvoiceProps {
   discountAmount?: number
   manualDiscountAmount?: number
   gstAmount?: number
+  /** GST already inside the prices (inclusive bills): shown for information only. */
+  gstInclusiveRate?: number
   /** membership fee charged on this bill (never discounted or taxed) */
   membershipFee?: number
   /** loyalty points used on this bill, and the points summary box */
@@ -61,6 +64,7 @@ export const Invoice: React.FC<InvoiceProps> = ({
   discountAmount = 0,
   manualDiscountAmount = 0,
   gstAmount = 0,
+  gstInclusiveRate = 0,
   membershipFee = 0,
   loyalty = null,
   member = null,
@@ -231,6 +235,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 12, color: '#666' }}>GST</span>
                 <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>+{formatCurrency(gstAmount)}</span>
+              </div>
+            )}
+            {gstInclusiveRate > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: '#666' }}>Includes GST @ {gstInclusiveRate}%</span>
+                <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(includedGst(subtotal - discountAmount - manualDiscountAmount - (loyalty?.discount || 0), gstInclusiveRate))}</span>
               </div>
             )}
             {membershipFee > 0 && (

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuthStore, useProductStore, useVariantStore, useAdminAuthStore } from './store/store'
 import { BRAND_EN, BRAND_LOGO } from './lib/brand'
+import { useShopPrefsStore } from './store/shopPrefs'
 import { clearLocalOrders } from './lib/ordersFallback'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useShopSettingsStore } from './store/shopSettings'
@@ -102,6 +103,9 @@ function AppShell() {
   const { isLoggedIn, role } = useAdminAuthStore()
 
   const hasStaffOrAdminAccess = Boolean(isLoggedIn && (role === 'admin' || role === 'staff'))
+
+  // billing defaults, logo and alert choices shared between devices
+  useEffect(() => { void useShopPrefsStore.getState().load() }, [])
 
   // also runs again when the shop name is changed in Settings
   useEffect(() => {
@@ -238,7 +242,6 @@ function AppShell() {
         </Routes>
       </main>
 
-      {/* Global Low Stock Sound & Visual Alarm for Admin and Staff Panels */}
     </div>
   )
 }

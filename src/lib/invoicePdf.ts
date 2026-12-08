@@ -1,4 +1,5 @@
 import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from './memberReceipt'
+import { includedGst } from '../store/shopPrefs'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
@@ -20,6 +21,7 @@ export type InvoicePdfData = {
   discountAmount?: number
   manualDiscountAmount?: number
   gstAmount?: number
+  gstInclusiveRate?: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
   member?: MemberReceipt | null
@@ -149,6 +151,7 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   if (offerAmount > 0) rows.push(['Additional member offer', `-${money(offerAmount)}`, BRAND_ACCENT])
   if ((data.loyalty?.discount || 0) > 0) rows.push([`Loyalty points (${data.loyalty?.usedPoints ?? 0} pts)`, `-${money(data.loyalty?.discount || 0)}`, BRAND_ACCENT])
   if ((data.gstAmount || 0) > 0) rows.push(['GST', money(data.gstAmount || 0), ink])
+  if ((data.gstInclusiveRate || 0) > 0) rows.push([`Includes GST @ ${data.gstInclusiveRate}%`, money(includedGst(data.subtotal - (data.discountAmount || 0) - (data.manualDiscountAmount || 0) - (data.loyalty?.discount || 0), data.gstInclusiveRate || 0)), ink])
   if ((data.membershipFee || 0) > 0) rows.push(['Membership fee', money(data.membershipFee || 0), ink])
   rows.push(['Delivery', (data.shipping || 0) > 0 ? money(data.shipping) : 'FREE', ink])
   doc.setFontSize(9)

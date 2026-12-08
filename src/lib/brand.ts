@@ -42,7 +42,9 @@ export let BRAND_EN = 'CLAD Clothing'
 export let BRAND_TA = 'CLAD Clothing'
 export let BRAND_SHORT = 'CLAD'
 export const BRAND_SUBTITLE = 'Retail Billing & Inventory'
-export const BRAND_LOGO = '/clad-logo.png'
+const DEFAULT_LOGO = '/clad-logo.png'
+export let BRAND_LOGO = DEFAULT_LOGO
+export let BRAND_TAGLINE = ''
 export const BRAND_ICON = '/clad-icon.png'
 export const BRAND_FAVICON = '/clad-favicon.png'
 export const BRAND_PRODUCTION_DOMAIN = 'https://cen-gen-pos.vercel.app'
@@ -94,6 +96,12 @@ export const cleanInstagram = (raw: string): string =>
   (raw || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '')
 
 const pick = (value: string | undefined, fallback: string) => (value && value.trim() ? value.trim() : fallback)
+
+/** The uploaded logo and tagline from Settings; blank keeps the built-in logo. */
+export function setBrandExtras(logoUrl: string, tagline: string): void {
+  BRAND_LOGO = logoUrl || DEFAULT_LOGO
+  BRAND_TAGLINE = (tagline || '').trim()
+}
 
 /** Makes the whole app use these shop details. Blank required fields keep the default. */
 export function applyBrandSettings(input: Partial<ShopSettings>): void {

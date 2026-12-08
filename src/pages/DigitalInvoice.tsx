@@ -423,6 +423,7 @@ export default function DigitalInvoice() {
           discountAmount: Number(invoice.discount_amount || 0),
           manualDiscountAmount: Number(invoice.manual_discount_amount || 0),
           gstAmount: Number(invoice.total_gst || invoice.gst_amount || 0),
+          gstInclusiveRate: Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0),
           couponCode: invoice.coupon_code || undefined,
           paymentMode: invoice.payment_mode || invoice.payment_method || undefined,
         })
@@ -529,6 +530,7 @@ export default function DigitalInvoice() {
             loyalty={loyaltyFromOrderRow(invoice)}
             member={memberFromOrderRow(invoice)}
             gstAmount={invoice.total_gst || invoice.gst_amount || 0}
+            gstInclusiveRate={Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0)}
             couponCode={invoice.coupon_code}
             total={
               invoice.total > 0

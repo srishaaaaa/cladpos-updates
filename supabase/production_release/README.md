@@ -29,10 +29,11 @@ Run these files, in this order, the same way:
 | 261121-0040 | `20261121_0040_upi_settings.sql` | UPI payment details (QR) |
 | 261122-0041 | `20261122_0041_upi_channel.sql` | How a UPI payment came through (counter QR, WhatsApp link...) |
 | 261208-0042 | `20261208_0042_coupon_sent_only.sql` | Coupons that work only for the numbers they were sent to |
+| 261209-0043 | `20261209_0043_billing_defaults_and_profile.sql` | Billing defaults, logo, tagline, UPI message, included-GST rate on bills |
 
 ## Notes
 - Production must already have migrations 0001 to 0027 (the files in `../migrations`).
 - Do not run migrations 0001 to 0027 again: some of them change the shop name and address.
 - The two `20261102` barcode files came from the other developer. If production already has them, running them again is harmless.
 - The staging Supabase was built from all migrations and these files were tested on it.
-- After running, open **Settings** in the app and press **Save shop profile** once, so the saved shop details are used.
+- After running, open **Settings** in the app and press **Save Settings** once, so the saved shop details are used.

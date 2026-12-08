@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { fillUpiMessage, includedGst, useShopPrefsStore } from '../store/shopPrefs'
 import { useProductStore, useVariantStore, useAdminAuthStore, type Product } from '../store/store'
 import { useNavigationStore } from '../store/navigationStore'
 import { barcodeService } from '../services/barcodeService'
@@ -87,6 +88,7 @@ type InvoiceSnap = {
   manualDiscountType: 'flat' | 'percent'
   manualDiscountValue: number
   gstAmount: number
+  gstInclusiveRate?: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
   member?: MemberReceipt | null
@@ -225,9 +227,18 @@ export default function Pos(props: PosProps = {}) {
   const [availableVariants, setAvailableVariants] = useState<ProductVariant[]>([])
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null)
   const [variantPickerQty, setVariantPickerQty] = useState(1)
-  const [billGstEnabled, setBillGstEnabled] = useState(false)
-  const [gstInput, setGstInput] = useState('')
+  const shopPrefs = useShopPrefsStore(st => st.prefs)
+  const [billGstEnabled, setBillGstEnabled] = useState(() => useShopPrefsStore.getState().prefs.gstDefault)
+  const [taxMode, setTaxMode] = useState(() => useShopPrefsStore.getState().prefs.taxMode)
+  const [gstInput, setGstInput] = useState(() => String(useShopPrefsStore.getState().prefs.gstRate || ''))
   const [gstType, setGstType] = useState<'percent' | 'flat'>('percent')
+  // new billing defaults (from Settings or another device) apply to the bill being started
+  useEffect(() => {
+    setBillGstEnabled(shopPrefs.gstDefault)
+    setTaxMode(shopPrefs.taxMode)
+    setGstInput(String(shopPrefs.gstRate || ''))
+    setGstType('percent')
+  }, [shopPrefs.gstDefault, shopPrefs.taxMode, shopPrefs.gstRate])
   const [catalogOpen, setCatalogOpen] = useState(false)
   const [addUnregisteredOpen, setAddUnregisteredOpen] = useState(false)
   const [depositOpen, setDepositOpen] = useState(false)
@@ -454,7 +465,10 @@ export default function Pos(props: PosProps = {}) {
 
   const discountedSubtotal = Math.max(0, subtotal - couponDiscount - manualDiscountForBill)
 
-  const totalGst = billGstEnabled
+  // Inclusive: the GST is already inside the price, so nothing is added to the total
+  const inclusiveRate = billGstEnabled && taxMode === 'inclusive' && gstType === 'percent' ? Math.max(0, Number(gstInput) || 0) : 0
+  const gstIncluded = includedGst(discountedSubtotal, inclusiveRate)
+  const totalGst = billGstEnabled && inclusiveRate === 0
     ? (gstType === 'percent'
       ? Math.max(0, Math.round((discountedSubtotal * (Math.max(0, Number(gstInput) || 0) / 100)) * 100) / 100)
       : Math.max(0, Number(gstInput) || 0))
@@ -467,19 +481,11 @@ export default function Pos(props: PosProps = {}) {
     if (!upiCfg || amount <= 0 || customerPhone10.length !== 10 || sendingLink) return
     setSendingLink(true)
     try {
-      const amt = `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`
-      const first = (customer.name || 'there').trim().split(' ')[0]
-      const text = [
-        `Hi ${first}! Your bill at ${BRAND_EN} is ${amt}.`,
-        '',
-        `Pay by UPI: ${payUrl(makePayToken(amount, customer.name))}`,
-        `Pay to: ${upiCfg.name || BRAND_EN}`,
-        `UPI ID: ${upiCfg.id}`,
-        ...(upiCfg.phone ? [`GPay number: ${upiCfg.phone.slice(0, 5)} ${upiCfg.phone.slice(5)}`] : []),
-        `Amount: ${amt}`,
-        '',
-        'After paying, please show the confirmation at the counter.',
-      ].join('\n')
+      const text = fillUpiMessage(shopPrefs.upiMessage, {
+        name: (customer.name || '').trim().split(' ')[0], amount, shop: upiCfg.name || BRAND_EN,
+        link: payUrl(makePayToken(amount, customer.name)), upi: upiCfg.id,
+        gpay: upiCfg.phone ? `${upiCfg.phone.slice(0, 5)} ${upiCfg.phone.slice(5)}` : '',
+      })
       window.open(toWhatsAppUrl(customerPhone10, text), '_blank', 'noopener,noreferrer')
       setLinkSent(true) // if they then pay it, it is recorded as paid through the WhatsApp link
     } finally {
@@ -985,8 +991,9 @@ export default function Pos(props: PosProps = {}) {
     setRemarks('')
     setReferenceNumber('')
     setBillingDate('')
-    setBillGstEnabled(false)
-    setGstInput('')
+    setBillGstEnabled(shopPrefs.gstDefault)
+    setTaxMode(shopPrefs.taxMode)
+    setGstInput(String(shopPrefs.gstRate || ''))
     setGstType('percent')
     setOrdermode('offline')
     setMobilePanelView('catalogue')
@@ -1207,6 +1214,10 @@ export default function Pos(props: PosProps = {}) {
         reference_number: referenceNumber.trim(),
         billing_date: effectiveBillingDate,
       }).eq('id', created.orderId)
+      if (inclusiveRate > 0) {
+        const taxUpdate = await supabase.from('orders').update({ gst_inclusive_rate: inclusiveRate }).eq('id', created.orderId)
+        if (taxUpdate.error) console.warn('Could not save the included GST rate on the bill:', taxUpdate.error.message)
+      }
       // How the UPI payment came through (kept apart from the totals update so an older database never blocks a sale)
       const usedUpi = ordermode !== 'online' && (paymentType === 'qr' || (paymentType === 'split' && splitAmounts.qr > 0))
       if (usedUpi) {
@@ -1275,6 +1286,7 @@ export default function Pos(props: PosProps = {}) {
         manualDiscountType,
         manualDiscountValue: manualDiscountNumeric,
         gstAmount: totalGst,
+        gstInclusiveRate: inclusiveRate,
         membershipFee,
         loyalty: receiptLoyalty,
         member: receiptMember,
@@ -1368,6 +1380,7 @@ export default function Pos(props: PosProps = {}) {
       couponDiscount: inv.couponDiscount,
       manualDiscount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
       totalGst: inv.gstAmount,
+      gstInclusiveRate: inv.gstInclusiveRate,
       membershipFee: inv.membershipFee,
       loyalty: inv.loyalty,
       member: inv.member,
@@ -1532,6 +1545,7 @@ export default function Pos(props: PosProps = {}) {
             discountAmount={invoice.couponDiscount || 0}
             manualDiscountAmount={manualWithoutLoyalty(invoice.manualDiscountAmount || 0, invoice.loyalty)}
             gstAmount={invoice.gstAmount || 0}
+            gstInclusiveRate={invoice.gstInclusiveRate}
             membershipFee={invoice.membershipFee || 0}
             loyalty={invoice.loyalty}
             member={invoice.member}
@@ -2138,6 +2152,13 @@ export default function Pos(props: PosProps = {}) {
                   </div>
                 )}
 
+                {gstIncluded > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black text-[#374151]">GST included @ {inclusiveRate}%</span>
+                    <span className="text-[12px] font-black font-mono text-[#111111]">{formatCurrency(gstIncluded)}</span>
+                  </div>
+                )}
+
                 {loyaltyDiscount > 0 && (
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-[#374151]">Loyalty points ({loyaltyPoints} pts)</span>
@@ -2171,6 +2192,17 @@ export default function Pos(props: PosProps = {}) {
                   </button>
                 ))}
               </div>
+
+              {billGstEnabled && gstType === 'percent' && (
+                <div className="flex items-center w-full rounded-full border border-black/10 bg-white p-1">
+                  {([['Exclusive (+GST)', 'exclusive'], ['Inclusive (Tax Incl.)', 'inclusive']] as const).map(([label, mode]) => (
+                    <button key={mode} type="button" onClick={() => setTaxMode(mode)} aria-pressed={taxMode === mode}
+                      className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${taxMode === mode ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {billGstEnabled && (
                 <div className="flex gap-2">
