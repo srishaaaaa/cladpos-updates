@@ -475,3 +475,18 @@
     flex: 1 1 auto;
   }
 }
+
+/* Analytics number boxes: one per row on a phone, two on a tablet, three on a desktop; the last row grows to fill. */
+.analytics-cards > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .analytics-cards > * { flex-basis: calc(50% - 0.625rem); }
+}
+@media (min-width: 1024px) {
+  .analytics-cards > * { flex-basis: calc(33.333% - 0.834rem); }
+}
+.analytics-cards > .is-open {
+  flex-basis: 100%;
+}

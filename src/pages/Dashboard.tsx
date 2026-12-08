@@ -2700,7 +2700,8 @@ export default function Dashboard() {
                   Reduce refunds from Net Profit
                   <span className="font-medium text-gray-500">({deductRefunds ? 'on' : 'off'})</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 [grid-auto-flow:dense]">
+                {/* rows of three; a short row stretches so there is never an empty slot, and an opened box takes a full row */}
+                <div className="analytics-cards flex flex-wrap gap-4 sm:gap-5">
                   {[
                     {
                       label: 'Total Revenue',
@@ -2871,7 +2872,7 @@ export default function Dashboard() {
                   ].map((card, index) => card.custom ? (
                     <div
                       key={index}
-                      className={`bg-white rounded-card border border-borderLight shadow-soft transition-shadow hover:shadow-md ${openGroups[card.custom] ? 'sm:col-span-2 lg:col-span-3' : ''}`}
+                      className={`bg-white rounded-card border border-borderLight shadow-soft transition-shadow hover:shadow-md ${openGroups[card.custom] ? 'is-open' : ''}`}
                     >
                       <button type="button" onClick={() => setOpenGroups(o => ({ ...o, [card.custom as string]: !o[card.custom as string] }))} aria-expanded={!!openGroups[card.custom]} className={`w-full text-left cursor-pointer flex flex-col gap-2 ${openGroups[card.custom] ? 'px-4 pt-3 pb-2' : 'p-5'}`}>
                         <div className="flex items-start justify-between gap-2">
