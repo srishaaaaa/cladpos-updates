@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, Tag, Box, Boxes, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
+import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, Tag, Box, Boxes, ChevronDown, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
 import { inventoryService, type InventoryStockItem } from '../../services/inventoryService'
 import { CreateBarcodeModal } from '../barcode/CreateBarcodeModal'
 import { BarcodePrintModal } from '../barcode/BarcodePrintModal'
 import { AdjustStockModal } from './AdjustStockModal'
-import { StockHistoryDrawer } from './StockHistoryDrawer'
-import { QuickPriceModal } from './QuickPriceModal'
 import { formatCurrency } from '../../lib/retail'
 import { useProductStore, useAdminAuthStore } from '../../store/store'
 import { useAlarmStore } from '../../store/alarmStore'
@@ -29,7 +27,8 @@ export const InventoryTable: React.FC = () => {
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [filterStatus, setFilterStatus] = useState<'all' | 'in_stock' | 'low' | 'out'>('all')
   const [filterCategory, setFilterCategory] = useState('all')
-  const [filterBarcode, setFilterBarcode] = useState<'all' | 'with' | 'without'>('all')
+  const [filterVisibility, setFilterVisibility] = useState<'all' | 'shown' | 'hidden'>('all')
+  const [expandedId, setExpandedId] = useState<number | null>(null)
   const { notifyEnabled, soundEnabled, defaultLimit } = useAlarmStore()
   // Acknowledging quiets the alarm for this visit only: it re-arms each time Inventory is opened again.
   const [alarmDismissed, setAlarmDismissed] = useState(false)
@@ -40,9 +39,7 @@ export const InventoryTable: React.FC = () => {
   const [selectedForReceive, setSelectedForReceive] = useState<{ productId: number; variantId?: string | null } | null>(null)
 
   const [printModalItem, setPrintModalItem] = useState<InventoryStockItem | null>(null)
-  const [adjustModalItem, setAdjustModalItem] = useState<InventoryStockItem | null>(null)
-  const [historyDrawerItem, setHistoryDrawerItem] = useState<InventoryStockItem | null>(null)
-  const [priceModalItem, setPriceModalItem] = useState<InventoryStockItem | null>(null)
+  const [adjustTarget, setAdjustTarget] = useState<{ productId: number; variantId?: string | null } | null>(null)
   const [editProductId, setEditProductId] = useState<number | string | null>(null)
 
   const loadData = useCallback(async () => {
@@ -58,21 +55,16 @@ export const InventoryTable: React.FC = () => {
     }
   }, [fetchProducts])
 
-  const handleDeleteItem = async (item: InventoryStockItem) => {
-    const itemLabel = item.variant_name ? `${item.name} (${item.variant_name})` : item.name
-    if (!window.confirm(`Are you sure you want to delete "${itemLabel}" from catalog & inventory?`)) {
-      return
-    }
-
+  const handleDeleteProduct = async (productId: number, name: string) => {
+    if (!window.confirm(`Delete "${name}" from inventory? This cannot be undone.`)) return
     try {
       setLoading(true)
-      await inventoryService.deleteInventoryItem(item.product_id, item.variant_id)
+      await inventoryService.deleteInventoryItem(productId)
       await fetchProducts(true)
       await loadData()
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to delete inventory item:', err)
-      const errorMsg = err?.message || (typeof err === 'string' ? err : JSON.stringify(err)) || 'Failed to delete item'
-      alert(`Delete Error: ${errorMsg}`)
+      alert(`Delete Error: ${(err as { message?: string })?.message || 'Failed to delete item'}`)
       setLoading(false)
     }
   }
@@ -94,8 +86,8 @@ export const InventoryTable: React.FC = () => {
 
     if (!matchesSearch) return false
     if (filterCategory !== 'all' && (item.category || 'General') !== filterCategory) return false
-    if (filterBarcode === 'with' && !item.barcode) return false
-    if (filterBarcode === 'without' && item.barcode) return false
+    if (filterVisibility === 'shown' && item.show_in_billing === false) return false
+    if (filterVisibility === 'hidden' && item.show_in_billing !== false) return false
 
     const threshold = item.low_stock_threshold || defaultLimit
     if (filterStatus === 'out') return item.stock <= 0
@@ -135,6 +127,35 @@ export const InventoryTable: React.FC = () => {
     link.click()
     URL.revokeObjectURL(link.href)
   }
+
+  // one row per product; a product with sizes lists them underneath
+  const allByProduct = new Map<number, InventoryStockItem[]>()
+  for (const i of items) allByProduct.set(i.product_id, [...(allByProduct.get(i.product_id) || []), i])
+  const rows = Array.from(new Set(filtered.map((i) => i.product_id))).map((id) => ({ id, lines: allByProduct.get(id)! }))
+
+  const limitOf = (i: InventoryStockItem) => i.low_stock_threshold || defaultLimit
+  const stateOf = (i: InventoryStockItem) => (i.stock <= 0 ? 'out' : i.stock <= limitOf(i) ? 'low' : 'ok')
+  const STATUS = {
+    out: { label: 'Out of Stock', cls: 'bg-red-100 text-red-700 border-red-600/30', dot: 'bg-red-600', text: 'text-red-600' },
+    low: { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800 border-amber-500/40', dot: 'bg-amber-500', text: 'text-amber-700' },
+    ok: { label: 'In Stock', cls: 'bg-green-100 text-green-800 border-green-600/40', dot: 'bg-green-600', text: 'text-black' },
+  } as const
+
+  const openBarcode = (line: InventoryStockItem) => {
+    if (line.barcode) return setPrintModalItem(line)
+    setSelectedForReceive({ productId: line.product_id, variantId: line.variant_id })
+    setShowReceiveModal(true)
+  }
+
+  const noCodePill = (text: string) => (
+    <span className="mt-0.5 inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-100 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-800">
+      <ScanBarcode size={11} /> {text}
+    </span>
+  )
+  const variantPill = (
+    <span title="See each size in the rows below" className="inline-block rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-accent-dark">Variant</span>
+  )
+  const actionBtn = 'flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer shrink-0'
 
   const lineBtn = 'inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-black/10 bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-black hover:border-accent-dark hover:text-accent-dark transition-colors cursor-pointer'
   const fieldLabel = 'block text-[9px] font-black uppercase tracking-wider text-black mb-1.5'
@@ -322,7 +343,7 @@ export const InventoryTable: React.FC = () => {
             <label className="block">
               <span className={fieldLabel}>Stock Status</span>
               <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as typeof filterStatus)} className={`${field} cursor-pointer`}>
-                <option value="all">All</option>
+                <option value="all">All Stock</option>
                 <option value="in_stock">In Stock</option>
                 <option value="low">Low Stock</option>
                 <option value="out">Out of Stock</option>
@@ -330,11 +351,11 @@ export const InventoryTable: React.FC = () => {
             </label>
             <div className="flex items-end gap-2">
               <label className="block flex-1 min-w-0">
-                <span className={fieldLabel}>Barcode</span>
-                <select value={filterBarcode} onChange={(e) => setFilterBarcode(e.target.value as typeof filterBarcode)} className={`${field} cursor-pointer`}>
-                  <option value="all">All</option>
-                  <option value="with">With barcode</option>
-                  <option value="without">Without barcode</option>
+                <span className={fieldLabel}>Shown In Billing</span>
+                <select value={filterVisibility} onChange={(e) => setFilterVisibility(e.target.value as typeof filterVisibility)} className={`${field} cursor-pointer`}>
+                  <option value="all">All Products</option>
+                  <option value="shown">Shown in Billing</option>
+                  <option value="hidden">Hidden in Billing</option>
                 </select>
               </label>
               <button type="button" onClick={loadData} title="Refresh stock list"
@@ -372,123 +393,137 @@ export const InventoryTable: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/5">
-                      {filtered.map((item) => {
-                        const limit = item.low_stock_threshold || defaultLimit
-                        const state = item.stock <= 0 ? 'out' : item.stock <= limit ? 'low' : 'ok'
-                        const status = {
-                          out: { label: 'Out of Stock', cls: 'bg-red-100 text-red-700 border-red-600/30', dot: 'bg-red-600' },
-                          low: { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800 border-amber-500/40', dot: 'bg-amber-500' },
-                          ok: { label: 'In Stock', cls: 'bg-green-100 text-green-800 border-green-600/40', dot: 'bg-green-600' },
-                        }[state]
+                      {rows.map(({ id, lines }) => {
+                        const first = lines[0]
+                        const sized = !!first.variant_id
+                        const open = expandedId === id
+                        const total = lines.reduce((n, i) => n + i.stock, 0)
+                        const state = total <= 0 ? 'out' : lines.some((i) => stateOf(i) !== 'ok') ? 'low' : 'ok'
+                        const missing = lines.filter((i) => !i.barcode).length
                         return (
-                        <tr key={item.id} className="hover:bg-black/5 transition-colors">
+                        <React.Fragment key={id}>
+                        <tr className="hover:bg-black/[0.03] transition-colors">
                           <td className="px-4 py-3.5 text-left align-middle">
-                            <p className="text-sm font-black text-black">{item.name}</p>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                              {item.variant_name && <span className="text-[10px] font-bold text-black/60">Size: {item.variant_name}</span>}
-                              {item.barcode ? (
-                                <span className="font-mono text-[10px] font-bold text-black/45">{item.barcode}</span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-100 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-800">
-                                  <ScanBarcode size={11} /> Barcode not generated
-                                </span>
-                              )}
-                            </div>
+                            <p className="text-sm font-black text-black">{first.name}</p>
+                            {sized ? (
+                              <>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-mono text-[10px] font-bold text-black/45">{lines.length} size{lines.length === 1 ? '' : 's'}</span>
+                                  {missing > 0 && noCodePill(missing === lines.length ? 'Barcode not generated' : `${missing} without barcode`)}
+                                </div>
+                                <button type="button" onClick={() => setExpandedId(open ? null : id)} aria-expanded={open}
+                                  className="mt-1 inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/20 transition-colors cursor-pointer">
+                                  {open ? 'Hide variants' : 'Show variants'}
+                                  <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+                                </button>
+                              </>
+                            ) : first.barcode ? (
+                              <p className="font-mono text-[10px] font-bold text-black/45">{first.barcode}</p>
+                            ) : (
+                              noCodePill('Barcode not generated')
+                            )}
                           </td>
                           <td className="px-4 py-3.5 align-middle">
                             <span className="inline-block rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-accent-dark">
-                              {item.category || 'General'}
+                              {first.category || 'General'}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-right align-middle">
-                            <span className={`inline-flex items-center gap-1.5 text-base font-black tabular-nums ${state === 'out' ? 'text-red-600' : state === 'low' ? 'text-amber-700' : 'text-black'}`}>
-                              <span className={`h-2 w-2 rounded-full ${status.dot}`} />
-                              {item.stock}
-                            </span>
-                            <span className="block text-[9px] font-semibold text-black/40">Alert at {limit}</span>
+                            {sized ? variantPill : (
+                              <>
+                                <span className={`inline-flex items-center gap-1.5 text-base font-black tabular-nums ${STATUS[state].text}`}>
+                                  <span className={`h-2 w-2 rounded-full ${STATUS[state].dot}`} />
+                                  {first.stock}
+                                </span>
+                                <span className="block text-[9px] font-semibold text-black/40">Alert at {limitOf(first)}</span>
+                              </>
+                            )}
                           </td>
                           <td className="px-4 py-3.5 text-right align-middle">
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <span className="text-sm font-black text-accent-dark tabular-nums">{formatCurrency(item.price)}</span>
-                              <button type="button" onClick={() => setPriceModalItem(item)} title="Quick Edit Price"
-                                className="p-1 rounded-md text-gray-400 hover:text-amber-800 hover:bg-amber-100/70 cursor-pointer">
-                                <Edit2 size={12} />
-                              </button>
-                            </div>
-                            {!!item.purchase_price && <span className="block text-[10px] font-bold text-black/45">Cost {formatCurrency(item.purchase_price)}</span>}
+                            {sized ? variantPill : (
+                              <>
+                                <p className="text-sm font-black text-accent-dark tabular-nums">{formatCurrency(first.price)}</p>
+                                <p className="text-[10px] font-bold text-black/45">Cost {formatCurrency(first.cost_price || 0)}</p>
+                              </>
+                            )}
                           </td>
-                          <td className="px-4 py-3.5 text-right align-middle text-sm font-black text-black tabular-nums">{formatCurrency(item.stock * item.price)}</td>
+                          <td className="px-4 py-3.5 text-right align-middle text-sm font-black text-black tabular-nums">
+                            {sized ? variantPill : formatCurrency(Math.max(0, first.stock) * first.price)}
+                          </td>
                           <td className="px-4 py-3.5 align-middle">
-                            <span className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${status.cls}`}>{status.label}</span>
+                            <div className="flex flex-col items-start gap-1">
+                              <span className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${STATUS[state].cls}`}>{STATUS[state].label}</span>
+                              {first.show_in_billing === false && (
+                                <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-black/50">Hidden in billing</span>
+                              )}
+                            </div>
                           </td>
-
-                          {/* Actions */}
-                          <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                          <td className="py-3.5 px-4 text-right align-middle">
                             <div className="flex items-center justify-end gap-1.5">
-                              {/* Adjust Stock */}
-                              <button
-                                type="button"
-                                onClick={() => setAdjustModalItem(item)}
-                                className="px-2.5 py-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-gray-100 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
-                                title="Adjust Stock"
-                              >
-                                <SlidersHorizontal size={13} className="inline mr-1" />
-                                Adjust
+                              <button type="button" onClick={() => setAdjustTarget({ productId: id })} title="Adjust stock" aria-label="Adjust stock"
+                                className={`${actionBtn} bg-accent/15 hover:bg-accent/30 text-accent-dark`}>
+                                <SlidersHorizontal size={15} />
                               </button>
-
-                              {/* Stock History */}
-                              <button
-                                type="button"
-                                onClick={() => setHistoryDrawerItem(item)}
-                                className="p-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-                                title="Stock History"
-                              >
-                                <History size={14} />
+                              <button type="button" onClick={() => (sized ? setExpandedId(id) : openBarcode(first))} aria-label="Barcode labels"
+                                title={sized ? 'Each size has its own barcode: open the list' : 'Print barcode labels'}
+                                className={`${actionBtn} bg-black/5 hover:bg-black/10 text-black`}>
+                                <ScanBarcode size={15} />
                               </button>
-
-                              {/* Print Barcode (reserves identical spacing when item has no barcode) */}
-                              <button
-                                type="button"
-                                disabled={!item.barcode}
-                                onClick={() => item.barcode && setPrintModalItem(item)}
-                                className={`p-1.5 rounded-lg border transition-colors shrink-0 ${
-                                  item.barcode
-                                    ? 'bg-accent-dark text-white border-accent-dark hover:brightness-90 cursor-pointer'
-                                    : 'invisible pointer-events-none border-transparent'
-                                }`}
-                                title={item.barcode ? 'Print Barcode Labels' : undefined}
-                                aria-hidden={!item.barcode}
-                              >
-                                <Printer size={14} />
+                              <button type="button" onClick={() => { setEditProductId(id); setActiveTab('products') }} title="Edit product" aria-label="Edit product"
+                                className={`${actionBtn} bg-black/5 hover:bg-black/10 text-black`}>
+                                <Edit2 size={15} />
                               </button>
-
-                              {/* Edit in Catalog */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditProductId(item.product_id)
-                                  setActiveTab('products')
-                                }}
-                                className="p-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-accent-dark hover:text-white hover:border-accent-dark transition-colors cursor-pointer shrink-0"
-                                title={`Edit "${item.name}" in Catalog`}
-                              >
-                                <Edit2 size={14} />
-                              </button>
-
-                              {/* Delete Product / Variant (Admin Only) */}
                               {role === 'admin' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteItem(item)}
-                                  className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer shrink-0"
-                                  title={`Delete "${item.variant_name ? `${item.name} (${item.variant_name})` : item.name}"`}
-                                >
-                                  <Trash2 size={14} />
+                                <button type="button" onClick={() => void handleDeleteProduct(id, first.name)} title="Delete product" aria-label="Delete product"
+                                  className={`${actionBtn} bg-red-100 hover:bg-red-200 text-red-600`}>
+                                  <Trash2 size={15} />
                                 </button>
                               )}
                             </div>
                           </td>
                         </tr>
+                        {sized && open && lines.map((v, vi) => {
+                          const vs = STATUS[stateOf(v)]
+                          return (
+                            <tr key={v.id} className="bg-accent/[0.04]">
+                              <td className={`px-4 py-2.5 ${vi === lines.length - 1 ? 'pb-3.5' : ''}`}>
+                                <div className="pl-3 border-l-2 border-accent/60">
+                                  <p className="text-xs font-black text-black">{v.variant_name}</p>
+                                  {v.barcode ? <p className="font-mono text-[10px] font-bold text-black/45">{v.barcode}</p> : noCodePill('Barcode not generated')}
+                                </div>
+                              </td>
+                              <td className="px-4 py-2.5"><span className="text-[9px] font-black uppercase tracking-wider text-black/35">Variant</span></td>
+                              <td className="px-4 py-2.5 text-right">
+                                <span className={`inline-flex items-center gap-1.5 text-sm font-black tabular-nums ${vs.text}`}>
+                                  <span className={`h-2 w-2 rounded-full ${vs.dot}`} />
+                                  {v.stock}
+                                </span>
+                                <span className="block text-[9px] font-semibold text-black/40">Alert at {limitOf(v)}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <p className="text-xs font-black text-accent-dark tabular-nums">{formatCurrency(v.price)}</p>
+                                <p className="text-[10px] font-bold text-black/45">Cost {formatCurrency(v.cost_price || 0)}</p>
+                              </td>
+                              <td className="px-4 py-2.5 text-right text-xs font-black text-black tabular-nums">{formatCurrency(Math.max(0, v.stock) * v.price)}</td>
+                              <td className="px-4 py-2.5">
+                                <span className={`rounded-lg border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${vs.cls}`}>{vs.label}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <button type="button" onClick={() => setAdjustTarget({ productId: id, variantId: v.variant_id })} title={`Adjust stock for ${v.variant_name}`} aria-label={`Adjust stock for ${v.variant_name}`}
+                                    className={`${actionBtn} bg-accent/15 hover:bg-accent/30 text-accent-dark`}>
+                                    <SlidersHorizontal size={15} />
+                                  </button>
+                                  <button type="button" onClick={() => openBarcode(v)} title={v.barcode ? 'Print labels' : 'Create a barcode and print labels'}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-black/5 hover:bg-black/10 px-2.5 text-[10px] font-black uppercase tracking-wider text-black transition-colors cursor-pointer">
+                                    <ScanBarcode size={14} /> {v.barcode ? 'Print' : 'Create'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                        </React.Fragment>
                         )
                       })}
                     </tbody>
@@ -551,21 +586,12 @@ export const InventoryTable: React.FC = () => {
       )}
 
       {/* Modal: Adjust Stock */}
-      {adjustModalItem && (
+      {adjustTarget && allByProduct.has(adjustTarget.productId) && (
         <AdjustStockModal
-          isOpen={!!adjustModalItem}
-          onClose={() => setAdjustModalItem(null)}
-          item={adjustModalItem}
+          items={allByProduct.get(adjustTarget.productId)!}
+          initialVariantId={adjustTarget.variantId}
+          onClose={() => setAdjustTarget(null)}
           onSuccess={loadData}
-        />
-      )}
-
-      {/* Drawer: Stock History */}
-      {historyDrawerItem && (
-        <StockHistoryDrawer
-          isOpen={!!historyDrawerItem}
-          onClose={() => setHistoryDrawerItem(null)}
-          item={historyDrawerItem}
         />
       )}
 
@@ -583,29 +609,6 @@ export const InventoryTable: React.FC = () => {
         sound={soundEnabled}
         onAcknowledge={() => setAlarmDismissed(true)}
       />
-
-      {/* Modal: Quick Edit Price */}
-      {priceModalItem && (
-        <QuickPriceModal
-          isOpen={!!priceModalItem}
-          item={priceModalItem}
-          onClose={() => setPriceModalItem(null)}
-          onSuccess={(updated) => {
-            setItems((prev) =>
-              prev.map((it) =>
-                it.id === updated.id
-                  ? {
-                      ...it,
-                      price: updated.price,
-                      purchase_price: updated.cost_price ?? it.purchase_price,
-                    }
-                  : it
-              )
-            )
-            void fetchProducts()
-          }}
-        />
-      )}
     </div>
   )
 }

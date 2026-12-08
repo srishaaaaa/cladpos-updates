@@ -74,7 +74,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
 
   const filtered = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase()
-    let src = products.filter(p => p.isActive)
+    let src = products.filter(p => p.isActive && p.showInBilling !== false)
     if (activeCategory !== 'All') src = src.filter(p => p.category === activeCategory)
     if (q) src = src.filter(p =>
       p.name.toLowerCase().includes(q) ||

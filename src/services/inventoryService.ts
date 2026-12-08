@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { fetchHiddenProductIds, fetchVariantAlerts } from './inventoryExtras'
 
 export interface InventoryStockItem {
   id: string // compound id: prod-{id} or var-{id}
@@ -22,6 +23,7 @@ export interface InventoryStockItem {
   is_active: boolean
   low_stock_threshold?: number
   updated_at?: string
+  show_in_billing?: boolean
 }
 
 export interface InventoryMovement {
@@ -109,6 +111,7 @@ export const inventoryService = {
       throw varErr
     }
 
+    const [hidden, sizeAlerts] = await Promise.all([fetchHiddenProductIds(), fetchVariantAlerts()])
     const items: InventoryStockItem[] = []
     const variantsByProduct = new Map<number, typeof variants>()
 
@@ -144,7 +147,8 @@ export const inventoryService = {
             sku: v.sku || p.sku,
             barcode: v.barcode,
             stock: Number(v.stock) || 0,
-            low_stock_threshold: threshold,
+            low_stock_threshold: sizeAlerts.get(String(v.id)) ?? threshold,
+            show_in_billing: !hidden.has(String(p.id)),
             price: Number(v.price) || Number(p.price) || 0,
             offer_price: p.offer_price ? Number(p.offer_price) : undefined,
             purchase_price: v.purchase_price ? Number(v.purchase_price) : (p.purchase_price ? Number(p.purchase_price) : undefined),
@@ -171,6 +175,7 @@ export const inventoryService = {
           barcode: p.barcode,
           stock: Number(p.stock_quantity) || 0,
           low_stock_threshold: threshold,
+          show_in_billing: !hidden.has(String(p.id)),
           price: Number(p.price) || 0,
           offer_price: p.offer_price ? Number(p.offer_price) : undefined,
           purchase_price: p.purchase_price ? Number(p.purchase_price) : undefined,

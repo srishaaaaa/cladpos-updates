@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase'
 import { useProductStore, type Product } from '../../store/store'
 import { fetchVariantsByProduct } from '../../services/variantService'
 import { inventoryService, type CategoryRecord } from '../../services/inventoryService'
+import { EXTRAS_MISSING_HINT, fetchVariantAlerts, saveShowInBilling, saveVariantAlert } from '../../services/inventoryExtras'
 import { normalizeBarcode } from '../../lib/barcode'
 
 export const STANDARD_LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'Free Size'] as const
@@ -30,6 +31,8 @@ export interface VariantInputRow {
   costPrice: number
   stock: number
   customBarcode?: string
+  /** blank = use the product's limit */
+  lowStockAlert?: string
 }
 
 export const AddEditProductView: React.FC<{
@@ -55,6 +58,7 @@ export const AddEditProductView: React.FC<{
   const [barcode, setBarcode] = useState<string>('')
   const [description, setDescription] = useState<string>('')
   const [hasVariants, setHasVariants] = useState<boolean>(false)
+  const [showInBilling, setShowInBilling] = useState(true)
 
   // Variants Rows for dynamic addition
   const [variantRows, setVariantRows] = useState<VariantInputRow[]>([])
@@ -79,6 +83,7 @@ export const AddEditProductView: React.FC<{
     setBarcode('')
     setDescription('')
     setHasVariants(false)
+    setShowInBilling(true)
     setVariantRows([])
     setStatusMessage(null)
   }
@@ -108,11 +113,12 @@ export const AddEditProductView: React.FC<{
     setBarcode(p.barcode || '')
     setDescription(p.description || '')
     setHasVariants(Boolean(p.hasVariants))
+    setShowInBilling(p.showInBilling !== false)
     setStatusMessage(null)
 
     if (p.hasVariants) {
       try {
-        const vars = await fetchVariantsByProduct(String(p.id))
+        const [vars, sizeAlerts] = await Promise.all([fetchVariantsByProduct(String(p.id)), fetchVariantAlerts()])
         setVariantRows(
           vars.map((v) => ({
             id: v.id,
@@ -122,6 +128,7 @@ export const AddEditProductView: React.FC<{
             costPrice: v.purchasePrice || 0,
             stock: v.stock || 0,
             customBarcode: v.barcode || '',
+            lowStockAlert: sizeAlerts.has(v.id) ? String(sizeAlerts.get(v.id)) : '',
           }))
         )
       } catch (err) {
@@ -303,6 +310,16 @@ export const AddEditProductView: React.FC<{
 
     setLoading(true)
 
+    // saved apart from the product so a database without the new columns still saves everything else
+    let extrasSaved = true
+    const saveExtras = async (productId: number, sizes: [string, VariantInputRow][]) => {
+      if (!(await saveShowInBilling(productId, showInBilling)) && !showInBilling) extrasSaved = false
+      for (const [variantId, row] of sizes) {
+        const limit = Number(row.lowStockAlert) > 0 ? Number(row.lowStockAlert) : null
+        if (!(await saveVariantAlert(variantId, limit)) && limit !== null) extrasSaved = false
+      }
+    }
+
     try {
       if (selectedProductId) {
         // UPDATE EXISTING PRODUCT
@@ -339,6 +356,7 @@ export const AddEditProductView: React.FC<{
             .eq('id', selectedProductId)
 
           if (updErr) throw updErr
+          await saveExtras(selectedProductId, [])
 
           if (delta !== 0) {
             await supabase.from('inventory_movements').insert({
@@ -375,6 +393,7 @@ export const AddEditProductView: React.FC<{
         } else {
           // Multi-variant update
           let totalVariantStock = 0
+          const savedSizes: [string, VariantInputRow][] = []
           for (const v of variantRows) {
             if (!v.variantName.trim()) continue
             const vPrice = Number(v.price) > 0 ? Number(v.price) : priceNum
@@ -399,6 +418,7 @@ export const AddEditProductView: React.FC<{
                 .select()
                 .single()
 
+              if (createdVar) savedSizes.push([createdVar.id, v])
               if (!vErr && createdVar && vStock > 0) {
                 await supabase.from('inventory_movements').insert({
                   product_id: selectedProductId,
@@ -421,6 +441,7 @@ export const AddEditProductView: React.FC<{
                 .eq('id', v.id)
                 .single()
 
+              savedSizes.push([v.id, v])
               const prevVarStock = curVar?.stock ?? 0
               const varDelta = vStock - prevVarStock
 
@@ -452,6 +473,8 @@ export const AddEditProductView: React.FC<{
               }
             }
           }
+
+          await saveExtras(selectedProductId, savedSizes)
 
           // Update parent product
           await supabase
@@ -505,6 +528,7 @@ export const AddEditProductView: React.FC<{
             .single()
 
           if (insErr || !newProd) throw insErr || new Error('Failed to create product')
+          await saveExtras(newProd.id, [])
 
           if (barcode.trim()) {
             await supabase.from('barcode_registry').upsert(
@@ -570,6 +594,7 @@ export const AddEditProductView: React.FC<{
             .single()
 
           if (insErr || !newProd) throw insErr || new Error('Failed to create product')
+          const savedSizes: [string, VariantInputRow][] = []
 
           for (const v of variantRows) {
             if (!v.variantName.trim()) continue
@@ -592,15 +617,17 @@ export const AddEditProductView: React.FC<{
               .select('id')
               .single()
 
+            if (createdVar) savedSizes.push([createdVar.id, v])
             if (createdVar && v.customBarcode?.trim()) {
               await supabase.from('barcode_registry').upsert(
                 {
-                  barcode: normalizeBarcode(v.customBarcode),
+                  barcode_value: normalizeBarcode(v.customBarcode),
+                  entity_type: 'variant',
                   product_id: newProd.id,
                   variant_id: createdVar.id,
                   is_active: true,
                 },
-                { onConflict: 'barcode' }
+                { onConflict: 'barcode_value' }
               )
             }
 
@@ -620,6 +647,8 @@ export const AddEditProductView: React.FC<{
             }
           }
 
+          await saveExtras(newProd.id, savedSizes)
+
           setStatusMessage({
             type: 'success',
             text: `Multi-variant product "${trimmedName}" created with ${totalVariantStock} total units! Immediately ready in catalog & billing.`,
@@ -630,6 +659,7 @@ export const AddEditProductView: React.FC<{
 
       await fetchProducts(true)
       onStockUpdated?.()
+      if (!extrasSaved) setStatusMessage({ type: 'error', text: `Product saved. ${EXTRAS_MISSING_HINT}` })
     } catch (err: any) {
       console.error('Save Product Error:', err)
       const msg = err?.message || (err?.details ? `${err.message || ''} (${err.details})` : null) || (err instanceof Error ? err.message : 'An error occurred while saving')
@@ -1016,6 +1046,18 @@ export const AddEditProductView: React.FC<{
               />
             </div>
 
+            {/* Shown in billing */}
+            <label className="flex items-center justify-between gap-3 border border-black/10 rounded-2xl p-4 bg-white cursor-pointer">
+              <span>
+                <span className="block text-xs font-black text-black">Show in Billing Panel</span>
+                <span className="block text-[11px] text-gray-500 font-medium">Turn off to keep this product out of the billing list. Stock is still tracked.</span>
+              </span>
+              <span className="relative inline-flex shrink-0 items-center">
+                <input type="checkbox" checked={showInBilling} onChange={(e) => setShowInBilling(e.target.checked)} className="sr-only peer" />
+                <span className="w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black/10 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent-dark" />
+              </span>
+            </label>
+
             {/* Variant Switch & Matrix */}
             <div className="border border-black/10 rounded-2xl p-4 bg-white space-y-4">
               <div className="flex items-center justify-between">
@@ -1197,7 +1239,7 @@ export const AddEditProductView: React.FC<{
                         key={v.id}
                         className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-xl bg-white border border-black/10 items-center"
                       >
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-2">
                           <label className="block text-[10px] font-bold text-gray-600 mb-0.5">
                             Size / Variant
                           </label>
@@ -1254,6 +1296,21 @@ export const AddEditProductView: React.FC<{
                             value={v.stock || ''}
                             onChange={(e) => handleUpdateVariantRow(v.id, 'stock', parseInt(e.target.value) || 0)}
                             className="w-full h-8 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50/40 text-xs font-black text-emerald-950 outline-none focus:border-emerald-600"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-1">
+                          <label className="block text-[10px] font-bold text-gray-600 mb-0.5 whitespace-nowrap">
+                            Alert At
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder={lowStockAlert || 'Auto'}
+                            title="Low stock alert for this size; blank uses the product's limit"
+                            value={v.lowStockAlert || ''}
+                            onChange={(e) => handleUpdateVariantRow(v.id, 'lowStockAlert', e.target.value)}
+                            className="w-full h-8 px-2 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                           />
                         </div>
 

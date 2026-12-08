@@ -30,6 +30,7 @@ Run these files, in this order, the same way:
 | 261122-0041 | `20261122_0041_upi_channel.sql` | How a UPI payment came through (counter QR, WhatsApp link...) |
 | 261208-0042 | `20261208_0042_coupon_sent_only.sql` | Coupons that work only for the numbers they were sent to |
 | 261209-0043 | `20261209_0043_billing_defaults_and_profile.sql` | Billing defaults, logo, tagline, UPI message, included-GST rate on bills |
+| 261209-0044 | `20261209_0044_inventory_billing_visibility.sql` | Show/hide a product in billing, low-stock limit for each size |
 
 ## Notes
 - Production must already have migrations 0001 to 0027 (the files in `../migrations`).

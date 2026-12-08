@@ -296,7 +296,7 @@ export default function Pos(props: PosProps = {}) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    let src = products.filter(p => p.isActive)
+    let src = products.filter(p => p.isActive && p.showInBilling !== false)
     if (activeCategory !== 'All') src = src.filter(p => p.category === activeCategory)
     if (q) src = src.filter(p =>
       p.name.toLowerCase().includes(q) ||

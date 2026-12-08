@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { supabase } from '../lib/supabase'
 import { fetchAllCategories, fetchAllProducts } from '../services/productService'
+import { fetchHiddenProductIds } from '../services/inventoryExtras'
 import { fetchAllVariants, type ProductVariant } from '../services/variantService'
 import { BRAND_ADDRESS, BRAND_EN, BRAND_PHONE_DISPLAY } from '../lib/brand'
 import {
@@ -63,6 +64,8 @@ export interface Product {
   gstPercent?: number
   openingStock?: number
   lowStockAlert?: number
+  /** false: kept out of the billing panel's product list */
+  showInBilling?: boolean
   supplier?: string
   size?: string
   color?: string
@@ -366,9 +369,10 @@ export const useProductStore = create<ProductState>((set, get) => ({
 
     set({ loading: true, error: null })
     try {
-      const [{ data, error }, { data: categoryData }] = await Promise.all([
+      const [{ data, error }, { data: categoryData }, hidden] = await Promise.all([
         fetchAllProducts(),
         fetchAllCategories(),
+        fetchHiddenProductIds(),
       ])
 
       if (error) throw error
@@ -377,6 +381,7 @@ export const useProductStore = create<ProductState>((set, get) => ({
         (categoryData || []).map(category => [String(category.id), String(category.name_en || '').trim()]),
       )
       const normalized = (data || []).map(product => mapDbProduct(product, categoriesById))
+        .map(product => (hidden.has(String(product.id)) ? { ...product, showInBilling: false } : product))
 
       set({ products: normalized, loading: false, lastFetch: Date.now() })
     } catch (err) {
