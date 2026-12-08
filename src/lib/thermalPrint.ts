@@ -1,7 +1,7 @@
 import { memberHeaderLines, type MemberReceipt } from './memberReceipt'
-import { includedGst } from '../store/shopPrefs'
+import { gstBreakup } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_LOGO, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { LOGO_BASE64 } from './logoBase64'
 import { formatCurrency, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
@@ -24,6 +24,7 @@ export interface ThermalReceiptData {
   manualDiscount?: number
   totalGst?: number
   gstInclusiveRate?: number
+  paymentMode?: string
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
   member?: MemberReceipt | null
@@ -55,11 +56,24 @@ export function printThermalReceipt(data: ThermalReceiptData) {
       return
     }
 
-    const dateStr = (() => {
-      try { return new Date(data.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }
-      catch { return new Date().toLocaleString('en-IN') }
-    })()
+    const when = (() => { const d = new Date(data.date); return Number.isNaN(d.getTime()) ? new Date() : d })()
+    const dateStr = `${String(when.getDate()).padStart(2, '0')}-${String(when.getMonth() + 1).padStart(2, '0')}-${when.getFullYear()}`
+    const timeStr = when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()
 
+    // names and notes are typed by people: never let them become markup
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
+    const num = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const row = (l: string, v: string, cls = '') => `<div class="row ${cls}"><span>${esc(l)}</span><span class="v">${esc(v)}</span></div>`
+    const dash = '<div class="dash"></div>'
+    const dbl = '<div class="dbl"></div>'
+
+    const coupon = data.couponDiscount || 0
+    const manual = data.manualDiscount || 0
+    const points = data.loyalty?.discount || 0
+    const tax = gstBreakup(data.subtotal - coupon - manual - points, data.totalGst || 0, data.gstInclusiveRate || 0)
+    const qty = data.items.reduce((n, i) => n + Number(i.qty || 0), 0)
+    const logo = BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64
+    const summary = data.loyalty?.summary
 
     const html = `
       <!DOCTYPE html>
@@ -68,178 +82,68 @@ export function printThermalReceipt(data: ThermalReceiptData) {
           <meta charset="UTF-8">
           <meta name="grammarly" content="off">
           <meta name="robots" content="noindex,nofollow">
-          <title>Receipt - ${data.invoiceNo}</title>
+          <title>Receipt - ${esc(data.invoiceNo)}</title>
         <style>
-          @page {
-            margin: 0;
-            size: 80mm auto;
-          }
-          * {
-            color: #000 !important;
-            border-color: #000 !important;
-            font-weight: 700 !important;
-            box-sizing: border-box;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          html, body, div, span, applet, object, iframe,
-          h1, h2, h3, h4, h5, h6, p, blockquote, pre,
-          a, abbr, acronym, address, big, cite, code,
-          del, dfn, em, img, ins, kbd, q, s, samp,
-          small, strike, strong, sub, sup, tt, var,
-          b, u, i, center,
-          dl, dt, dd, ol, ul, li,
-          fieldset, form, label, legend,
-          table, caption, tbody, tfoot, thead, tr, th, td,
-          article, aside, canvas, details, embed, 
-          figure, figcaption, footer, header, hgroup, 
-          menu, nav, output, ruby, section, summary,
-          time, mark, audio, video {
-            font-family: 'Courier New', Courier, monospace, sans-serif !important;
-            font-weight: 700 !important;
-            color: #000 !important;
-          }
-          body {
-            font-family: 'Courier New', Courier, monospace, sans-serif;
-            font-size: 12px;
-            font-weight: 700 !important;
-            color: #000;
-            margin: 0;
-            padding: 4mm;
-            width: 80mm;
-            box-sizing: border-box;
-          }
-          .text-center { text-align: center; }
-          .text-right { text-align: right; }
-          .text-left { text-align: left; }
-          .font-bold { font-weight: 700 !important; }
-          .mb-1 { margin-bottom: 4px; }
-          .mb-2 { margin-bottom: 8px; }
-          .mt-1 { margin-top: 4px; }
-          .mt-2 { margin-top: 8px; }
-          .border-bottom { border-bottom: 1.5px dashed #000; padding-bottom: 4px; margin-bottom: 4px; }
-          .border-top { border-top: 1.5px dashed #000; padding-top: 4px; margin-top: 4px; }
-          table { width: 100%; border-collapse: collapse; font-weight: 700 !important; }
-          th, td { padding: 2px 0; vertical-align: top; color: #000; font-weight: 700 !important; }
-          div, span, th, td, p { font-weight: 700 !important; }
-          .item-name { font-size: 11px; padding-right: 4px; color: #000; font-weight: 700 !important; }
+          @page { margin: 0; size: 80mm auto; }
+          * { box-sizing: border-box; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          body { margin: 0; width: 80mm; padding: 3mm; font-family: 'Courier New', Courier, monospace; font-size: 11.5px; font-weight: 700; line-height: 1.35; }
+          p { margin: 0; }
+          .center { text-align: center; }
+          .row { display: flex; justify-content: space-between; gap: 8px; }
+          .row > span:first-child { min-width: 0; word-break: break-word; }
+          .v { flex-shrink: 0; white-space: nowrap; }
+          .dash { border-top: 1px dashed #000; margin: 4px 0; }
+          .dbl { border-top: 3px double #000; margin: 4px 0; }
+          .big { font-size: 15.5px; font-weight: 900; }
+          .strong { font-weight: 900; }
+          .title { letter-spacing: 3px; font-size: 12.5px; font-weight: 900; }
+          table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+          th, td { padding: 1px 0; vertical-align: top; text-align: right; }
+          th:first-child, td:first-child { text-align: left; word-break: break-word; padding-right: 4px; }
+          th:nth-child(2), td:nth-child(2) { text-align: center; }
         </style>
       </head>
-      <body style="font-weight: bold;">
-        <div class="text-center mb-2" style="font-weight: bold;">
-          <img src="${LOGO_BASE64}" style="width: 48px; height: 48px; object-fit: contain; margin: 0 auto 6px auto; display: block;" alt="CLAD Logo" />
-          <div class="font-bold" style="font-size: 16px; letter-spacing: 2px; color: #000; font-weight: bold;">${data.storeName || BRAND_EN}</div>
-          <div style="font-size: 10px; margin-top: 2px; color: #000; font-weight: bold;">${data.storeAddress || BRAND_ADDRESS}</div>
-          <div class="mt-1" style="font-size: 10px; color: #000; font-weight: bold;">Ph: ${data.storePhone || BRAND_PRIMARY_PHONE_DISPLAY}</div>
-          <div style="font-size: 9px; color: #000; font-weight: bold;">${data.storeEmail || BRAND_EMAIL} | Insta: @${BRAND_INSTAGRAM}</div>
+      <body>
+        <div class="center">
+          <img src="${logo}" style="display:block;margin:0 auto 4px;max-height:20mm;max-width:70%;object-fit:contain" alt="" />
+          <p class="strong" style="font-size:15px;text-transform:uppercase">${esc(data.storeName || BRAND_EN)}</p>
+          <p>${esc(data.storeAddress || BRAND_ADDRESS)}</p>
+          <p>Ph: ${esc(data.storePhone || BRAND_PRIMARY_PHONE_DISPLAY)}</p>
+          <p style="word-break:break-all">${esc(data.storeEmail || BRAND_EMAIL)}</p>
+          ${tax && BRAND_GSTIN ? `<p>GSTIN: ${esc(BRAND_GSTIN)}</p>` : ''}
         </div>
-
-        <div class="border-bottom border-top" style="font-size: 11px; color: #000; font-weight: bold;">
-          <div style="font-weight: bold;">Inv: #${formatInvoiceNo(data.invoiceNo)}</div>
-          <div style="font-weight: bold;">Date: ${dateStr}</div>
-          ${data.customerName ? `<div style="font-weight: bold;">Name: ${data.customerName}</div>` : ''}
-          ${data.phone ? `<div style="font-weight: bold;">Tel: ${formatPhone(data.phone)}</div>` : ''}
-          ${memberHeaderLines(data.member).map((line) => `<div style="font-weight: bold;">${line}</div>`).join('')}
-        </div>
-
-        <table class="border-bottom" style="width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold;">
-          <thead>
-            <tr style="font-size: 10px; border-bottom: 1.5px dashed #000; color: #000; font-weight: bold;">
-              <th style="width: 50%; text-align: left; padding: 4px 0; color: #000; font-weight: bold;">Item Name</th>
-              <th style="width: 18%; text-align: center; padding: 4px 0; color: #000; font-weight: bold;">Qty</th>
-              <th style="width: 32%; text-align: right; padding: 4px 0; color: #000; font-weight: bold;">Amount</th>
-            </tr>
-          </thead>
+        ${dash}<p class="center title">${tax ? 'TAX INVOICE' : 'INVOICE'}</p>${dash}
+        <p>Bill No: ${esc(formatInvoiceNo(data.invoiceNo))}</p>
+        ${row(`Date: ${dateStr}`, timeStr)}
+        <p>Name: ${esc(data.customerName || 'Walk-in')}${data.phone ? ` · ${esc(formatPhone(data.phone))}` : ''}</p>
+        ${memberHeaderLines(data.member).map((l) => `<p>${esc(l)}</p>`).join('')}
+        ${dash}
+        <table>
+          <colgroup><col /><col style="width:5ch" /><col style="width:10ch" /><col style="width:11ch" /></colgroup>
+          <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+        </table>
+        ${dash}
+        <table>
+          <colgroup><col /><col style="width:5ch" /><col style="width:10ch" /><col style="width:11ch" /></colgroup>
           <tbody>
-            ${data.items.map(item => {
-              const lineTotal = item.line_total ?? (item.qty * item.price)
-              const unit = item.unit && item.unit !== 'unit' && item.unit !== 'piece' ? item.unit : ''
-              const rateDisplay = `${formatCurrency(item.price)}${unit ? `/${unit}` : ''}`
-              return `
-                <tr style="font-weight: bold;">
-                  <td style="text-align: left; padding: 3px 2px 3px 0; vertical-align: top; word-break: break-word; color: #000; font-weight: bold;">
-                    <div style="font-size: 11px; font-weight: bold; line-height: 1.25; color: #000;">${item.name}</div>
-                    <div style="font-size: 9px; color: #000; margin-top: 1px; font-weight: bold;">@ ${rateDisplay}</div>
-                  </td>
-                  <td style="text-align: center; vertical-align: top; padding: 3px 0; font-size: 11px; font-weight: bold; color: #000;">
-                    ${item.qty}
-                  </td>
-                  <td style="text-align: right; vertical-align: top; padding: 3px 0; font-size: 11px; font-weight: bold; color: #000;">
-                    ${formatCurrency(lineTotal)}
-                  </td>
-                </tr>
-              `
-            }).join('')}
+            ${data.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.qty)}</td><td>${num(i.price)}</td><td>${num(i.line_total ?? i.qty * i.price)}</td></tr>`).join('')}
           </tbody>
         </table>
-
-        <div class="border-bottom" style="font-size: 12px; font-weight: bold;">
-          <table style="width: 100%; font-weight: bold;">
-            ${data.subtotal !== data.total ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Subtotal</td>
-                <td class="text-right" style="font-weight: bold;">${formatCurrency(data.subtotal)}</td>
-              </tr>
-            ` : ''}
-            ${(data.couponDiscount || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Coupon</td>
-                <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.couponDiscount || 0)}</td>
-              </tr>
-            ` : ''}
-            ${(data.manualDiscount || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">${data.member?.memberNo ? 'Member Disc.' : 'Manual Disc.'}</td>
-                <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.manualDiscount || 0)}</td>
-              </tr>
-            ` : ''}
-            ${(data.loyalty?.discount || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Loyalty (${data.loyalty?.usedPoints ?? 0} pts)</td>
-                <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.loyalty?.discount || 0)}</td>
-              </tr>
-            ` : ''}
-            ${(data.totalGst || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">GST</td>
-                <td class="text-right" style="font-weight: bold;">+${formatCurrency(data.totalGst || 0)}</td>
-              </tr>
-            ` : ''}
-            ${(data.gstInclusiveRate || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Includes GST @ ${data.gstInclusiveRate}%</td>
-                <td class="text-right" style="font-weight: bold;">${formatCurrency(includedGst(data.subtotal - (data.couponDiscount || 0) - (data.manualDiscount || 0) - (data.loyalty?.discount || 0), data.gstInclusiveRate || 0))}</td>
-              </tr>
-            ` : ''}
-            ${(data.membershipFee || 0) > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Membership fee</td>
-                <td class="text-right" style="font-weight: bold;">+${formatCurrency(data.membershipFee || 0)}</td>
-              </tr>
-            ` : ''}
-            ${data.shipping > 0 ? `
-              <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Delivery</td>
-                <td class="text-right" style="font-weight: bold;">${formatCurrency(data.shipping)}</td>
-              </tr>
-            ` : ''}
-            <tr class="font-bold" style="font-size: 14px; font-weight: bold;">
-              <td class="text-left" style="font-weight: bold;">Total</td>
-              <td class="text-right" style="font-weight: bold;">${formatCurrency(data.total)}</td>
-            </tr>
-          </table>
-        </div>
-        ${data.loyalty?.summary ? `
-        <div style="font-size: 11px; font-weight: bold; margin-top: 6px; border-top: 1px dashed #000; padding-top: 4px;">
-          <div>LOYALTY POINTS</div>
-          <div>Previous: ${data.loyalty.summary.prev} · Earned: ${data.loyalty.summary.earned}</div>
-          <div>Used: ${data.loyalty.summary.used} · Balance: ${data.loyalty.summary.balance}</div>
-        </div>` : ''}
-
-        <div class="text-center mt-2" style="font-size: 11px; font-weight: bold; color: #000;">
-          <div class="font-bold" style="font-weight: bold;">Thank you for shopping at CLAD Clothing!</div>
-          <div class="font-bold" style="font-weight: bold; margin-top: 2px;">Follow us on Instagram: @${BRAND_INSTAGRAM}</div>
-        </div>
+        ${dash}
+        ${row(`Items: ${data.items.length}  Qty: ${Math.round(qty * 1000) / 1000}`, formatCurrency(data.subtotal))}
+        ${manual > 0 ? row(data.member?.memberNo ? 'Member Discount' : 'Discount', `-${formatCurrency(manual)}`) : ''}
+        ${coupon > 0 ? row('Coupon', `-${formatCurrency(coupon)}`) : ''}
+        ${points > 0 ? row(`Loyalty (${data.loyalty?.usedPoints ?? 0} pts)`, `-${formatCurrency(points)}`) : ''}
+        ${tax ? row(`CGST @ ${tax.rate / 2}%`, formatCurrency(tax.cgst)) + row(`SGST @ ${tax.rate / 2}%`, formatCurrency(tax.sgst)) : ''}
+        ${(data.membershipFee || 0) > 0 ? row('Membership fee', formatCurrency(data.membershipFee || 0)) : ''}
+        ${data.shipping > 0 ? row('Delivery', formatCurrency(data.shipping)) : ''}
+        ${dbl}${row(tax ? tax.totalLabel : 'TOTAL', formatCurrency(data.total), 'big')}${dbl}
+        ${data.paymentMode ? row('Paid Via:', data.paymentMode) : ''}
+        ${row('Amount Paid:', formatCurrency(data.total), 'strong')}
+        ${row('Balance Due:', formatCurrency(0), 'strong')}
+        ${summary ? `${dash}<p>LOYALTY POINTS</p><p>Previous: ${summary.prev} · Earned: ${summary.earned}</p><p>Used: ${summary.used} · Balance: ${summary.balance}</p>` : ''}
+        ${dash}
+        <div class="center"><p class="strong">thank you — come again</p><p>Instagram: @${esc(BRAND_INSTAGRAM)}</p><p>* * *</p></div>
       </body>
     </html>
   `

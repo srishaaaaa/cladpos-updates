@@ -1,9 +1,9 @@
 import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from './memberReceipt'
-import { includedGst } from '../store/shopPrefs'
+import { amountInWords, gstBreakup, invoiceTerms } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
-import { BRAND_ADDRESS, BRAND_EN, BRAND_PHONE_DISPLAY, BRAND_ACCENT, BRAND_ACCENT_SOFT } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_LOGO, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
 import { formatCurrency, formatQuantityDisplay, normalizeStructuredOrderItem, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
 import { LOGO_BASE64 } from './logoBase64'
@@ -37,163 +37,158 @@ const money = (value: number): string => {
   return formatted.replace(/^[₹\u20b9]\s*/, 'Rs. ')
 }
 
-/** Creates a compact A4 invoice that can be attached as a file to WhatsApp. */
+/** A4 invoice file in the same layout as the invoice screen (for download and WhatsApp). */
 export function createInvoicePdf(data: InvoicePdfData): Blob {
-  const formattedNo = formatInvoiceNo(data.invoiceNo)
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  const pageWidth = 210
-  const left = 16
-  const right = 194
-  const primaryColor = BRAND_ACCENT // Flamingo Pink
-  const ink = '#18202a'
-  const muted = '#68717c'
-  let y = 16
+  const left = 14
+  const right = 196
+  const ink = '#18181b'
+  const muted = '#71717a'
+  const rule = '#e4e4e7'
+  const text = (value: string | string[], x: number, y: number, size = 9, color = ink, bold = false, align: 'left' | 'right' | 'center' = 'left') => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal')
+    doc.setFontSize(size)
+    doc.setTextColor(color)
+    doc.text(value, x, y, { align })
+  }
+  const hr = (y: number, x1 = left, x2 = right, color = rule, width = 0.2) => {
+    doc.setDrawColor(color)
+    doc.setLineWidth(width)
+    doc.line(x1, y, x2, y)
+  }
+  const wrap = (value: string, width: number) => doc.splitTextToSize(value, width) as string[]
 
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.setTextColor(muted)
-  doc.text('TAX INVOICE', left, y)
-  doc.text(`Invoice: #${formattedNo}`, right, y, { align: 'right' })
-  y += 7
-  doc.setDrawColor('#d8dce0')
-  doc.line(left, y, right, y)
-  y += 10
+  const coupon = data.discountAmount || 0
+  const manual = data.manualDiscountAmount || 0
+  const points = data.loyalty?.discount || 0
+  const offer = data.member?.offerAmount ?? 0
+  const tax = gstBreakup(data.subtotal - coupon - manual - points, data.gstAmount || 0, data.gstInclusiveRate || 0)
 
+  // Header
   try {
-    doc.addImage(LOGO_BASE64, 'PNG', left, y, 20, 20)
-  } catch {
-    doc.setTextColor(primaryColor)
-    doc.setFontSize(16)
-    doc.text(BRAND_EN, left, y + 10)
+    doc.addImage(BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64, 'PNG', left, 12, 18, 18)
+  } catch { /* an unreadable logo just leaves the space empty */ }
+  text(BRAND_EN.toUpperCase(), left, 37, 14, ink, true)
+  const addressLines = wrap(BRAND_ADDRESS, 95)
+  text(addressLines, left, 42, 8, muted)
+  let y = 42 + addressLines.length * 3.6
+  for (const line of [`Phone: ${BRAND_PHONE_DISPLAY}`, BRAND_EMAIL ? `Email: ${BRAND_EMAIL}` : '', tax && BRAND_GSTIN ? `GSTIN: ${BRAND_GSTIN}` : '']) {
+    if (!line) continue
+    text(line, left, y, 8, muted)
+    y += 3.8
   }
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(13)
-  doc.setTextColor(primaryColor)
-  doc.text(BRAND_EN, left + 24, y + 5)
-  doc.setFontSize(8)
-  doc.setTextColor(muted)
-  doc.setFont('helvetica', 'normal')
-  doc.text(BRAND_ADDRESS, left + 24, y + 10, { maxWidth: 85 })
-  doc.text(`Phone: ${BRAND_PHONE_DISPLAY}`, left + 24, y + 18)
-  doc.text(`Date: ${new Date(data.date).toLocaleDateString('en-IN')}`, right, y + 2, { align: 'right' })
-  doc.text(`Payment: ${data.paymentMode || 'POS'}`, right, y + 7, { align: 'right' })
-  y += 28
+  text(tax ? 'TAX INVOICE' : 'INVOICE', right, 16, 11, BRAND_ACCENT, true, 'right')
+  text(`#${formatInvoiceNo(data.invoiceNo)}`, right, 22, 9, ink, true, 'right')
+  text(new Date(data.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), right, 27, 8, muted, false, 'right')
+  if (data.paymentMode) text(`MODE: ${data.paymentMode.toUpperCase().replace(/·/g, '-')}`, right, 32, 8, muted, false, 'right')
 
-  const customerName = String(data.customerName || 'Walk-in Customer').trim()
-  const customerPhone = formatPhone(data.phone)
-  const customerAddress = String(data.address || '').trim()
-  const customerNameLines = doc.splitTextToSize(customerName, 165) as string[]
-  const customerAddressLines = customerAddress
-    ? doc.splitTextToSize(`Address: ${customerAddress}`, 165) as string[]
-    : []
-  const customerBoxHeight = 19 + customerNameLines.length * 4 + customerAddressLines.length * 4
-
-  doc.setFillColor(BRAND_ACCENT_SOFT)
-  doc.roundedRect(left, y, right - left, customerBoxHeight, 2, 2, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.setTextColor(muted)
-  doc.text('BILL TO', left + 5, y + 7)
-  doc.setFontSize(10)
-  doc.setTextColor(ink)
-  doc.text(customerNameLines, left + 5, y + 13)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(muted)
-  const phoneY = y + 13 + customerNameLines.length * 4 + 2
-  doc.text(`Mobile Number: ${customerPhone}`, left + 5, phoneY)
-  if (customerAddressLines.length > 0) {
-    doc.text(customerAddressLines, left + 5, phoneY + 5)
+  // Billed to
+  y += 1
+  hr(y)
+  y += 6
+  text('BILLED TO', left, y, 7, muted, true)
+  text('PLACE OF SUPPLY', right, y, 7, muted, true, 'right')
+  y += 5
+  const nameLines = wrap(String(data.customerName || 'Counter Customer').trim(), 110)
+  text(nameLines, left, y, 10, ink, true)
+  text('Tamil Nadu (33)', right, y, 9, ink, true, 'right')
+  y += nameLines.length * 4.4
+  const details = [data.phone ? formatPhone(data.phone) : 'Walk-in Counter Sale', ...(data.address ? wrap(data.address, 100) : []), ...memberHeaderLines(data.member).map((l) => l.replace(/·/g, '-'))]
+  for (const line of details) {
+    text(line, left, y, 8, muted)
+    y += 4
   }
-  y += customerBoxHeight + 9
 
-  doc.setFillColor(primaryColor)
-  doc.rect(left, y, right - left, 9, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.setTextColor('#ffffff')
-  doc.text('#', left + 4, y + 6)
-  doc.text('ITEM DESCRIPTION', left + 14, y + 6)
-  doc.text('QTY', 140, y + 6, { align: 'right' })
-  doc.text('RATE', 166, y + 6, { align: 'right' })
-  doc.text('AMOUNT', right - 4, y + 6, { align: 'right' })
-  y += 14
-
+  // Items
+  y += 2
+  hr(y)
+  const head = () => {
+    y += 6
+    text('#', left + 2, y, 7, muted, true)
+    text('ITEM DESCRIPTION', left + 12, y, 7, muted, true)
+    text('QTY', 128, y, 7, muted, true, 'right')
+    text('RATE', 160, y, 7, muted, true, 'right')
+    text('TOTAL', right - 2, y, 7, muted, true, 'right')
+    y += 3
+    hr(y)
+    y += 6
+  }
+  head()
   data.items.forEach((raw, index) => {
     const item = normalizeStructuredOrderItem(raw)
-    if (y > 260) { doc.addPage(); y = 20 }
-    const name = item.name || 'Item'
-    const nameLines = doc.splitTextToSize(name, 105) as string[]
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.setTextColor(ink)
-    doc.text(String(index + 1), left + 4, y)
-    doc.text(nameLines, left + 14, y)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    doc.setTextColor(muted)
-    doc.text(`${formatQuantityDisplay(item.quantity, item.unit, item.unit_type)}`, 140, y, { align: 'right' })
-    doc.text(money(item.base_price), 166, y, { align: 'right' })
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.setTextColor(ink)
-    doc.text(money(item.line_total), right - 4, y, { align: 'right' })
-    y += Math.max(10, nameLines.length * 4 + 4)
-    doc.setDrawColor('#e8eaed')
-    doc.line(left, y - 3, right, y - 3)
+    const lines = wrap(item.name || 'Item', 95)
+    if (y + lines.length * 4 > 270) { doc.addPage(); y = 14; head() }
+    text(String(index + 1), left + 2, y, 8, muted)
+    text(lines, left + 12, y, 8.5, ink)
+    text(String(formatQuantityDisplay(item.quantity, item.unit, item.unit_type)), 128, y, 8.5, ink, false, 'right')
+    text(money(item.base_price), 160, y, 8.5, muted, false, 'right')
+    text(money(item.line_total), right - 2, y, 8.5, ink, true, 'right')
+    y += lines.length * 4 + 2
+    hr(y - 1)
+    y += 3
   })
 
-  y = Math.max(y + 6, 150)
+  // Totals (right) with words, payment and terms (left)
+  if (y > 200) { doc.addPage(); y = 20 }
+  const top = y + 4
   const rows: Array<[string, string, string]> = [['Subtotal', money(data.subtotal), ink]]
-  if ((data.discountAmount || 0) > 0) rows.push([`Coupon${data.couponCode ? ` (${data.couponCode})` : ''}`, `-${money(data.discountAmount || 0)}`, BRAND_ACCENT])
-  const offerAmount = data.member?.offerAmount ?? 0
-  if ((data.manualDiscountAmount || 0) - offerAmount > 0) rows.push([memberDiscountLabel(data.member, 'Discount'), `-${money((data.manualDiscountAmount || 0) - offerAmount)}`, BRAND_ACCENT])
-  if (offerAmount > 0) rows.push(['Additional member offer', `-${money(offerAmount)}`, BRAND_ACCENT])
-  if ((data.loyalty?.discount || 0) > 0) rows.push([`Loyalty points (${data.loyalty?.usedPoints ?? 0} pts)`, `-${money(data.loyalty?.discount || 0)}`, BRAND_ACCENT])
-  if ((data.gstAmount || 0) > 0) rows.push(['GST', money(data.gstAmount || 0), ink])
-  if ((data.gstInclusiveRate || 0) > 0) rows.push([`Includes GST @ ${data.gstInclusiveRate}%`, money(includedGst(data.subtotal - (data.discountAmount || 0) - (data.manualDiscountAmount || 0) - (data.loyalty?.discount || 0), data.gstInclusiveRate || 0)), ink])
+  if (manual - offer > 0) rows.push([memberDiscountLabel(data.member, 'Manual Discount').replace(/·/g, '-'), `-${money(manual - offer)}`, BRAND_ACCENT])
+  if (offer > 0) rows.push(['Additional member offer', `-${money(offer)}`, BRAND_ACCENT])
+  if (coupon > 0) rows.push([`Coupon${data.couponCode ? ` (${data.couponCode})` : ''}`, `-${money(coupon)}`, BRAND_ACCENT])
+  if (points > 0) rows.push([`Loyalty points (${data.loyalty?.usedPoints ?? 0} pts)`, `-${money(points)}`, BRAND_ACCENT])
+  if (tax) {
+    rows.push(['Taxable Amount', money(tax.taxable), muted], [`GST @ ${tax.rate}% (${tax.mode})`, money(tax.gst), muted])
+    rows.push([`CGST @ ${tax.rate / 2}%`, money(tax.cgst), muted], [`SGST @ ${tax.rate / 2}%`, money(tax.sgst), muted])
+  } else rows.push(['GST', 'Non-GST bill', muted])
   if ((data.membershipFee || 0) > 0) rows.push(['Membership fee', money(data.membershipFee || 0), ink])
-  rows.push(['Delivery', (data.shipping || 0) > 0 ? money(data.shipping) : 'FREE', ink])
-  doc.setFontSize(9)
-  rows.forEach(([label, value, color]) => { doc.setFont('helvetica', 'normal'); doc.setTextColor(color); doc.text(label, 143, y, { align: 'right' }); doc.text(value, right - 4, y, { align: 'right' }); y += 7 })
-  doc.setDrawColor(primaryColor)
-  doc.setLineWidth(0.7)
-  doc.line(118, y - 3, right, y - 3)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.setTextColor(primaryColor)
-  doc.text('TOTAL', 143, y + 6, { align: 'right' })
-  doc.text(money(data.total), right - 4, y + 6, { align: 'right' })
-  const memberLines = [...memberHeaderLines(data.member), ...(data.member?.offer ? [`Member offer: ${data.member.offer}`] : [])]
-  if (memberLines.length > 0) {
-    doc.setFontSize(8)
-    doc.setFont('helvetica', 'bold')
-    memberLines.forEach((line, i) => doc.text(line.replace(/\u00b7/g, '-'), left, y + 16 + i * 5))
-    doc.setFontSize(14)
+  if ((data.shipping || 0) > 0) rows.push(['Delivery', money(data.shipping), ink])
+  let ry = top
+  for (const [label, value, color] of rows) {
+    text(label, 124, ry, 8.5, color)
+    text(value, right - 2, ry, 8.5, color, false, 'right')
+    ry += 5.5
   }
-  if (data.loyalty?.summary) {
-    const sm = data.loyalty.summary
-    let ly = y + 16
-    doc.setFontSize(8)
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(primaryColor)
-    doc.text('LOYALTY POINTS', 143, ly, { align: 'right' })
-    doc.setFont('helvetica', 'normal')
-    for (const [k, v] of [['Previous balance', sm.prev], ['Earned on this bill', sm.earned], ['Used on this bill', sm.used], ['Balance now', sm.balance]] as const) {
-      ly += 5
-      doc.text(k, 143, ly, { align: 'right' })
-      doc.text(`${v} pts`, right - 4, ly, { align: 'right' })
+  hr(ry - 2, 124, right, BRAND_ACCENT, 0.7)
+  ry += 5
+  text(tax ? tax.totalLabel : 'TOTAL', 124, ry, 10, BRAND_ACCENT, true)
+  text(money(data.total), right - 2, ry, 12, BRAND_ACCENT, true, 'right')
+
+  let ly = top
+  text('AMOUNT IN WORDS', left, ly, 7, muted, true)
+  ly += 5
+  const words = wrap(amountInWords(data.total), 92)
+  text(words, left, ly, 8.5, ink, true)
+  ly += words.length * 4 + 3
+  const pay: Array<[string, string]> = [['Amount Paid:', money(data.total)], ['Balance Due:', money(0)]]
+  if (data.paymentMode) pay.unshift(['Paid Via:', data.paymentMode.replace(/·/g, '-')])
+  for (const [k, v] of pay) {
+    text(k, left, ly, 8, muted)
+    text(v, left + 92, ly, 8, ink, true, 'right')
+    ly += 4.5
+  }
+  if (data.member?.offer) {
+    text(wrap(`Member offer: ${data.member.offer}`, 92), left, ly + 1, 8, ink, true)
+    ly += 6
+  }
+  const summary = data.loyalty?.summary
+  if (summary) {
+    ly += 2
+    text('LOYALTY POINTS', left, ly, 7, BRAND_ACCENT, true)
+    for (const [k, v] of [['Previous balance', summary.prev], ['Earned on this bill', summary.earned], ['Used on this bill', summary.used], ['Balance now', summary.balance]] as const) {
+      ly += 4.2
+      text(k, left, ly, 8, muted)
+      text(`${v} pts`, left + 92, ly, 8, ink, false, 'right')
     }
   }
+  ly += 7
+  text('Terms & Notes:', left, ly, 8, ink, true)
+  for (const term of invoiceTerms(BRAND_EN)) {
+    ly += 4
+    text(`- ${term}`, left, ly, 7.5, muted)
+  }
 
-  y = 275
-  doc.setDrawColor('#d8dce0')
-  doc.setLineWidth(0.2)
-  doc.line(left, y, right, y)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.setTextColor(primaryColor)
-  doc.text('THANK YOU FOR SHOPPING WITH US', pageWidth / 2, y + 8, { align: 'center' })
+  hr(282)
+  text(`(c) ${new Date().getFullYear()} ${BRAND_EN} - Powered by Cenexa Systems`, 105, 287, 7.5, muted, false, 'center')
   return doc.output('blob')
 }
 

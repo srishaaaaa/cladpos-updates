@@ -1238,7 +1238,7 @@ export default function Dashboard() {
   const handlePrintReceipt = (order: DashboardOrder) => {
     const preview = getOrderWhatsAppPreview(order)
     if (!preview) { alert('This order has no invoice details available.'); return }
-    const subtotal = order.total - (order.delivery_charge || 0) + (order.discount_amount || 0)
+    const subtotal = preview.subtotal
 
     printThermalReceipt({
       invoiceNo: order.invoice_no || order.id,
@@ -1265,6 +1265,9 @@ export default function Dashboard() {
       shipping: order.delivery_charge || 0,
       couponDiscount: order.discount_amount || 0,
       totalGst: order.total_gst || 0,
+      gstInclusiveRate: inclusiveRates[order.id],
+      paymentMode: orderPaymentLabel(order.payment_mode, order.split_details),
+      manualDiscount: order.manual_discount_amount || 0,
       total: order.total
     })
   }

@@ -1381,6 +1381,7 @@ export default function Pos(props: PosProps = {}) {
       manualDiscount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
       totalGst: inv.gstAmount,
       gstInclusiveRate: inv.gstInclusiveRate,
+      paymentMode: inv.paymentMode,
       membershipFee: inv.membershipFee,
       loyalty: inv.loyalty,
       member: inv.member,

@@ -473,7 +473,10 @@ export default function DigitalInvoice() {
       subtotal: subtotalCalc,
       shipping: invoice.delivery_charge || 0,
       couponDiscount: invoice.discount_amount || 0,
+      manualDiscount: invoice.manual_discount_amount || 0,
       totalGst: invoice.total_gst || invoice.gst_amount || 0,
+      gstInclusiveRate: Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0),
+      paymentMode: invoice.payment_mode || invoice.payment_method || undefined,
       total:
         invoice.total > 0
           ? invoice.total
