@@ -5,8 +5,10 @@ import { buildStructuredOrderItem, calculateLineTotal, formatCurrency, normalize
 import { normalizePhone } from '../../lib/phone'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/paymentModes'
-import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
+import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
 import { updateOrderWithStock } from '../../services/orderEditService'
+import { supabase } from '../../lib/supabase'
+import { UpiCollect } from '../common/UpiCollect'
 
 export interface EditableOrder {
   id: string
@@ -78,6 +80,7 @@ export const EditOrderModal: React.FC<{
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
   const [remarks, setRemarks] = useState(order.remarks || '')
   const [reference, setReference] = useState(order.reference_number || '')
+  const [upiVia, setUpiVia] = useState('counter_qr')
   const [search, setSearch] = useState('')
   const [manual, setManual] = useState({ name: '', qty: '1', price: '' })
   const [saving, setSaving] = useState(false)
@@ -195,6 +198,10 @@ export const EditOrderModal: React.FC<{
     })
     setSaving(false)
     if (err) return setError(err)
+    // how a UPI payment came through, when UPI was chosen here
+    if (mode === 'qr' || (mode === 'split' && splitAmounts.qr > 0)) {
+      await supabase.from('orders').update({ upi_channel: upiVia }).eq('id', order.id)
+    }
     onSaved({
       customer_name: name.trim() || order.customer_name,
       phone: normalizedPhone || '',
@@ -290,6 +297,12 @@ export const EditOrderModal: React.FC<{
         </Section>
         </>}
       />
+
+      {(mode === 'qr' || (mode === 'split' && splitAmounts.qr > 0)) && (
+        <BelowColumns>
+          <UpiCollect wide amount={mode === 'qr' ? total : splitAmounts.qr} name={name} phone={phone} via={upiVia} onVia={setUpiVia} />
+        </BelowColumns>
+      )}
     </ModalFrame>
   )
 }

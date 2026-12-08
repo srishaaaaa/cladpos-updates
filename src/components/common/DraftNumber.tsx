@@ -10,14 +10,16 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChan
  * Number box you can fully clear: while typing it shows exactly what was typed (even empty),
  * and goes back to showing the saved number when you leave the box.
  */
-export const DraftNumber: React.FC<Props> = ({ value, onValue, onBlur, onWheel, ...rest }) => {
+export const DraftNumber: React.FC<Props> = ({ value, onValue, onBlur, onWheel, placeholder = '0', ...rest }) => {
   const [draft, setDraft] = useState<string | null>(null)
   return (
     <input
       {...rest}
       type="number"
       inputMode="decimal"
-      value={draft ?? String(value)}
+      // a zero shows as an empty box with a faint 0, so typing "1" gives 1 and never "01"
+      value={draft ?? (value === 0 ? '' : String(value))}
+      placeholder={placeholder}
       onWheel={(e) => { (e.target as HTMLInputElement).blur(); onWheel?.(e) }}
       onChange={(e) => {
         setDraft(e.target.value)

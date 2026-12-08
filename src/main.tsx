@@ -5,8 +5,10 @@ import App from './App.tsx'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { installScrollLockSafetyReset } from './lib/scrollLock'
 import { initShopSettings } from './store/shopSettings'
+import { selectZeroOnFocus } from './lib/selectZero'
 
 initShopSettings()
+selectZeroOnFocus()
 
 // Global deployment chunk recovery & benign error suppression
 if (typeof window !== 'undefined') {

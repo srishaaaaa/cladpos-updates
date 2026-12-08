@@ -64,10 +64,15 @@ export const Section: React.FC<{ title: React.ReactNode; right?: React.ReactNode
 
 /** The window's body: items on the left, options and totals on the right (one column on a phone). */
 export const Columns: React.FC<{ left: React.ReactNode; right: React.ReactNode }> = ({ left, right }) => (
-  <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start">
-    <div className="min-w-0 space-y-2.5">{left}</div>
-    <div className="min-w-0 space-y-2.5">{right}</div>
+  <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-stretch">
+    <div className="modal-col min-w-0 flex flex-col gap-2.5">{left}</div>
+    <div className="modal-col min-w-0 flex flex-col gap-2.5">{right}</div>
   </div>
+)
+
+/** A full-width block under the columns (the UPI panel); it scrolls into view when it appears. */
+export const BelowColumns: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div ref={(el) => { if (el && !el.dataset.shown) { el.dataset.shown = '1'; window.setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50) } }}>{children}</div>
 )
 
 export const SumRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; tone?: 'plain' | 'good'; strong?: boolean }> = ({ label, value, tone = 'plain', strong = false }) => (

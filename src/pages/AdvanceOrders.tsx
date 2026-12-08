@@ -17,6 +17,7 @@ import {
   type AdvanceOrder, type AdvancePayment, type AdvancePaymentMethod, type AdvanceStatus, type AdvanceTimeline,
 } from '../services/advanceOrderService'
 import { useVisualViewportHeight } from '../hooks/useVisualViewportHeight'
+import { UpiCollect } from '../components/common/UpiCollect'
 
 type DateFilter = 'all' | 'today' | 'week' | 'month' | 'year'
 type StatusFilter = 'all' | 'pending' | 'ready' | 'completed' | 'cancelled'
@@ -61,6 +62,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   const [payments, setPayments] = useState<AdvancePayment[]>([])
   const [paymentOrder, setPaymentOrder] = useState<AdvanceOrder | null>(null)
   const [paymentForm, setPaymentForm] = useState({ method: 'cash' as AdvancePaymentMethod, remarks: '' })
+  const [upiVia, setUpiVia] = useState('counter_qr')
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; percentage: number } | null>(null)
   const [couponError, setCouponError] = useState('')
@@ -211,6 +213,9 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         manualDisc,
         remarksWithCoupon
       )
+      if (paymentForm.method === 'upi' && result.order_id && isSupabaseConfigured) {
+        await supabase.from('orders').update({ upi_channel: upiVia }).eq('id', result.order_id)
+      }
       const completed: AdvanceOrder = { ...paymentOrder, status: 'completed', remaining_balance: finalAmount, completed_at: result.completed_at, completed_order_id: result.order_id, invoice_number: result.invoice_no, final_payment_method: paymentForm.method }
       setOrders(rows => rows.map(row => row.id === completed.id ? completed : row)); onOrderCompleted?.(completed); setPaymentOrder(null); setPaymentForm({ method: 'cash', remarks: '' }); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); setManualDiscount(''); setManualDiscountType('rm'); setNotice(`${result.invoice_no} generated once. The full ${formatCurrency(completed.total_amount)} is now recognized as revenue.`)
 
@@ -465,6 +470,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <Field label="Deposit Amount Received *"><input required min="0" step="0.01" type="number" className={inputClass} value={form.depositAmount} onChange={e=>setForm({...form,depositAmount:e.target.value})}/></Field>
             <Field label="Remaining Balance (automatic)"><div className="rounded-xl bg-violet-50 px-4 py-3 font-black text-violet-800">{formatCurrency(Math.max(0, Number(form.totalAmount||0)-Number(form.depositAmount||0)))}</div></Field>
             <Field label="Deposit Payment Method"><select className={inputClass} value={form.paymentMethod} onChange={e=>setForm({...form,paymentMethod:e.target.value as AdvancePaymentMethod})}>{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></Field>
+            {form.paymentMethod === 'upi' && <div className="md:col-span-2"><UpiCollect amount={Number(form.depositAmount) || 0} name={form.customerName} phone={form.phone} heading="Collect the deposit," /></div>}
             <Field label="Expected Delivery Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
             <Field label="Order Status"><select disabled className={inputClass} value="pending_deposit"><option value="pending_deposit">Pending Deposit</option></select></Field>
             <div className="md:col-span-2"><Field label="Reference Number"><input className={inputClass} value={form.reference_number} onChange={e=>setForm({...form,reference_number:e.target.value})} placeholder="e.g. PO-001, booking ref (optional)"/></Field></div>
@@ -549,6 +555,13 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                 {ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
             </Field>
+            {paymentForm.method === 'upi' && (() => {
+              const share = (n: number) => Math.round(paymentOrder.remaining_balance * (n / 100) * 100) / 100
+              const coupon = appliedCoupon ? share(appliedCoupon.percentage) : 0
+              const typed = Math.max(0, Number(manualDiscount) || 0)
+              const due = Math.max(0, paymentOrder.remaining_balance - coupon - (manualDiscountType === '%' ? share(typed) : typed))
+              return <UpiCollect amount={due} name={paymentOrder.customer_name} phone={paymentOrder.phone} via={upiVia} onVia={setUpiVia} heading="Collect the balance," />
+            })()}
             <Field label="Payment Notes">
               <textarea className={inputClass} value={paymentForm.remarks} onChange={e=>setPaymentForm({...paymentForm,remarks:e.target.value})} placeholder="Notes about this payment (optional)"/>
             </Field>

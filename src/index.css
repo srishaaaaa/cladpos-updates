@@ -468,3 +468,10 @@
     padding: 0 !important;
   }
 }
+
+/* Return / exchange / edit windows: both columns end on the same line (the last card in each grows). */
+@media (min-width: 1024px) {
+  .modal-col > *:last-child {
+    flex: 1 1 auto;
+  }
+}

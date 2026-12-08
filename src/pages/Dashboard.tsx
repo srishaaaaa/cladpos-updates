@@ -4645,6 +4645,7 @@ export default function Dashboard() {
               id: returningOrder.id,
               invoice_no: returningOrder.invoice_no,
               customer_name: returningOrder.customer_name,
+              phone: returningOrder.phone,
               items: getEditableItems(returningOrder),
               discount_amount: returningOrder.discount_amount,
               manual_discount_amount: returningOrder.manual_discount_amount,

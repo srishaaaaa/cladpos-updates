@@ -7,15 +7,19 @@ import { DraftNumber } from '../common/DraftNumber'
 import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
 import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
 import { splitDifference, type SplitAmounts } from '../../lib/paymentModes'
-import { CancelButton, ErrorBanner, ModalFrame, Columns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
+import { CancelButton, ErrorBanner, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { verifyAdminPassword } from '../../lib/adminConfirm'
 import { returnService } from '../../services/returnService'
+import { supabase } from '../../lib/supabase'
+import { UpiCollect } from '../common/UpiCollect'
+import { UpiRefund } from '../common/UpiRefund'
 
 export interface ReturnableOrder {
   id: string
   invoice_no: string
   customer_name: string
+  phone?: string
   items: Record<string, unknown>[]
   discount_amount: number
   manual_discount_amount: number
@@ -47,6 +51,7 @@ export const ReturnOrderModal: React.FC<{
   const [method, setMethod] = useState<'cash' | 'card' | 'qr' | 'split'>('cash')
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
   const [reason, setReason] = useState('')
+  const [upiVia, setUpiVia] = useState('counter_qr')
   const [adminPassword, setAdminPassword] = useState('')
   const [adminTick, setAdminTick] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -126,6 +131,10 @@ export const ReturnOrderModal: React.FC<{
       })
       setSaving(false)
       if (!result.data) return setError(result.error || 'Could not save the exchange.')
+      // how the customer's UPI payment came through, kept on the new bill
+      if (settle.pay > 0 && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && result.data.exchange_order_id) {
+        await supabase.from('orders').update({ upi_channel: upiVia }).eq('id', result.data.exchange_order_id)
+      }
       return onCreated(result.data)
     }
     const result = await returnService.create({
@@ -255,7 +264,7 @@ export const ReturnOrderModal: React.FC<{
         </>}
         right={<>
       {/* Coupon, discount, GST, delivery and the totals */}
-      {!nothingLeft && refund.lines.length > 0 && (!isExchange || newRows.length > 0) && (
+      {!nothingLeft && (
         <>
           <Section title={isExchange ? 'New bill options' : 'Refund options'}>
             <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} />
@@ -276,7 +285,7 @@ export const ReturnOrderModal: React.FC<{
                   {billCalc.delivery > 0 && <SumRow label="Delivery" value={`+ ${formatCurrency(billCalc.delivery)}`} />}
                   <SumRow strong label="New bill total" value={formatCurrency(newTotal)} />
                   <div className={`mt-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 h-8 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white border border-gray-200 text-gray-700'}`}>
-                    <span>{settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
+                    <span>{refund.lines.length === 0 || newRows.length === 0 ? 'Pick the items to see the difference' : settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
                     <span className="tabular-nums">{formatCurrency(settle.pay > 0 ? settle.pay : settle.back)}</span>
                   </div>
                 </>
@@ -306,12 +315,22 @@ export const ReturnOrderModal: React.FC<{
             />
           </Section>
         ) : (
-          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">No money changes hands, so there is nothing to pay.</p></Section>
+          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">{refund.lines.length === 0 || newRows.length === 0 ? 'Pick the items coming back and the new items first.' : 'No money changes hands, so there is nothing to pay.'}</p></Section>
         )}
 
       {isExchange && adminBlock}
         </>}
       />
+
+      {(!isExchange || moneyDue > 0.004) && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && (
+        <BelowColumns>
+          {isExchange && settle.pay > 0 ? (
+            <UpiCollect wide amount={method === 'qr' ? moneyDue : splitAmounts.qr} name={order.customer_name} phone={order.phone || ''} via={upiVia} onVia={setUpiVia} />
+          ) : (
+            <UpiRefund amount={method === 'qr' ? moneyDue : splitAmounts.qr} name={order.customer_name} phone={order.phone || ''} />
+          )}
+        </BelowColumns>
+      )}
     </ModalFrame>
   )
 }
