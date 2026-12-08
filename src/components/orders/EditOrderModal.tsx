@@ -5,7 +5,7 @@ import { buildStructuredOrderItem, calculateLineTotal, formatCurrency, normalize
 import { normalizePhone } from '../../lib/phone'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/paymentModes'
-import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Pair, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
+import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
 import { updateOrderWithStock } from '../../services/orderEditService'
 
 export interface EditableOrder {
@@ -223,8 +223,10 @@ export const EditOrderModal: React.FC<{
     >
       {error && <ErrorBanner text={error} />}
 
+      <Columns
+        left={<>
       <Section title="Customer">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div><label className={labelCls}>Customer name</label><input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label className={labelCls}>Mobile number</label><input className={fieldCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
           <div><label className={labelCls}>Address</label><input className={fieldCls} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
@@ -247,10 +249,10 @@ export const EditOrderModal: React.FC<{
           onRemove={(key) => setRows((cur) => cur.filter((x) => x.key !== key))}
         />
       </Section>
-
-      <Pair>
+        </>}
+        right={<>
         <Section title="Charges">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             <div><label className={labelCls}>Delivery charge (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="0" /></div>
             <div><label className={labelCls}>Extra discount (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={manualDiscount} onChange={(e) => setManualDiscount(e.target.value)} placeholder="0" /></div>
           </div>
@@ -267,11 +269,9 @@ export const EditOrderModal: React.FC<{
             </button>
           )}
         </Section>
-      </Pair>
 
-      <Pair>
         <Section title="Notes">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             <div><label className={labelCls}>Remarks</label><input className={fieldCls} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
             <div><label className={labelCls}>Reference number</label><input className={fieldCls} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
           </div>
@@ -288,7 +288,8 @@ export const EditOrderModal: React.FC<{
           </div>
           <p className="mt-1.5 text-[10px] font-semibold text-gray-500">Stock is adjusted for the quantity changes. The invoice number, date and status stay the same.</p>
         </Section>
-      </Pair>
+        </>}
+      />
     </ModalFrame>
   )
 }

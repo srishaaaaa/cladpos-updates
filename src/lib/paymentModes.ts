@@ -7,7 +7,7 @@ export type PaymentMode = 'cash' | 'card' | 'qr' | 'split'
 export const PAYMENT_MODES: { id: PaymentMode; label: string }[] = [
   { id: 'cash', label: 'Cash' },
   { id: 'card', label: 'Card' },
-  { id: 'qr', label: 'GPay' },
+  { id: 'qr', label: 'UPI' },
   { id: 'split', label: 'Split' },
 ]
 
@@ -17,7 +17,7 @@ export type SplitAmounts = Record<SplitPart, number>
 export const SPLIT_PARTS: { id: SplitPart; label: string }[] = [
   { id: 'cash', label: 'Cash' },
   { id: 'card', label: 'Card' },
-  { id: 'qr', label: 'GPay' },
+  { id: 'qr', label: 'UPI' },
 ]
 
 export const paymentModeLabel = (mode: string): string =>
@@ -45,7 +45,7 @@ export const splitDifference = (split: SplitAmounts, total: number): number =>
 export const ADVANCE_PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'card', label: 'Card' },
-  { value: 'upi', label: 'GPay' },
+  { value: 'upi', label: 'UPI' },
 ] as const
 
 export const advanceMethodLabel = (method?: string | null): string => {
@@ -78,7 +78,7 @@ export const orderPaymentLabel = (mode: string, split?: Record<string, unknown> 
     ['Exchange credit', num(split?.exchange)],
     ['Cash', num(split?.cash)],
     ['Card', num(split?.card)],
-    ['GPay', num(split?.qr)],
+    ['UPI', num(split?.qr)],
   ].filter((p) => (p[1] as number) > 0).map((p) => `${p[0]} ${money(p[1] as number)}`)
   if (key === 'exchange') return parts.length ? parts.join(' + ') : 'Exchange credit'
   return parts.length ? `Split (${parts.join(' + ')})` : 'Split'

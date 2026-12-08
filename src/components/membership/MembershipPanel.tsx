@@ -292,7 +292,7 @@ export default function MembershipPanel({
 
       {tab === "messages" && <MembershipMessages f={msgF} admin={admin} setData={setData} onNewOffer={() => setOfferOpen(true)} />}
 
-      {tab === "analytics" && admin && <MembershipAnalytics data={data} allBills={bills} salesBills={periodSales} range={range} label={periodLabel} bare />}
+      {tab === "analytics" && admin && <MembershipAnalytics data={data} allBills={bills} salesBills={periodSales} range={range} label={periodLabel} />}
 
       {tab === "members" && (<>
 

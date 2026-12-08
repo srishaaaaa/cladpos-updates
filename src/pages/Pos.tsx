@@ -1,3 +1,4 @@
+import type { MemberReceipt } from '../lib/memberReceipt'
 import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent } from 'react'
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
@@ -93,6 +94,7 @@ type InvoiceSnap = {
   gstAmount: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
+  member?: MemberReceipt | null
   total: number
   customerName: string
   phone: string
@@ -1203,6 +1205,10 @@ export default function Pos(props: PosProps = {}) {
       // Membership details on the bill (kept apart from the totals update above so an older database never blocks a sale)
       const enroll = pendingEnroll && pendingEnroll.phone === customerPhone10 ? pendingEnroll : null
       const enrollLabel = enroll ? (enroll.kind === 'upgrade' ? `Upgraded to ${enroll.planName}` : `${enroll.planName} ${enroll.kind === 'activate' ? 'activated' : 'renewed'}`) : null
+      // the same membership details go on the receipt
+      let receiptMember: MemberReceipt | null = memberDiscountOn
+        ? { memberNo: mshipApplied!.memberNo, plan: mshipApplied!.plan, event: enrollLabel ?? '', eventNo: '', offer: currentMember ? liveOffer(currentMember) : '', offerAmount: Math.round(memberEligible.amount * mshipApplied!.offerPct) / 100 }
+        : enroll ? { memberNo: '', plan: '', event: enrollLabel ?? '', eventNo: '', offer: '', offerAmount: 0 } : null
       if (memberDiscountOn || enroll) {
         const memberUpdate = await supabase.from('orders').update({
           member_no: memberDiscountOn ? mshipApplied!.memberNo : null,
@@ -1221,6 +1227,7 @@ export default function Pos(props: PosProps = {}) {
           void attachMemberToOrderAction(created.orderId, r.member.memberNo)
           setSavedMembershipMsg(r.message ?? null)
           setSavedMembershipNote(`Membership: ${r.label} · ${r.member.memberNo}`)
+          if (receiptMember) receiptMember = { ...receiptMember, eventNo: r.member.memberNo }
         } catch (e) {
           alert(`The bill was saved, but the membership could not be set up: ${e instanceof Error ? e.message : 'unknown error'}. You can do it from the Membership screen.`)
         }
@@ -1259,6 +1266,7 @@ export default function Pos(props: PosProps = {}) {
         gstAmount: totalGst,
         membershipFee,
         loyalty: receiptLoyalty,
+        member: receiptMember,
         total,
         customerName: customer.name.trim() || 'Walk-in Customer',
         phone: normalizedPhone,
@@ -1353,6 +1361,7 @@ export default function Pos(props: PosProps = {}) {
         gstAmount: inv.gstAmount,
         membershipFee: inv.membershipFee,
         loyalty: inv.loyalty,
+        member: inv.member,
         couponCode: inv.couponCode,
         paymentMode: inv.paymentMode,
         total: inv.total,
@@ -1381,6 +1390,7 @@ export default function Pos(props: PosProps = {}) {
       totalGst: inv.gstAmount,
       membershipFee: inv.membershipFee,
       loyalty: inv.loyalty,
+      member: inv.member,
       total: inv.total,
     })
   }
@@ -1544,6 +1554,7 @@ export default function Pos(props: PosProps = {}) {
             gstAmount={invoice.gstAmount || 0}
             membershipFee={invoice.membershipFee || 0}
             loyalty={invoice.loyalty}
+            member={invoice.member}
             couponCode={invoice.couponCode}
           />
         </div>
@@ -1701,6 +1712,38 @@ export default function Pos(props: PosProps = {}) {
                 <p className="mt-1 text-[10px] text-gray-400 font-medium">Leave blank to use today's date &amp; time</p>
               </div>
             </div>
+              <MembershipBillingBox
+                phone={customerPhone10}
+                name={customer.name}
+                members={membership.data.members}
+                plans={membership.data.plans}
+                basis={membership.data.settings.basis}
+                countCurrent={membership.data.settings.countCurrentBill}
+                eligibleAmount={memberEligible.amount}
+                restricted={memberEligible.restricted}
+                bills={membership.bills}
+                billSubtotal={subtotal}
+                billDiscount={couponDiscount + manualDiscountAmount}
+                applied={memberDiscountOn}
+                pending={pendingEnroll}
+                onPending={setPendingEnroll}
+                onApply={(m, d) => {
+                  const slot = slotFor(d)
+                  setManualDiscountType(slot.type)
+                  setManualDiscountValue(String(slot.value))
+                  setAppliedCoupon(null)
+                  setCouponInput('')
+                  setMshipRemoved(null)
+                  setMshipApplied({ memberNo: m.memberNo, plan: m.planName, pct: d.total, offerPct: d.offerPct, fixed: slot.type === 'flat' ? slot.value : undefined, phone: m.phone })
+                }}
+                onRemove={() => {
+                  setManualDiscountValue('')
+                  setMshipApplied(null)
+                  setMshipRemoved(customerPhone10)
+                }}
+                onRegistered={r => membership.setData(d => applyResult(d, r))}
+              />
+
           </div>
 
           {/* Order Items Card */}
@@ -1984,37 +2027,52 @@ export default function Pos(props: PosProps = {}) {
                 )}
               </div>
 
-              <MembershipBillingBox
-                phone={customerPhone10}
-                name={customer.name}
-                members={membership.data.members}
-                plans={membership.data.plans}
-                basis={membership.data.settings.basis}
-                countCurrent={membership.data.settings.countCurrentBill}
-                eligibleAmount={memberEligible.amount}
-                restricted={memberEligible.restricted}
-                bills={membership.bills}
-                billSubtotal={subtotal}
-                billDiscount={couponDiscount + manualDiscountAmount}
-                applied={memberDiscountOn}
-                pending={pendingEnroll}
-                onPending={setPendingEnroll}
-                onApply={(m, d) => {
-                  const slot = slotFor(d)
-                  setManualDiscountType(slot.type)
-                  setManualDiscountValue(String(slot.value))
-                  setAppliedCoupon(null)
-                  setCouponInput('')
-                  setMshipRemoved(null)
-                  setMshipApplied({ memberNo: m.memberNo, plan: m.planName, pct: d.total, offerPct: d.offerPct, fixed: slot.type === 'flat' ? slot.value : undefined, phone: m.phone })
-                }}
-                onRemove={() => {
-                  setManualDiscountValue('')
-                  setMshipApplied(null)
-                  setMshipRemoved(customerPhone10)
-                }}
-                onRegistered={r => membership.setData(d => applyResult(d, r))}
-              />
+              {/* Coupon Code */}
+              <div>
+                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Coupon Code</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={e => {
+                      const val = e.target.value.toUpperCase()
+                      setCouponInput(val)
+                      if (availableCoupons.some(c => c.code.toUpperCase() === val)) {
+                        void applyCoupon(val)
+                      }
+                    }}
+                    placeholder="Enter code"
+                    disabled={appliedCoupon !== null}
+                    list="pos-coupons"
+                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent uppercase disabled:bg-gray-100"
+                  />
+                  <datalist id="pos-coupons">
+                    {availableCoupons.map(c => (
+                      <option key={c.code} value={c.code} />
+                    ))}
+                  </datalist>
+                  {appliedCoupon ? (
+                    <button
+                      onClick={removeCoupon}
+                      className="h-9 px-3 bg-red-100 text-red-600 hover:bg-red-200 rounded-xl text-[11px] font-black transition-colors shrink-0"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => void applyCoupon()}
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="h-9 px-3 bg-[#0A0A0A] text-accent border border-accent hover:bg-[#1A1A1A] rounded-xl text-[11px] font-black transition-colors disabled:opacity-50 shrink-0"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+                {couponError && <p className="text-[10px] font-bold text-red-500 mt-0.5">{couponError}</p>}
+                {appliedCoupon && (
+                  <p className="text-[10px] font-bold text-green-600 mt-0.5">Applied: -{formatCurrency(couponDiscount)}</p>
+                )}
+              </div>
 
               {/* Loyalty: member card, automatic points and free gifts */}
               {customerPhone10.length === 10 && loyaltyMember?.enabled && (
@@ -2088,53 +2146,6 @@ export default function Pos(props: PosProps = {}) {
                   })}
                 </div>
               )}
-
-              {/* Coupon Code */}
-              <div>
-                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Coupon Code</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={e => {
-                      const val = e.target.value.toUpperCase()
-                      setCouponInput(val)
-                      if (availableCoupons.some(c => c.code.toUpperCase() === val)) {
-                        void applyCoupon(val)
-                      }
-                    }}
-                    placeholder="Enter code"
-                    disabled={appliedCoupon !== null}
-                    list="pos-coupons"
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent uppercase disabled:bg-gray-100"
-                  />
-                  <datalist id="pos-coupons">
-                    {availableCoupons.map(c => (
-                      <option key={c.code} value={c.code} />
-                    ))}
-                  </datalist>
-                  {appliedCoupon ? (
-                    <button
-                      onClick={removeCoupon}
-                      className="h-9 px-3 bg-red-100 text-red-600 hover:bg-red-200 rounded-xl text-[11px] font-black transition-colors shrink-0"
-                    >
-                      Remove
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => void applyCoupon()}
-                      disabled={couponLoading || !couponInput.trim()}
-                      className="h-9 px-3 bg-[#0A0A0A] text-accent border border-accent hover:bg-[#1A1A1A] rounded-xl text-[11px] font-black transition-colors disabled:opacity-50 shrink-0"
-                    >
-                      Apply
-                    </button>
-                  )}
-                </div>
-                {couponError && <p className="text-[10px] font-bold text-red-500 mt-0.5">{couponError}</p>}
-                {appliedCoupon && (
-                  <p className="text-[10px] font-bold text-green-600 mt-0.5">Applied: -{formatCurrency(couponDiscount)}</p>
-                )}
-              </div>
 
               {/* Discount */}
               <div>
@@ -2311,7 +2322,7 @@ export default function Pos(props: PosProps = {}) {
                     }}
                     className="text-[10px] font-bold text-[#374151] underline cursor-pointer"
                   >
-                    Put the rest in GPay
+                    Put the rest in UPI
                   </button>
                 )}
               </div>
@@ -2349,15 +2360,7 @@ export default function Pos(props: PosProps = {}) {
 
             {/* Action Buttons Fixed Footer */}
             <div className="shrink-0 border-t border-gray-200 bg-white p-3 shadow-[0_-8px_20px_rgba(0,0,0,0.04)]">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={openDepositOrder}
-                  disabled={saving || items.length === 0}
-                  className="min-h-[44px] rounded-xl border-2 border-[#0A0A0A] bg-white px-3 py-3 text-[12px] font-black uppercase tracking-wide text-[#0A0A0A] transition-colors hover:bg-[#0A0A0A] hover:text-accent disabled:opacity-40 cursor-pointer"
-                >
-                  Save as Deposit Order
-                </button>
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={generateBill}
@@ -2366,8 +2369,16 @@ export default function Pos(props: PosProps = {}) {
                 >
                   {saving ? 'Processing...' : 'Complete Sale'}
                 </button>
+                <button
+                  type="button"
+                  onClick={openDepositOrder}
+                  disabled={saving || items.length === 0}
+                  className="min-h-[40px] rounded-xl border-2 border-amber-500 bg-white px-3 py-2 text-[12px] font-black uppercase tracking-wide text-amber-700 transition-colors hover:bg-amber-50 disabled:opacity-40 cursor-pointer"
+                >
+                  Save as Advance Order
+                </button>
               </div>
-              <p className="mt-2 text-center text-[10px] font-bold text-[#6B7280]">Deposit orders do not count as revenue until the remaining payment is received.</p>
+              <p className="mt-1.5 text-center text-[10px] font-bold text-[#6B7280]">Advance orders do not count as revenue until the remaining payment is received.</p>
             </div>
           </div>
         </div>
@@ -2380,7 +2391,7 @@ export default function Pos(props: PosProps = {}) {
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-black uppercase tracking-[.16em] text-violet-600">Advance payment only</p>
-                <h3 className="text-xl font-black text-[#111111]">Save as Deposit Order</h3>
+                <h3 className="text-xl font-black text-[#111111]">Save as Advance Order</h3>
                 <p className="mt-1 text-xs font-semibold text-amber-700">No sale or tax invoice will be created now.</p>
               </div>
               <button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="rounded-lg p-1 text-gray-500 hover:bg-gray-100"><X size={20}/></button>
@@ -2399,7 +2410,7 @@ export default function Pos(props: PosProps = {}) {
               <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remarks</span><textarea value={depositForm.remarks} onChange={e => setDepositForm({...depositForm,remarks:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-violet-600" rows={2}/></label>
             </div>
             {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-600">{error}</div>}
-            <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-violet-700 py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Deposit Order'}</button></div>
+            <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-violet-700 py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Advance Order'}</button></div>
           </form>
         </div>
       )}

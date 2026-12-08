@@ -5,8 +5,8 @@ import { formatCurrency } from '../../lib/retail'
 import { computeBill, type ExchangeBillState } from '../../lib/exchangeBill'
 
 const labelCls = 'mb-1 flex h-5 items-center text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase'
-const inputCls = 'w-full h-9 px-3 bg-white border border-gray-300 rounded-lg text-xs font-bold text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
-const selectCls = 'appearance-none h-9 bg-white border border-gray-300 rounded-lg pl-2.5 pr-7 text-xs font-black text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
+const inputCls = 'w-full min-w-0 h-8 px-2.5 bg-white border border-gray-300 rounded-lg text-xs font-bold text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
+const selectCls = 'appearance-none h-8 bg-white border border-gray-300 rounded-lg pl-2.5 pr-7 text-xs font-black text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
 
 /** Compact coupon, manual discount, GST and delivery fields for the new bill of an exchange (or to adjust a refund). */
 export const ExchangeBillPanel: React.FC<{
@@ -49,7 +49,7 @@ export const ExchangeBillPanel: React.FC<{
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-2">
       <div>
         <label className={labelCls}>Coupon code</label>
         <div className="flex gap-1.5">
@@ -59,10 +59,10 @@ export const ExchangeBillPanel: React.FC<{
             className={`${inputCls} uppercase font-semibold disabled:bg-gray-100 placeholder:font-normal placeholder:text-gray-400`}
           />
           {state.coupon ? (
-            <button type="button" onClick={removeCoupon} className="h-9 px-3 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">Remove</button>
+            <button type="button" onClick={removeCoupon} className="h-8 px-2.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">Remove</button>
           ) : (
             <button type="button" onClick={() => void applyCoupon()} disabled={couponLoading || !couponInput.trim()}
-              className="h-9 px-3 bg-[#0A0A0A] text-accent rounded-lg text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
+              className="h-8 px-2.5 bg-[#0A0A0A] text-accent rounded-lg text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
           )}
         </div>
         {couponError && <p className="text-[10px] font-bold text-red-500 mt-0.5">{couponError}</p>}

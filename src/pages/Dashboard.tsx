@@ -83,9 +83,9 @@ import { orderLoyalty } from '../services/loyaltyActions'
 import { loyaltyFromSummary, manualWithoutLoyalty, type LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import MembershipPanel from '../components/membership/MembershipPanel'
 import { FeeDuePopup } from '../components/membership/FeeAlerts'
-import MembershipAnalytics from '../components/membership/MembershipAnalytics'
 import { useMembership } from '../hooks/useMembership'
 import { useUpiConfig, useUpiStore } from '../store/upiSettings'
+import { memberFromOrderRow, type MemberReceipt } from '../lib/memberReceipt'
 import {
   ResponsiveContainer,
   XAxis,
@@ -295,12 +295,16 @@ export default function Dashboard() {
   const [invoicePreviewOrder, setInvoicePreviewOrder] = useState<DashboardOrder | null>(null)
   // what loyalty did on the bill being previewed (its own line and points box on the invoice)
   const [previewLoyalty, setPreviewLoyalty] = useState<LoyaltyReceipt | null>(null)
+  const [previewMember, setPreviewMember] = useState<MemberReceipt | null>(null)
   useEffect(() => {
     setPreviewLoyalty(null)
     const id = invoicePreviewOrder?.id
     if (!id) return
     let live = true
     orderLoyalty(id).then(r => { if (live) setPreviewLoyalty(loyaltyFromSummary(r)) }).catch(() => {})
+    setPreviewMember(null)
+    void supabase.from('orders').select('member_no, member_plan, member_event, member_event_no, member_offer, member_offer_amount').eq('id', id).maybeSingle()
+      .then(({ data }) => { if (live) setPreviewMember(memberFromOrderRow(data)) })
     return () => { live = false }
   }, [invoicePreviewOrder?.id])
   const [editingOrder, setEditingOrder] = useState<DashboardOrder | null>(null)
@@ -507,6 +511,36 @@ export default function Dashboard() {
       to: analyticsDateTo,
     })
   }, [analyticsDatePreset, analyticsDateFrom, analyticsDateTo])
+
+  // Discounts by where they came from (loyalty points, or coupon / manual). Read on its own so a database
+  // without the loyalty columns never breaks the rest of the page.
+  const [programmeBills, setProgrammeBills] = useState<{ at: string; discount: number; loyalty: number; used: number; earned: number; member: boolean }[]>([])
+  useEffect(() => {
+    if (tab !== 'pos_analytics' || !isSupabaseConfigured) return
+    let live = true
+    void supabase.from('orders')
+      .select('created_at, status, discount_amount, manual_discount_amount, member_no, loyalty_discount, loyalty_used, loyalty_earned')
+      .order('created_at', { ascending: false }).limit(5000)
+      .then(({ data }) => {
+        if (!live || !data) return
+        setProgrammeBills(data.filter(r => isCompletedStatus(r.status)).map(r => ({
+          at: String(r.created_at), discount: toNumber(r.discount_amount, 0) + toNumber(r.manual_discount_amount, 0),
+          loyalty: toNumber(r.loyalty_discount, 0), used: toNumber(r.loyalty_used, 0), earned: toNumber(r.loyalty_earned, 0), member: !!r.member_no,
+        })))
+      })
+    return () => { live = false }
+  }, [tab])
+  const programme = useMemo(() => {
+    const rows = analyticsDatePreset === 'all' ? programmeBills : programmeBills.filter(b => isInRange(b.at, analyticsDateRange))
+    const redeemed = rows.filter(b => b.loyalty > 0)
+    // each discount is counted once, under where it came from
+    const other = rows.filter(b => !b.member && b.discount - b.loyalty > 0.004)
+    return {
+      redeemedAmount: redeemed.reduce((a, b) => a + b.loyalty, 0), redeemedPoints: redeemed.reduce((a, b) => a + b.used, 0), redeemedBills: redeemed.length,
+      earnedPoints: rows.reduce((a, b) => a + b.earned, 0),
+      otherAmount: other.reduce((a, b) => a + b.discount - b.loyalty, 0), otherBills: other.length,
+    }
+  }, [programmeBills, analyticsDatePreset, analyticsDateRange])
 
   // Analytics (date-aware)
   const analytics = useMemo(() => {
@@ -2754,7 +2788,7 @@ export default function Dashboard() {
                     {
                       label: 'Payments',
                       custom: 'payments',
-                      helper: 'Tap to see cash, card, GPay and split',
+                      helper: 'Tap to see cash, card, UPI and split',
                       totalNote: 'Total collected across all payment modes',
                       value: formatCurrency(
                         (analytics.collections.cash.sales - analytics.collections.cash.refunds) +
@@ -2768,8 +2802,8 @@ export default function Dashboard() {
                       rows: [
                         { label: 'Cash', value: formatCurrency(analytics.collections.cash.sales - analytics.collections.cash.refunds), helper: `Sales ${formatCurrency(analytics.collections.cash.sales)} − refunds ${formatCurrency(analytics.collections.cash.refunds)} · ${plural(analytics.collections.cash.bills, 'bill')}`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
                         { label: 'Card', value: formatCurrency(analytics.collections.card.sales - analytics.collections.card.refunds), helper: `Sales ${formatCurrency(analytics.collections.card.sales)} − refunds ${formatCurrency(analytics.collections.card.refunds)} · ${plural(analytics.collections.card.bills, 'bill')}`, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                        { label: 'GPay', value: formatCurrency(analytics.collections.qr.sales - analytics.collections.qr.refunds), helper: `Sales ${formatCurrency(analytics.collections.qr.sales)} − refunds ${formatCurrency(analytics.collections.qr.refunds)} · ${plural(analytics.collections.qr.bills, 'bill')}`, color: 'text-cyan-600', bg: 'bg-cyan-50' },
-                        { label: 'Split bills', value: formatCurrency(analytics.collections.split.sales), helper: `${plural(analytics.collections.split.bills, 'bill')} paid across cash, card and GPay`, color: 'text-purple-600', bg: 'bg-purple-50' },
+                        { label: 'UPI', value: formatCurrency(analytics.collections.qr.sales - analytics.collections.qr.refunds), helper: `Sales ${formatCurrency(analytics.collections.qr.sales)} − refunds ${formatCurrency(analytics.collections.qr.refunds)} · ${plural(analytics.collections.qr.bills, 'bill')}`, color: 'text-cyan-600', bg: 'bg-cyan-50' },
+                        { label: 'Split bills', value: formatCurrency(analytics.collections.split.sales), helper: `${plural(analytics.collections.split.bills, 'bill')} paid across cash, card and UPI`, color: 'text-purple-600', bg: 'bg-purple-50' },
                       ],
                     },
                     {
@@ -2788,6 +2822,30 @@ export default function Dashboard() {
                         { label: 'Paid back', value: formatCurrency(analytics.exchangeStats.paidBack), helper: 'Shop paid back when the new items cost less', color: 'text-rose-600', bg: 'bg-rose-50' },
                         { label: 'Bills paid by credit', value: String(analytics.collections.exchange.bills), helper: 'Fully covered by returned items, no money received', color: 'text-gray-600', bg: 'bg-gray-100' },
                       ],
+                    },
+                    {
+                      label: 'Loyalty Points Redeemed',
+                      helper: `${programme.redeemedPoints.toLocaleString('en-IN')} pts used · ${plural(programme.redeemedBills, 'bill')}`,
+                      value: formatCurrency(programme.redeemedAmount),
+                      icon: <Star size={16} />,
+                      color: 'text-pink-500',
+                      bg: 'bg-pink-50',
+                    },
+                    {
+                      label: 'Loyalty Points Earned',
+                      helper: 'From these bills',
+                      value: programme.earnedPoints.toLocaleString('en-IN'),
+                      icon: <Star size={16} />,
+                      color: 'text-violet-500',
+                      bg: 'bg-violet-50',
+                    },
+                    {
+                      label: 'Coupon / Manual Discounts',
+                      helper: plural(programme.otherBills, 'bill'),
+                      value: formatCurrency(programme.otherAmount),
+                      icon: <Percent size={16} />,
+                      color: 'text-amber-600',
+                      bg: 'bg-amber-50',
                     },
                     {
                       label: 'Total Items Sold',
@@ -2818,7 +2876,7 @@ export default function Dashboard() {
                       key={index}
                       className={`bg-white rounded-card border border-borderLight shadow-soft transition-shadow hover:shadow-md ${openGroups[card.custom] ? 'sm:col-span-2 lg:col-span-3' : ''}`}
                     >
-                      <button type="button" onClick={() => setOpenGroups(o => ({ ...o, [card.custom as string]: !o[card.custom as string] }))} aria-expanded={!!openGroups[card.custom]} className="w-full text-left p-5 cursor-pointer flex flex-col gap-2">
+                      <button type="button" onClick={() => setOpenGroups(o => ({ ...o, [card.custom as string]: !o[card.custom as string] }))} aria-expanded={!!openGroups[card.custom]} className={`w-full text-left cursor-pointer flex flex-col gap-2 ${openGroups[card.custom] ? 'px-4 pt-3 pb-2' : 'p-5'}`}>
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-[11px] font-bold text-[#111111]">{card.label}</p>
                           <div className="flex items-center gap-2 shrink-0">
@@ -2826,18 +2884,20 @@ export default function Dashboard() {
                             <div className={`w-8 h-8 rounded-full ${card.bg} flex items-center justify-center ${card.color}`}>{card.icon}</div>
                           </div>
                         </div>
-                        <p className="text-[22px] sm:text-[24px] font-bold leading-tight text-[#111111]">{card.value}</p>
-                        <p className="text-[12px] text-[#6B7280] leading-snug">{openGroups[card.custom] ? card.totalNote : card.helper}</p>
+                        <div className={openGroups[card.custom] ? 'flex flex-wrap items-baseline gap-x-2.5 -mt-2' : 'contents'}>
+                          <p className="text-[22px] sm:text-[24px] font-bold leading-tight text-[#111111]">{card.value}</p>
+                          <p className="text-[12px] text-[#6B7280] leading-snug">{openGroups[card.custom] ? card.totalNote : card.helper}</p>
+                        </div>
                       </button>
                       {openGroups[card.custom] && (
-                        <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className={`px-4 pb-4 grid gap-2.5 ${card.rows?.length === 2 ? 'grid-cols-2' : card.rows?.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5'}`}>
                           {card.rows?.map((r) => (
-                            <div key={r.label} className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3.5">
+                            <div key={r.label} className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3">
                               <div className="flex items-center justify-between gap-2 mb-1.5">
                                 <p className="text-[11px] font-black uppercase tracking-wider text-[#0A0A0A]">{r.label}</p>
                                 <span className={`w-6 h-6 rounded-full ${r.bg} ${r.color} flex items-center justify-center`}><RMIcon size={12} /></span>
                               </div>
-                              <p className="text-[20px] font-bold text-[#111111] leading-tight">{r.value}</p>
+                              <p className="text-[18px] font-bold text-[#111111] leading-tight">{r.value}</p>
                               <p className="mt-1 text-[11px] text-[#6B7280] leading-snug">{r.helper}</p>
                             </div>
                           ))}
@@ -2866,10 +2926,6 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-
-                {role === 'admin' && membership.data.members.length > 0 && (
-                  <MembershipAnalytics data={membership.data} allBills={membership.bills} salesBills={membership.sales} />
-                )}
 
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                   <div className="xl:col-span-2 bg-white rounded-card border border-borderLight p-6 shadow-soft">
@@ -4847,6 +4903,7 @@ export default function Dashboard() {
                     discountAmount={invoicePreviewOrder.discount_amount}
                     manualDiscountAmount={manualWithoutLoyalty(invoicePreviewOrder.manual_discount_amount, previewLoyalty)}
                     loyalty={previewLoyalty}
+                    member={previewMember}
                     gstAmount={invoicePreviewOrder.total_gst}
                     paymentMode={orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details)}
                     total={invoicePreviewOrder.total}

@@ -1,3 +1,4 @@
+import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from '../lib/memberReceipt'
 import type { LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import React from 'react'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_ICON } from '../lib/brand'
@@ -37,6 +38,8 @@ export interface InvoiceProps {
   membershipFee?: number
   /** loyalty points used on this bill, and the points summary box */
   loyalty?: LoyaltyReceipt | null
+  /** membership on this bill: member id and plan, member discount, offer */
+  member?: MemberReceipt | null
   couponCode?: string
   total: number
   status?: string
@@ -60,6 +63,7 @@ export const Invoice: React.FC<InvoiceProps> = ({
   gstAmount = 0,
   membershipFee = 0,
   loyalty = null,
+  member = null,
   couponCode,
   total,
   status = 'completed',
@@ -139,6 +143,7 @@ export const Invoice: React.FC<InvoiceProps> = ({
           <div style={{ fontSize: 13, fontWeight: 800, color: '#0A0A0A', lineHeight: 1.35, wordBreak: 'break-word' }}>{customerName || 'Walk-in Customer'}</div>
           <div style={{ fontSize: 9, fontWeight: 800, color: '#888', textTransform: 'uppercase', letterSpacing: 0.7, marginTop: 6 }}>Mobile Number</div>
           <div style={{ fontSize: 12, color: '#555', lineHeight: 1.4, wordBreak: 'break-word' }}>{formatPhone(phone)}</div>
+          {memberHeaderLines(member).map((line) => <div key={line} style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent-dark)', marginTop: 4 }}>{line}</div>)}
           {address && <div style={{ fontSize: 11, color: '#777', marginTop: 4, lineHeight: 1.4, wordBreak: 'break-word' }}>{address}</div>}
           {paymentMode && <div style={{ fontSize: 10, color: '#777', marginTop: 4 }}>Payment Mode: {paymentMode}</div>}
         </div>
@@ -204,10 +209,16 @@ export const Invoice: React.FC<InvoiceProps> = ({
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(discountAmount)}</span>
               </div>
             )}
-            {manualDiscountAmount > 0 && (
+            {member && member.offerAmount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontSize: 12, color: 'var(--accent-dark)' }}>Manual Discount</span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(manualDiscountAmount)}</span>
+                <span style={{ fontSize: 12, color: 'var(--accent-dark)' }}>Additional member offer</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(member.offerAmount)}</span>
+              </div>
+            )}
+            {manualDiscountAmount - (member?.offerAmount ?? 0) > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: 'var(--accent-dark)' }}>{memberDiscountLabel(member, 'Manual Discount')}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-dark)', fontVariantNumeric: 'tabular-nums' }}>−{formatCurrency(manualDiscountAmount - (member?.offerAmount ?? 0))}</span>
               </div>
             )}
             {loyalty && loyalty.discount > 0 && (
@@ -226,6 +237,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 12, color: '#666' }}>Membership fee</span>
                 <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>+{formatCurrency(membershipFee)}</span>
+              </div>
+            )}
+            {member?.offer && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: '#666' }}>Member offer</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#047857', textAlign: 'right' }}>{member.offer}</span>
               </div>
             )}
             {effectiveDelivery > 0 && (

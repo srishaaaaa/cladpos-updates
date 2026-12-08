@@ -1,3 +1,4 @@
+import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from './memberReceipt'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
@@ -21,6 +22,7 @@ export type InvoicePdfData = {
   gstAmount?: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
+  member?: MemberReceipt | null
   couponCode?: string | null
   paymentMode?: string
 }
@@ -142,7 +144,9 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   y = Math.max(y + 6, 150)
   const rows: Array<[string, string, string]> = [['Subtotal', money(data.subtotal), ink]]
   if ((data.discountAmount || 0) > 0) rows.push([`Coupon${data.couponCode ? ` (${data.couponCode})` : ''}`, `-${money(data.discountAmount || 0)}`, BRAND_ACCENT])
-  if ((data.manualDiscountAmount || 0) > 0) rows.push(['Discount', `-${money(data.manualDiscountAmount || 0)}`, BRAND_ACCENT])
+  const offerAmount = data.member?.offerAmount ?? 0
+  if ((data.manualDiscountAmount || 0) - offerAmount > 0) rows.push([memberDiscountLabel(data.member, 'Discount'), `-${money((data.manualDiscountAmount || 0) - offerAmount)}`, BRAND_ACCENT])
+  if (offerAmount > 0) rows.push(['Additional member offer', `-${money(offerAmount)}`, BRAND_ACCENT])
   if ((data.loyalty?.discount || 0) > 0) rows.push([`Loyalty points (${data.loyalty?.usedPoints ?? 0} pts)`, `-${money(data.loyalty?.discount || 0)}`, BRAND_ACCENT])
   if ((data.gstAmount || 0) > 0) rows.push(['GST', money(data.gstAmount || 0), ink])
   if ((data.membershipFee || 0) > 0) rows.push(['Membership fee', money(data.membershipFee || 0), ink])
@@ -157,6 +161,13 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
   doc.setTextColor(primaryColor)
   doc.text('TOTAL', 143, y + 6, { align: 'right' })
   doc.text(money(data.total), right - 4, y + 6, { align: 'right' })
+  const memberLines = [...memberHeaderLines(data.member), ...(data.member?.offer ? [`Member offer: ${data.member.offer}`] : [])]
+  if (memberLines.length > 0) {
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    memberLines.forEach((line, i) => doc.text(line.replace(/\u00b7/g, '-'), left, y + 16 + i * 5))
+    doc.setFontSize(14)
+  }
   if (data.loyalty?.summary) {
     const sm = data.loyalty.summary
     let ly = y + 16

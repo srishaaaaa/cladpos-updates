@@ -1,6 +1,4 @@
- 
 import { useMemo } from "react";
-import { IdCard } from "lucide-react";
 import { customerStats, prospects, stateOf, todayIST, type Overview } from "../../lib/membershipTypes";
 import type { BillRow } from "./MembershipPanel";
 import { within, type Range } from "./loyaltyKit";
@@ -22,29 +20,30 @@ const Card = ({ label, value, sub, tone }: { label: string; value: React.ReactNo
   </div>
 );
 
-/** `range` (Membership tab) counts joins, renewals, upgrades, fees and messages inside the chosen period;
-    without it (Analytics page) they are counted for this month and fees for all time. `bare` drops the heading. */
-export default function MembershipAnalytics({ data, allBills, salesBills, range, label, bare }: { data: Overview; allBills: BillRow[]; salesBills: SalesBill[]; range?: Range; label?: string; bare?: boolean }) {
+/** Every box follows the period chosen on the Membership tab (`range` is null for All time):
+    member counts are the members who joined in the period (with their status today); renewals, upgrades, fees,
+    messages and sales are what happened in the period; eligibility covers the customers who bought in it. */
+export default function MembershipAnalytics({ data, allBills, salesBills, range, label }: { data: Overview; allBills: BillRow[]; salesBills: SalesBill[]; range: Range; label: string }) {
   const today = todayIST();
-  const month = today.slice(0, 7);
-  const { members, plans, events, revenue, settings } = data;
+  const { members, plans, events, settings } = data;
 
   const m = useMemo(() => {
+    const inPeriod = (iso: string) => within(new Date(iso).getTime(), range);
+    const joined = members.filter((x) => inPeriod(x.joinedAt));
     let active = 0, expired = 0, inactive = 0;
-    for (const x of members) {
+    for (const x of joined) {
       const s = stateOf(x, today);
       if (s === "active") active++;
       else if (s === "expired") expired++;
       else inactive++;
     }
-    const inMonth = (iso: string) => (range !== undefined ? within(new Date(iso).getTime(), range) : iso.slice(0, 7) === month);
-    const newThisMonth = events.filter((e) => e.kind === "join" && inMonth(e.at)).length;
+    const newMemberships = events.filter((e) => e.kind === "join" && inPeriod(e.at)).length;
     const renewals = events.filter((e) => e.kind === "renewal");
     const upgrades = events.filter((e) => e.kind === "upgrade");
 
     // plan breakdown (members by plan)
     const byPlan = new Map<string, number>();
-    for (const x of members) byPlan.set(x.planName || "No plan", (byPlan.get(x.planName || "No plan") ?? 0) + 1);
+    for (const x of joined) byPlan.set(x.planName || "No plan", (byPlan.get(x.planName || "No plan") ?? 0) + 1);
     const breakdown = [...byPlan.entries()].sort((a, b) => b[1] - a[1]);
 
     // sales: members versus everyone else
@@ -57,54 +56,51 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
 
     // eligibility + conversion
     const stats = customerStats(allBills, settings.basis);
-    const pros = prospects({ plans, members, stats });
+    const bought = new Set(allBills.filter((b) => inPeriod(b.date)).map((b) => b.phone));
+    const pros = prospects({ plans, members, stats }).filter((p) => range === null || bought.has(p.phone));
     const eligible = pros.filter((p) => p.status === "eligible");
-    const viaBilling = members.filter((x) => x.source !== "manual").length;
+    const viaBilling = joined.filter((x) => x.source !== "manual").length;
     const conversion = viaBilling + eligible.length > 0 ? (viaBilling / (viaBilling + eligible.length)) * 100 : 0;
 
     return {
-      active, expired, inactive, newThisMonth, renewals: renewals.length, upgrades: upgrades.length,
-      renewalsMonth: renewals.filter((e) => inMonth(e.at)).length, upgradesMonth: upgrades.filter((e) => inMonth(e.at)).length,
+      registered: joined.length, active, expired, inactive, newMemberships,
+      renewals: renewals.filter((e) => inPeriod(e.at)).length, upgrades: upgrades.filter((e) => inPeriod(e.at)).length,
+      renewalsAll: renewals.length, upgradesAll: upgrades.length,
       breakdown, memberSales: sum(memberSales), memberAvg: memberSales.length ? sum(memberSales) / memberSales.length : 0,
       otherAvg: otherSales.length ? sum(otherSales) / otherSales.length : 0, memberBillCount: memberSales.length, otherBillCount: otherSales.length,
       discountBills: discountBills.length, discountTotal, pros, eligible: eligible.length, viaBilling, conversion,
-      fees: events.filter((e) => e.status === "paid" && inMonth(e.at)).reduce((t, e) => t + e.amount, 0),
-      pendingFees: members.filter((x) => x.paymentStatus === "pending").length,
+      fees: events.filter((e) => e.status === "paid" && inPeriod(e.at)).reduce((t, e) => t + e.amount, 0),
+      pendingFees: joined.filter((x) => x.paymentStatus === "pending").length,
       msgs: (() => {
-        const list = data.messages.filter((x) => inMonth(x.createdAt));
+        const list = data.messages.filter((x) => inPeriod(x.createdAt));
         return { total: list.length, sent: list.filter((x) => x.status === "sent").length, waiting: list.filter((x) => x.status === "pending").length, failed: list.filter((x) => x.status === "failed").length };
       })(),
     };
-  }, [members, plans, events, allBills, salesBills, settings, today, month, range, data.messages]);
-  const when = range !== undefined ? (label ?? "this period").toLowerCase() : "this month";
-  // sales boxes follow the period the parent picked
-  const per = range !== undefined ? when : "this period";
-
-  const total = members.length;
+  }, [members, plans, events, allBills, salesBills, settings, today, range, data.messages]);
+  const when = label.toLowerCase();
+  const per = when;
+  const total = m.registered;
   const lift = m.otherAvg > 0 && m.memberAvg > 0 ? ((m.memberAvg - m.otherAvg) / m.otherAvg) * 100 : null;
 
   return (
     <section className="mb-8">
-      {!bare && <h3 className="mb-3 mt-2 flex items-center gap-2 text-[15px] font-black text-black"><IdCard className="h-4 w-4 text-accent-dark" /> Membership</h3>}
 
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card label="Registered members" value={total.toLocaleString("en-IN")} sub="all time" />
-        <Card label="Active members" value={m.active.toLocaleString("en-IN")} tone="green" sub="valid today" />
-        <Card label="Expired members" value={m.expired.toLocaleString("en-IN")} tone="amber" sub="due for renewal" />
-        <Card label="Inactive members" value={m.inactive.toLocaleString("en-IN")} sub="switched off" />
-        <Card label="New memberships" value={m.newThisMonth.toLocaleString("en-IN")} sub={when} />
-        <Card label="Renewals" value={m.renewals.toLocaleString("en-IN")} sub={`${m.renewalsMonth} ${when}`} />
-        <Card label="Upgrades" value={m.upgrades.toLocaleString("en-IN")} sub={`${m.upgradesMonth} ${when}`} />
-        {range !== undefined
-          ? <Card label="Membership revenue" value={inr(m.fees)} tone="red" sub={`paid fees · ${when}`} />
-          : <Card label="Membership revenue" value={inr(revenue)} tone="red" sub="paid fees, all time" />}
+        <Card label="Registered members" value={total.toLocaleString("en-IN")} sub={`joined · ${when}`} />
+        <Card label="Active members" value={m.active.toLocaleString("en-IN")} tone="green" sub={`of those who joined · ${when}`} />
+        <Card label="Expired members" value={m.expired.toLocaleString("en-IN")} tone="amber" sub={`of those who joined · ${when}`} />
+        <Card label="Inactive members" value={m.inactive.toLocaleString("en-IN")} sub={`of those who joined · ${when}`} />
+        <Card label="New memberships" value={m.newMemberships.toLocaleString("en-IN")} sub={when} />
+        <Card label="Renewals" value={m.renewals.toLocaleString("en-IN")} sub={range === null ? when : `${when} · ${m.renewalsAll} all time`} />
+        <Card label="Upgrades" value={m.upgrades.toLocaleString("en-IN")} sub={range === null ? when : `${when} · ${m.upgradesAll} all time`} />
+        <Card label="Membership revenue" value={inr(m.fees)} tone="red" sub={`paid fees · ${when}`} />
       </div>
 
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm lg:col-span-1">
           <p className="mb-3 text-[11px] font-extrabold uppercase tracking-wide text-black">Members by plan</p>
           {m.breakdown.length === 0 ? (
-            <p className="text-[12px] text-slate-500">No members yet.</p>
+            <p className="text-[12px] text-slate-500">No members joined in this period.</p>
           ) : (
             <ul className="space-y-2.5">
               {m.breakdown.map(([name, n]) => (
@@ -125,20 +121,18 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
       </div>
 
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card label="Eligible customers" value={m.eligible.toLocaleString("en-IN")} tone="green" sub="not enrolled yet" />
-        <Card label="Enrolled through billing" value={m.viaBilling.toLocaleString("en-IN")} sub="single bill or total purchases" />
-        <Card label="Upgraded" value={m.upgrades.toLocaleString("en-IN")} sub="moved to a better plan" />
-        <Card label="Conversion" value={pct(m.conversion)} tone="red" sub="eligible customers who enrolled" />
+        <Card label="Eligible customers" value={m.eligible.toLocaleString("en-IN")} tone="green" sub={`not enrolled yet · ${when}`} />
+        <Card label="Enrolled through billing" value={m.viaBilling.toLocaleString("en-IN")} sub={`single bill or total · ${when}`} />
+        <Card label="Upgraded" value={m.upgrades.toLocaleString("en-IN")} sub={`moved to a better plan · ${when}`} />
+        <Card label="Conversion" value={pct(m.conversion)} tone="red" sub={`eligible who enrolled · ${when}`} />
       </div>
 
-      {range !== undefined && (
         <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card label="WhatsApp messages" value={m.msgs.total.toLocaleString("en-IN")} sub={`prepared · ${when}`} />
           <Card label="Messages sent" value={m.msgs.sent.toLocaleString("en-IN")} tone="green" sub={m.msgs.total ? `${pct((m.msgs.sent / m.msgs.total) * 100)} of prepared` : when} />
           <Card label="Messages waiting" value={m.msgs.waiting.toLocaleString("en-IN")} tone="amber" sub={m.msgs.failed ? `${m.msgs.failed} failed` : "ready to send"} />
-          <Card label="Fees pending" value={m.pendingFees.toLocaleString("en-IN")} tone="red" sub="members yet to pay the fee" />
+          <Card label="Fees pending" value={m.pendingFees.toLocaleString("en-IN")} tone="red" sub={`joined ${when} · fee unpaid`} />
         </div>
-      )}
 
       <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
         <p className="mb-3 text-[11px] font-extrabold uppercase tracking-wide text-black">Customers near or at a membership threshold</p>

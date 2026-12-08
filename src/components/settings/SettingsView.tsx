@@ -253,7 +253,7 @@ const UpiCard: React.FC = () => {
     setBusy(true)
     setNote('')
     const err = await save({ id: f.id, name: f.name, phone: f.phone, minutes: Number(f.minutes) || 5 })
-    setNote(err ?? 'Saved. The QR now shows on the billing screen for GPay payments.')
+    setNote(err ?? 'Saved. The QR now shows on the billing screen for UPI payments.')
     setBusy(false)
   }
   const input = 'h-9 w-full px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]'

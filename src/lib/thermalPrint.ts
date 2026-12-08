@@ -1,3 +1,4 @@
+import { memberHeaderLines, type MemberReceipt } from './memberReceipt'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { LOGO_BASE64 } from './logoBase64'
@@ -23,6 +24,7 @@ export interface ThermalReceiptData {
   totalGst?: number
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
+  member?: MemberReceipt | null
   total: number
   storeName?: string
   storePhone?: string
@@ -135,6 +137,7 @@ export function printThermalReceipt(data: ThermalReceiptData) {
           <div style="font-weight: bold;">Date: ${dateStr}</div>
           ${data.customerName ? `<div style="font-weight: bold;">Name: ${data.customerName}</div>` : ''}
           ${data.phone ? `<div style="font-weight: bold;">Tel: ${formatPhone(data.phone)}</div>` : ''}
+          ${memberHeaderLines(data.member).map((line) => `<div style="font-weight: bold;">${line}</div>`).join('')}
         </div>
 
         <table class="border-bottom" style="width: 100%; table-layout: fixed; border-collapse: collapse; font-weight: bold;">
@@ -184,7 +187,7 @@ export function printThermalReceipt(data: ThermalReceiptData) {
             ` : ''}
             ${(data.manualDiscount || 0) > 0 ? `
               <tr style="font-weight: bold;">
-                <td class="text-left" style="font-weight: bold;">Manual Disc.</td>
+                <td class="text-left" style="font-weight: bold;">${data.member?.memberNo ? 'Member Disc.' : 'Manual Disc.'}</td>
                 <td class="text-right" style="font-weight: bold;">-${formatCurrency(data.manualDiscount || 0)}</td>
               </tr>
             ` : ''}

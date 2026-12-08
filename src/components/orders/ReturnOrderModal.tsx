@@ -7,7 +7,7 @@ import { DraftNumber } from '../common/DraftNumber'
 import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
 import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
 import { splitDifference, type SplitAmounts } from '../../lib/paymentModes'
-import { CancelButton, ErrorBanner, ModalFrame, Pair, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
+import { CancelButton, ErrorBanner, ModalFrame, Columns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { verifyAdminPassword } from '../../lib/adminConfirm'
 import { returnService } from '../../services/returnService'
@@ -145,6 +145,29 @@ export const ReturnOrderModal: React.FC<{
     onCreated(result.data)
   }
 
+  // the admin confirmation sits under the items for a return, and beside the totals for an exchange
+  const adminBlock = (
+      <Section title={<><ShieldCheck size={13} className="text-accent-dark" /> Admin confirmation</>} tone="accent">
+        {isAdmin ? (
+          <label className="flex items-start gap-2 text-xs font-bold text-gray-800 cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={adminTick} onChange={(e) => setAdminTick(e.target.checked)} />
+            {isExchange ? `I confirm this exchange (credit ${formatCurrency(refund.refund_total)}) as admin.` : `I confirm this refund of ${formatCurrency(finalRefund)} as admin.`}
+          </label>
+        ) : adminUnlocked ? (
+          <p className="text-xs font-black text-emerald-700">Admin verified ✓ The admin can now choose which items go back into stock.</p>
+        ) : (
+          <>
+            <p className="text-[11px] font-semibold text-gray-600 mb-2">A refund or exchange must be approved by the admin. Ask the admin to enter their password; the admin also decides whether the returned items go back into stock.</p>
+            <div className="flex gap-2">
+              <input type="password" className={fieldCls} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
+              <button type="button" onClick={() => void unlockAdmin()} className="h-8 shrink-0 px-4 rounded-lg bg-[#0A0A0A] text-accent text-xs font-black cursor-pointer">Verify</button>
+            </div>
+          </>
+        )}
+      </Section>
+  )
+
   return (
     <ModalFrame
       icon={isExchange ? <ArrowLeftRight size={16} /> : <RotateCcw size={16} />}
@@ -170,6 +193,8 @@ export const ReturnOrderModal: React.FC<{
         ))}
       </div>
 
+      <Columns
+        left={<>
       {/* Exchange: the search for the new items comes first */}
       {isExchange && (
         <Section title="New items the customer takes">
@@ -183,11 +208,11 @@ export const ReturnOrderModal: React.FC<{
         ) : (
           <>
             <div className="rounded-lg border border-gray-200 overflow-hidden">
-              <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_170px_190px] gap-3 px-3 h-8 items-center bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-600">
+              <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_104px_132px] gap-2 px-2.5 h-7 items-center bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-600">
                 <span>Item</span><span>Return</span><span>Stock</span>
               </div>
               {lines.map((l) => (
-                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_190px] gap-x-3 gap-y-1.5 items-center px-3 py-2 border-t border-gray-100 first:border-t-0 sm:first:border-t">
+                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_104px_132px] gap-x-2 gap-y-1 items-center px-2.5 py-1.5 border-t border-gray-100 first:border-t-0 sm:first:border-t">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#0A0A0A] truncate" title={l.name}>{l.name}</p>
                     <p className="text-[10px] font-semibold text-gray-500">
@@ -198,7 +223,7 @@ export const ReturnOrderModal: React.FC<{
                     <>
                       <div className="flex items-center gap-2">
                         <DraftNumber
-                          min="0" max={String(l.available)} step="1" className={`${fieldCls} w-20 text-center`} value={qty[l.line_index] ?? 0}
+                          min="0" max={String(l.available)} step="1" className={`${fieldCls} !w-14 text-center`} value={qty[l.line_index] ?? 0}
                           onValue={(n) => setQty({ ...qty, [l.line_index]: Math.min(l.available, Math.max(0, Math.round(n))) })}
                         />
                         <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">of {l.available}</span>
@@ -222,9 +247,16 @@ export const ReturnOrderModal: React.FC<{
         )}
       </Section>
 
-      {/* Coupon, discount, GST, delivery (left) and the totals (right): equal height cards */}
+
+        <Section title="Reason (optional)">
+          <input className={fieldCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, damaged, customer changed mind" />
+        </Section>
+      {!isExchange && adminBlock}
+        </>}
+        right={<>
+      {/* Coupon, discount, GST, delivery and the totals */}
       {!nothingLeft && refund.lines.length > 0 && (!isExchange || newRows.length > 0) && (
-        <Pair>
+        <>
           <Section title={isExchange ? 'New bill options' : 'Refund options'}>
             <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} />
           </Section>
@@ -262,10 +294,9 @@ export const ReturnOrderModal: React.FC<{
               )}
             </div>
           </Section>
-        </Pair>
+        </>
       )}
 
-      <Pair>
         {/* Refund method (or, in an exchange, how the difference is paid) */}
         {(!isExchange || moneyDue > 0.004) ? (
           <Section title={!isExchange ? 'Refund paid as' : settle.pay > 0 ? 'Customer pays the difference by' : 'Shop pays back by'}>
@@ -278,31 +309,9 @@ export const ReturnOrderModal: React.FC<{
           <Section title="Payment"><p className="text-xs font-semibold text-gray-600">No money changes hands, so there is nothing to pay.</p></Section>
         )}
 
-        <Section title="Reason (optional)">
-          <input className={fieldCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, damaged, customer changed mind" />
-        </Section>
-      </Pair>
-
-      {/* Admin confirmation */}
-      <Section title={<><ShieldCheck size={13} className="text-accent-dark" /> Admin confirmation</>} tone="accent">
-        {isAdmin ? (
-          <label className="flex items-start gap-2 text-xs font-bold text-gray-800 cursor-pointer">
-            <input type="checkbox" className="mt-0.5" checked={adminTick} onChange={(e) => setAdminTick(e.target.checked)} />
-            {isExchange ? `I confirm this exchange (credit ${formatCurrency(refund.refund_total)}) as admin.` : `I confirm this refund of ${formatCurrency(finalRefund)} as admin.`}
-          </label>
-        ) : adminUnlocked ? (
-          <p className="text-xs font-black text-emerald-700">Admin verified ✓ The admin can now choose which items go back into stock.</p>
-        ) : (
-          <>
-            <p className="text-[11px] font-semibold text-gray-600 mb-2">A refund or exchange must be approved by the admin. Ask the admin to enter their password; the admin also decides whether the returned items go back into stock.</p>
-            <div className="flex gap-2">
-              <input type="password" className={fieldCls} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
-              <button type="button" onClick={() => void unlockAdmin()} className="h-9 shrink-0 px-5 rounded-lg bg-[#0A0A0A] text-accent text-xs font-black cursor-pointer">Verify</button>
-            </div>
-          </>
-        )}
-      </Section>
+      {isExchange && adminBlock}
+        </>}
+      />
     </ModalFrame>
   )
 }
