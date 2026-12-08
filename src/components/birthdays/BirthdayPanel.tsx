@@ -8,13 +8,11 @@ import {
   MessageCircle,
   Pencil,
   Plus,
-  RefreshCw,
   Save,
   Search,
   Trash2,
   UserPlus,
   X,
-  Users,
 } from 'lucide-react'
 import {
   birthdayService,
@@ -26,22 +24,23 @@ import {
   dayOfYear,
   daysInMonth,
   daysUntilBirthday,
-  daysUntilLabel,
   DEFAULT_BIRTHDAY_TEMPLATE,
   exportBirthdaysToCSV,
   formatBirthday,
   isBirthdayInRange,
   MONTH_NAMES,
   MONTH_SHORT,
+  monthDayOf,
   presetRange,
   type BirthdayCustomer,
   type BirthdayPreset,
+  type MonthDay,
   type MonthDayRange,
 } from '../../lib/birthdays'
 import { formatPhone, toWhatsAppUrl } from '../../lib/phone'
 import { BirthdayCustomerModal } from './BirthdayCustomerModal'
 
-type SubTab = 'calendar' | 'customers' | 'none'
+type SubTab = 'upcoming' | 'none'
 
 interface Filter {
   preset: BirthdayPreset
@@ -54,10 +53,17 @@ interface Filter {
 const ALL_FILTER: Filter = { preset: 'all', fromMonth: '', fromDay: '', toMonth: '', toDay: '' }
 
 const rangeOf = (f: Filter): MonthDayRange | null => {
+  if (f.preset === 'week') {
+    const start = new Date()
+    const end = new Date()
+    end.setDate(end.getDate() + 6)
+    return { from: monthDayOf(start), to: monthDayOf(end) }
+  }
   if (f.preset !== 'custom') return presetRange(f.preset)
-  if (!f.fromMonth || !f.fromDay) return null
-  const from = { month: Number(f.fromMonth), day: Number(f.fromDay) }
-  const to = f.toMonth && f.toDay ? { month: Number(f.toMonth), day: Number(f.toDay) } : from
+  if (!f.fromMonth) return null
+  const from = { month: Number(f.fromMonth), day: Number(f.fromDay) || 1 }
+  const toMonth = Number(f.toMonth || f.fromMonth)
+  const to = { month: toMonth, day: Number(f.toDay) || (f.toMonth ? daysInMonth(toMonth) : Number(f.fromDay) || daysInMonth(toMonth)) }
   return { from, to }
 }
 
@@ -73,179 +79,44 @@ const applyFilter = (customers: BirthdayCustomer[], range: MonthDayRange | null)
     .sort((a, b) => offset(a) - offset(b) || a.name.localeCompare(b.name))
 }
 
-const cardCls = 'bg-white rounded-2xl border border-black/10 shadow-sm'
-const selectCls =
-  'h-10 w-full px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent'
-const labelCls = 'block text-[10px] font-black tracking-wider text-gray-500 uppercase mb-1'
+const initials = (name: string) =>
+  (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '?'
 
-// ───────────────────────── Step 1: date / range picker ─────────────────────────
-const RangeFilter: React.FC<{ filter: Filter; onChange: (f: Filter) => void }> = ({ filter, onChange }) => {
-  const chips: { id: Exclude<BirthdayPreset, 'custom'>; label: string }[] = [
-    { id: 'today', label: 'Today' },
-    { id: 'week', label: 'This Week' },
-    { id: 'month', label: 'This Month' },
-    { id: 'all', label: 'All' },
-  ]
-  const setCustom = (patch: Partial<Filter>) => onChange({ ...filter, ...patch, preset: 'custom' })
+const fieldCls = 'w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none focus:border-accent focus:ring-2 focus:ring-accent/15'
+const boxCls = 'overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm'
+const capCls = 'mb-1.5 text-[9px] font-black uppercase tracking-wider text-black'
 
-  const monthSelect = (value: string, onPick: (v: string) => void) => (
-    <select className={selectCls} value={value} onChange={(e) => onPick(e.target.value)}>
-      <option value="">Month</option>
-      {MONTH_NAMES.map((m, i) => (
-        <option key={m} value={i + 1}>{m}</option>
-      ))}
-    </select>
+/** Period pills plus an optional From / To (month + day). */
+const RangePicker: React.FC<{ filter: Filter; active: BirthdayPreset; onChange: (f: Filter) => void }> = ({ filter, active, onChange }) => {
+  const miniSel = 'rounded-lg border border-black/10 bg-white px-2 py-1.5 text-[11px] font-bold text-black outline-none focus:border-accent cursor-pointer'
+  const pick = (label: string, monthKey: 'fromMonth' | 'toMonth', dayKey: 'fromDay' | 'toDay') => (
+    <label className="flex items-center gap-1.5">
+      <span className="text-[9px] font-black uppercase tracking-wider text-black">{label}:</span>
+      <select className={miniSel} value={filter[monthKey]} onChange={(e) => onChange({ ...filter, preset: 'custom', [monthKey]: e.target.value, [dayKey]: '' })}>
+        <option value="">Month</option>
+        {MONTH_SHORT.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+      </select>
+      <select className={miniSel} value={filter[dayKey]} onChange={(e) => onChange({ ...filter, preset: 'custom', [dayKey]: e.target.value })}>
+        <option value="">Day</option>
+        {Array.from({ length: filter[monthKey] ? daysInMonth(Number(filter[monthKey])) : 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+      </select>
+    </label>
   )
-  const daySelect = (month: string, value: string, onPick: (v: string) => void) => (
-    <select className={selectCls} value={value} onChange={(e) => onPick(e.target.value)}>
-      <option value="">Day</option>
-      {Array.from({ length: month ? daysInMonth(Number(month)) : 31 }, (_, i) => i + 1).map((d) => (
-        <option key={d} value={d}>{d}</option>
-      ))}
-    </select>
-  )
-
+  const presets: [Exclude<BirthdayPreset, 'custom'>, string][] = [['today', 'Today'], ['week', 'Next 7 Days'], ['month', 'This Month'], ['all', 'All']]
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {chips.map((chip) => (
-          <button
-            key={chip.id}
-            type="button"
-            onClick={() => onChange({ ...ALL_FILTER, preset: chip.id })}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-              filter.preset === chip.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {chip.label}
+    <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
+        <span className="px-2 text-[9px] font-black uppercase tracking-wider text-black">Period:</span>
+        {presets.map(([id, label]) => (
+          <button key={id} type="button" onClick={() => onChange({ ...ALL_FILTER, preset: id })}
+            className={`whitespace-nowrap rounded-xl px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${active === id ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
+            {label}
           </button>
         ))}
       </div>
-      <div>
-        <span className={labelCls}>From</span>
-        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-          {monthSelect(filter.fromMonth, (v) => setCustom({ fromMonth: v, fromDay: filter.preset === 'custom' ? filter.fromDay : '' }))}
-          {daySelect(filter.fromMonth, filter.fromDay, (v) => setCustom({ fromDay: v }))}
-        </div>
-      </div>
-      <div>
-        <span className={labelCls}>To</span>
-        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-          {monthSelect(filter.toMonth, (v) => setCustom({ toMonth: v }))}
-          {daySelect(filter.toMonth, filter.toDay, (v) => setCustom({ toDay: v }))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ───────────────────────── Month calendar ─────────────────────────
-const MonthGrid: React.FC<{
-  month: number
-  onMonth: (m: number) => void
-  customers: BirthdayCustomer[]
-  range: MonthDayRange | null
-  onPickDay: (month: number, day: number) => void
-  onToday: () => void
-}> = ({ month, onMonth, customers, range, onPickDay, onToday }) => {
-  const now = new Date()
-  const todayDay = now.getMonth() + 1 === month ? now.getDate() : 0
-  const birthdayDays = useMemo(
-    () => new Set(customers.filter((c) => c.birth_month === month).map((c) => c.birth_day)),
-    [customers, month],
-  )
-  const shift = (delta: number) => onMonth(((month - 1 + delta + 12) % 12) + 1)
-
-  return (
-    <div className={`${cardCls} p-4`}>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <select
-          className="h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-black text-gray-900 outline-none"
-          value={month}
-          onChange={(e) => onMonth(Number(e.target.value))}
-        >
-          {MONTH_SHORT.map((m, i) => (
-            <option key={m} value={i + 1}>{m}</option>
-          ))}
-        </select>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
-            <ChevronLeft size={15} />
-          </button>
-          <button type="button" onClick={onToday} className="h-9 px-3 rounded-xl border border-black/10 text-xs font-bold hover:bg-gray-50 cursor-pointer">
-            Today
-          </button>
-          <button type="button" onClick={() => shift(1)} aria-label="Next month" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
-            <ChevronRight size={15} />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-7 gap-1.5">
-        {Array.from({ length: daysInMonth(month) }, (_, i) => i + 1).map((d) => {
-          const inRange = range ? isBirthdayInRange({ birth_day: d, birth_month: month }, range) : false
-          const isToday = d === todayDay
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onPickDay(month, d)}
-              className={`relative h-9 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                inRange
-                  ? 'bg-accent-dark border-accent-dark text-white'
-                  : isToday
-                    ? 'bg-accent/10 border-accent text-gray-900'
-                    : 'bg-white border-black/10 text-gray-800 hover:bg-gray-50'
-              }`}
-            >
-              {d}
-              {birthdayDays.has(d) && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500" />}
-            </button>
-          )
-        })}
-      </div>
-      <p className="mt-3 text-[11px] font-semibold text-gray-500 flex items-center gap-1.5">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-500" /> Dot = birthday
-      </p>
-    </div>
-  )
-}
-
-// ───────────────────────── Customer row ─────────────────────────
-const CustomerRow: React.FC<{
-  customer: BirthdayCustomer
-  onSend: (c: BirthdayCustomer) => void
-  onEdit: (c: BirthdayCustomer) => void
-  onDelete: (c: BirthdayCustomer) => void
-}> = ({ customer, onSend, onEdit, onDelete }) => {
-  const days = daysUntilBirthday(customer)
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 border-t border-black/5 first:border-t-0">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="w-10 h-10 shrink-0 rounded-full bg-white border border-black/10 flex items-center justify-center">
-          <Cake size={17} className="text-accent-dark" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-[#0A0A0A] truncate">{customer.name}</p>
-          <p className="text-[11px] font-semibold text-gray-500">{formatPhone(customer.phone)}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <span className="text-xs font-bold text-gray-800 bg-gray-100 rounded-lg px-2.5 py-1">{formatBirthday(customer)}</span>
-        <span className={`text-[11px] font-bold ${days === 0 ? 'text-emerald-700' : 'text-gray-500'}`}>{daysUntilLabel(days)}</span>
-        <button
-          type="button"
-          onClick={() => onSend(customer)}
-          className="h-9 px-3.5 rounded-xl bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95"
-        >
-          <MessageCircle size={14} /> Send Offer
-        </button>
-        <button type="button" onClick={() => onEdit(customer)} aria-label="Edit" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
-          <Pencil size={14} />
-        </button>
-        <button type="button" onClick={() => onDelete(customer)} aria-label="Delete" className="w-9 h-9 rounded-xl border border-rose-100 flex items-center justify-center text-rose-500 hover:bg-rose-50 cursor-pointer">
-          <Trash2 size={14} />
-        </button>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-1.5 shadow-xs">
+        {pick('From', 'fromMonth', 'fromDay')}
+        {pick('To', 'toMonth', 'toDay')}
       </div>
     </div>
   )
@@ -253,7 +124,7 @@ const CustomerRow: React.FC<{
 
 // ───────────────────────── Panel ─────────────────────────
 export const BirthdayPanel: React.FC = () => {
-  const [subTab, setSubTab] = useState<SubTab>('calendar')
+  const [subTab, setSubTab] = useState<SubTab>('upcoming')
   const [customers, setCustomers] = useState<BirthdayCustomer[]>([])
   const [orderCustomers, setOrderCustomers] = useState<OrderCustomer[]>([])
   const [offers, setOffers] = useState<BirthdayOffer[]>([])
@@ -261,8 +132,8 @@ export const BirthdayPanel: React.FC = () => {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const [calFilter, setCalFilter] = useState<Filter>(ALL_FILTER)
-  const [listFilter, setListFilter] = useState<Filter>(ALL_FILTER)
+  const [filter, setFilter] = useState<Filter>({ ...ALL_FILTER, preset: 'today' })
+  const [pickedDay, setPickedDay] = useState<MonthDay | null>(null)
   const [calMonth, setCalMonth] = useState(() => new Date().getMonth() + 1)
   const [search, setSearch] = useState('')
 
@@ -307,29 +178,20 @@ export const BirthdayPanel: React.FC = () => {
   const selectedOffer = offers.find((o) => o.id === offerId) || null
   const dirty = template !== saved.template || offerId !== saved.offerId
 
-  const calRange = useMemo(() => rangeOf(calFilter), [calFilter])
-  const listRange = useMemo(() => rangeOf(listFilter), [listFilter])
-  const calList = useMemo(() => applyFilter(customers, calRange), [customers, calRange])
-  const listList = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const inRange = applyFilter(customers, listRange)
-    return q ? inRange.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '§')) : inRange
-  }, [customers, listRange, search])
-
-  const withoutBirthday = useMemo(() => {
+  /** A day picked on the calendar wins over the period buttons. */
+  const range = useMemo(() => (pickedDay ? { from: pickedDay, to: pickedDay } : rangeOf(filter)), [pickedDay, filter])
+  const matches = useMemo(() => applyFilter(customers, range), [customers, range])
+  const billCount = useMemo(() => new Map(orderCustomers.map((c) => [c.phone, c.orders])), [orderCustomers])
+  const missing = useMemo(() => {
     const known = new Set(customers.map((c) => c.phone))
-    const q = search.trim().toLowerCase()
-    return orderCustomers
-      .filter((c) => !known.has(c.phone))
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '§'))
-  }, [customers, orderCustomers, search])
-  const withoutBirthdayTotal = useMemo(() => {
-    const known = new Set(customers.map((c) => c.phone))
-    return orderCustomers.filter((c) => !known.has(c.phone)).length
+    return orderCustomers.filter((c) => !known.has(c.phone))
   }, [customers, orderCustomers])
+  const missingShown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return q ? missing.filter((c) => `${c.name} ${c.phone}`.toLowerCase().includes(q)) : missing
+  }, [missing, search])
 
-  const sampleName = (calList[0]?.name || 'Aarav').split(' ')[0]
-  const preview = buildBirthdayMessage(template, { name: sampleName, offer: selectedOffer?.title || '' })
+  const preview = buildBirthdayMessage(template, { name: (matches[0]?.name || 'Aarav').split(' ')[0], offer: selectedOffer?.title || '' })
 
   const sendOffer = (c: BirthdayCustomer) => {
     const message = buildBirthdayMessage(template, { name: c.name.split(' ')[0], offer: selectedOffer?.title || '' })
@@ -352,6 +214,7 @@ export const BirthdayPanel: React.FC = () => {
     const { error: err } = await birthdayService.deleteCustomer(c.id)
     if (err) return flash(err)
     setCustomers((prev) => prev.filter((p) => p.id !== c.id))
+    setModalOpen(false)
   }
 
   const saveSettings = async () => {
@@ -384,41 +247,31 @@ export const BirthdayPanel: React.FC = () => {
     setOfferId(null)
   }
 
-  const tabs: { id: SubTab; label: string }[] = [
-    { id: 'calendar', label: 'Calendar' },
-    { id: 'customers', label: 'Customers' },
-    { id: 'none', label: 'No Birthday' },
+  const today = monthDayOf(new Date())
+  const year = new Date().getFullYear()
+  const firstWeekday = new Date(year, calMonth - 1, 1).getDay()
+  const birthdayDays = new Set(customers.filter((c) => c.birth_month === calMonth).map((c) => c.birth_day))
+  const statCards = [
+    { label: "Today's Birthdays", value: customers.filter((c) => daysUntilBirthday(c) === 0).length, sub: 'Celebrate them today', Icon: Cake, tile: 'bg-accent/15 text-accent-dark' },
+    { label: 'Next 7 Days', value: customers.filter((c) => daysUntilBirthday(c) <= 6).length, sub: 'Coming up this week', Icon: Gift, tile: 'bg-blue-100 text-blue-600' },
+    { label: `In ${MONTH_NAMES[today.month - 1]}`, value: customers.filter((c) => c.birth_month === today.month).length, sub: 'Birthdays this month', Icon: MessageCircle, tile: 'bg-green-100 text-green-600' },
+    { label: 'Missing Birthday', value: missing.length, sub: 'Customers to update', Icon: UserPlus, tile: 'bg-red-100 text-red-600' },
   ]
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <div className="mx-auto w-full max-w-[1400px] space-y-5 pb-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
           <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">Birthday Celebrations</h2>
           <p className="text-xs text-black/70 font-semibold mt-1">Never miss a birthday. Send a personal offer on WhatsApp in one tap.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setLoading(true); void load() }} aria-label="Refresh" className="w-10 h-10 rounded-xl border border-black/10 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
-          <button
-            type="button"
-            onClick={() => openAdd()}
-            className="h-10 px-5 rounded-xl border-2 border-accent-dark bg-accent-dark text-white text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-          >
-            <UserPlus size={15} /> ADD CUSTOMER
-          </button>
-        </div>
+        <button type="button" onClick={() => openAdd()} className="inline-flex items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-accent-dark px-5 py-2 text-[11px] font-black uppercase tracking-wider text-white shadow-sm transition-all hover:brightness-90 active:scale-95 cursor-pointer">
+          <UserPlus size={16} /> Add Customer
+        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { label: 'Today', value: customers.filter((c) => daysUntilBirthday(c) === 0).length, sub: 'Wish them now', Icon: Cake, tile: 'bg-accent/15 text-accent-dark' },
-          { label: 'Next 7 Days', value: customers.filter((c) => daysUntilBirthday(c) <= 7).length, sub: 'Coming up', Icon: Gift, tile: 'bg-amber-100 text-amber-700' },
-          { label: 'This Month', value: customers.filter((c) => c.birth_month === new Date().getMonth() + 1).length, sub: `${customers.length} birthdays saved`, Icon: Users, tile: 'bg-blue-100 text-blue-600' },
-          { label: 'No Birthday', value: withoutBirthdayTotal, sub: 'Customers to ask', Icon: UserPlus, tile: 'bg-red-100 text-red-600' },
-        ].map((c) => (
+        {statCards.map((c) => (
           <div key={c.label} className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
@@ -430,271 +283,236 @@ export const BirthdayPanel: React.FC = () => {
         ))}
       </div>
 
-      {/* Sub tabs */}
-      <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
-        <span className="px-2 text-[9px] font-black uppercase tracking-wider text-black">View:</span>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              setSubTab(t.id)
-              setSearch('')
-            }}
-            className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all ${
-              subTab === t.id ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'
-            }`}
-          >
-            {t.label}
-            {t.id === 'none' && withoutBirthdayTotal > 0 && (
-              <span className="ml-1.5 text-[10px] font-black bg-gray-200 text-gray-700 rounded-full px-1.5 py-0.5">{withoutBirthdayTotal}</span>
-            )}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xs">
+          <span className="px-2 text-[9px] font-black uppercase tracking-wider text-black">View:</span>
+          {([['upcoming', 'Birthdays'], ['none', `No Birthday (${missing.length})`]] as [SubTab, string][]).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setSubTab(id)}
+              className={`whitespace-nowrap rounded-xl px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${subTab === id ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {subTab === 'upcoming' && (
+          <RangePicker filter={filter} active={pickedDay ? 'custom' : filter.preset} onChange={(f) => { setPickedDay(null); setFilter(f) }} />
+        )}
       </div>
 
-      {error && <div className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-3 rounded-xl">{error}</div>}
-      {notice && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[9998] bg-accent-dark text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl">
-          {notice}
-        </div>
-      )}
+      {error && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">{error}</div>}
+      {notice && <div className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-xs font-bold text-accent-dark">{notice}</div>}
 
-      {/* ───── Calendar ───── */}
-      {subTab === 'calendar' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_360px] gap-5 items-start">
-          <div className="space-y-5">
-            <MonthGrid
-              month={calMonth}
-              onMonth={setCalMonth}
-              customers={customers}
-              range={calRange}
-              onPickDay={(m, d) =>
-                setCalFilter({ preset: 'custom', fromMonth: String(m), fromDay: String(d), toMonth: String(m), toDay: String(d) })
-              }
-              onToday={() => {
-                setCalMonth(new Date().getMonth() + 1)
-                setCalFilter({ ...ALL_FILTER, preset: 'today' })
-              }}
-            />
-            <div className={`${cardCls} p-4`}>
-              <h3 className="text-sm font-black text-[#0A0A0A] mb-3">Pick a date or range</h3>
-              <RangeFilter filter={calFilter} onChange={setCalFilter} />
+      {subTab === 'upcoming' && (
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)_360px]">
+          {/* Calendar */}
+          <div className={boxCls}>
+            <div className="flex items-center justify-between border-b border-accent/40 bg-gradient-to-r from-accent/20 via-white to-accent/20 px-4 py-3">
+              <button type="button" onClick={() => setCalMonth((m) => (m === 1 ? 12 : m - 1))} aria-label="Previous month" className="flex h-8 w-8 items-center justify-center rounded-lg text-accent-dark transition-colors hover:bg-accent/20 cursor-pointer"><ChevronLeft size={16} /></button>
+              <div className="text-center">
+                <p className="text-sm font-black tracking-wide text-black">{MONTH_NAMES[calMonth - 1]}</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-accent-dark">{birthdayDays.size} birthday day{birthdayDays.size === 1 ? '' : 's'}</p>
+              </div>
+              <button type="button" onClick={() => setCalMonth((m) => (m === 12 ? 1 : m + 1))} aria-label="Next month" className="flex h-8 w-8 items-center justify-center rounded-lg text-accent-dark transition-colors hover:bg-accent/20 cursor-pointer"><ChevronRight size={16} /></button>
+            </div>
+            <div className="p-4">
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="pb-1 text-[9px] font-black uppercase text-black/40">{d}</span>)}
+                {Array.from({ length: firstWeekday }, (_, i) => <span key={`b${i}`} />)}
+                {Array.from({ length: daysInMonth(calMonth) }, (_, i) => {
+                  const d = i + 1
+                  const picked = pickedDay?.month === calMonth && pickedDay.day === d
+                  const isToday = today.month === calMonth && today.day === d
+                  const has = birthdayDays.has(d)
+                  return (
+                    <button key={d} type="button" onClick={() => setPickedDay(picked ? null : { month: calMonth, day: d })}
+                      className={`relative aspect-square rounded-lg text-xs font-black transition-colors cursor-pointer ${picked || isToday ? 'bg-accent-dark text-white' : has ? 'bg-accent/15 text-accent-dark hover:bg-accent/25' : 'text-black hover:bg-black/5'}`}>
+                      {d}
+                      {has && <span className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${picked || isToday ? 'bg-white' : 'bg-accent-dark'}`} />}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-3">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold text-black/50"><span className="h-2 w-2 rounded-sm bg-accent/40" /> Has birthdays</p>
+                <button type="button" onClick={() => { setCalMonth(today.month); setPickedDay(today) }} className="rounded-lg border border-black/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider hover:bg-accent-dark hover:text-white transition-colors cursor-pointer">Today</button>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-5 min-w-0 xl:contents">
-            <div className={`${cardCls} min-w-0`}>
-              <div className="p-4 pb-3">
-                <h3 className="text-sm font-black text-[#0A0A0A]">Birthdays ({calList.length})</h3>
-                <p className="text-xs text-gray-500 font-semibold mt-0.5">Pick a date or range on the left, then tap Send Offer on a customer.</p>
+          {/* List */}
+          <div className={`${boxCls} min-w-0`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+              <div>
+                <h3 className="text-base font-black text-black">Birthdays <span className="ml-1 rounded-full bg-accent-dark px-2 py-0.5 text-[10px] font-black text-white">{matches.length}</span></h3>
+                <p className="mt-0.5 text-[11px] font-medium text-black/60">
+                  {pickedDay ? `Showing ${pickedDay.day} ${MONTH_NAMES[pickedDay.month - 1]}` : 'Pick a day on the calendar or a period above'}
+                </p>
               </div>
-              {calList.length === 0 ? (
-                <p className="px-4 pb-5 text-sm text-gray-500 font-semibold">No birthdays found for this range.</p>
-              ) : (
-                <div>
-                  {calList.map((c) => (
-                    <CustomerRow key={c.id} customer={c} onSend={sendOffer} onEdit={(x) => openAdd(x)} onDelete={handleDelete} />
-                  ))}
+              <button type="button" onClick={() => exportBirthdaysToCSV(matches)} disabled={matches.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-accent-dark transition-colors hover:bg-accent/10 disabled:opacity-40 cursor-pointer">
+                <Download size={13} /> Export CSV
+              </button>
+            </div>
+            <div className="max-h-[34rem] divide-y divide-black/5 overflow-y-auto">
+              {matches.map((c) => {
+                const left = daysUntilBirthday(c)
+                const isToday = left === 0
+                const turning = c.birth_year ? year + (new Date(year, c.birth_month - 1, c.birth_day) < new Date(year, today.month - 1, today.day) ? 1 : 0) - c.birth_year : null
+                const bills = billCount.get(c.phone) || 0
+                return (
+                  <div key={c.id} className={`flex flex-wrap items-center gap-3 px-5 py-3.5 ${isToday ? 'bg-gradient-to-r from-accent/10 to-transparent' : 'hover:bg-black/[0.02]'}`}>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-black ${isToday ? 'bg-gradient-to-br from-accent-light via-accent to-accent-dark text-black' : 'bg-accent-dark text-white'}`}>{initials(c.name)}</span>
+                    <div className="min-w-[160px] flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="min-w-0 truncate text-sm font-black text-black">{c.name || 'Unnamed customer'}</p>
+                        <span className={`shrink-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider ${isToday ? 'border-accent-dark bg-accent-dark text-white' : left <= 7 ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-black/10 bg-white text-black/60'}`}>
+                          {isToday ? 'Today' : left === 1 ? 'Tomorrow' : `In ${left} days`}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-black/55">
+                        <span className="font-mono font-bold text-black/65">{formatPhone(c.phone)}</span>
+                        <span className="text-black/20">•</span>
+                        <span className="whitespace-nowrap font-black text-black">🎂 {formatBirthday({ ...c, birth_year: null })}</span>
+                        <span className="text-black/20">•</span>
+                        <span className="whitespace-nowrap">{turning ? `Turns ${turning}` : 'Age not known'} · {bills} bill{bills === 1 ? '' : 's'}</span>
+                      </p>
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                      <button type="button" onClick={() => openAdd(c)} title="Edit birthday" className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 bg-white text-black transition-colors hover:bg-accent-dark hover:text-white cursor-pointer">
+                        <Pencil size={13} />
+                      </button>
+                      <button type="button" onClick={() => sendOffer(c)} title="Send the birthday message on WhatsApp"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 text-[10px] font-black uppercase tracking-wider text-white transition-colors hover:bg-emerald-600 cursor-pointer">
+                        <MessageCircle size={13} /> Wish
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              {matches.length === 0 && (
+                <div className="flex flex-col items-center px-5 py-14 text-center">
+                  <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-dark"><Cake size={24} /></span>
+                  <p className="text-sm font-black text-black">{loading ? 'Loading…' : 'No birthdays in this period'}</p>
+                  {!loading && <p className="mt-1 text-[11px] font-medium text-black/50">Try another day or period, or add a customer&apos;s birthday.</p>}
                 </div>
               )}
             </div>
-
-            <div className={`${cardCls} min-w-0 p-4 sm:p-5 xl:!mt-0`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
-                    <Gift size={18} className="text-gray-700" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#0A0A0A]">Birthday Offer</h3>
-                    <p className="text-xs text-gray-500 font-semibold">Sent on WhatsApp when you tap "Send Offer".</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void saveSettings()}
-                  disabled={!dirty || savingSettings}
-                  className="h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer bg-accent-dark text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
-                >
-                  <Save size={14} /> {savingSettings ? 'Saving…' : 'Save'}
-                </button>
-              </div>
-
-              <div className="mt-4">
-                <span className={labelCls}>Select offer</span>
-                <div className="flex items-center gap-2">
-                  <select
-                    className={`${selectCls} flex-1`}
-                    value={offerId || ''}
-                    onChange={(e) => {
-                      setOfferId(e.target.value || null)
-                      setOfferEditor(null)
-                    }}
-                  >
-                    <option value="">No offer (just wish them)</option>
-                    {offers.map((o) => (
-                      <option key={o.id} value={o.id}>{o.title}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={!selectedOffer}
-                    onClick={() => selectedOffer && setOfferEditor({ mode: 'edit', text: selectedOffer.title })}
-                    aria-label="Edit offer"
-                    className="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!selectedOffer}
-                    onClick={() => void deleteOffer()}
-                    aria-label="Delete offer"
-                    className="w-10 h-10 rounded-xl border border-rose-100 flex items-center justify-center text-rose-500 hover:bg-rose-50 disabled:opacity-40 cursor-pointer"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-
-                {offerEditor ? (
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      autoFocus
-                      value={offerEditor.text}
-                      onChange={(e) => setOfferEditor({ ...offerEditor, text: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Enter' && void submitOffer()}
-                      placeholder="e.g. Flat 20% off on your birthday week"
-                      className="h-10 flex-1 px-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
-                    />
-                    <button type="button" onClick={() => void submitOffer()} className="h-10 px-4 rounded-xl bg-accent-dark text-white text-xs font-bold cursor-pointer">
-                      {offerEditor.mode === 'add' ? 'Add' : 'Update'}
-                    </button>
-                    <button type="button" onClick={() => setOfferEditor(null)} aria-label="Cancel" className="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center cursor-pointer">
-                      <X size={14} />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setOfferEditor({ mode: 'add', text: '' })}
-                    className="mt-2 w-full h-10 rounded-xl border border-dashed border-black/10 text-xs font-bold text-gray-800 inline-flex items-center justify-center gap-1.5 hover:bg-gray-50 cursor-pointer"
-                  >
-                    <Plus size={14} /> Add Offer
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-4">
-                <span className={labelCls}>Customize message</span>
-                <textarea
-                  value={template}
-                  onChange={(e) => setTemplate(e.target.value)}
-                  rows={8}
-                  className="w-full p-3 rounded-xl border border-black/10 text-sm font-medium text-gray-900 outline-none focus:border-accent resize-y"
-                />
-                <div className="mt-1 flex items-center justify-between gap-2 flex-wrap">
-                  <p className="text-[11px] text-gray-500 font-semibold">
-                    Use <b>{'{name}'}</b> for the customer's name and <b>{'{offer}'}</b> for the selected offer.
-                  </p>
-                  <button type="button" onClick={() => setTemplate(DEFAULT_BIRTHDAY_TEMPLATE)} className="text-[11px] font-bold text-gray-600 underline cursor-pointer">
-                    Reset message
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                <span className={labelCls}>Message preview</span>
-                <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">{preview}</p>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
 
-      {/* ───── Customers ───── */}
-      {subTab === 'customers' && (
-        <div className="space-y-5">
-          <div className={`${cardCls} p-4 sm:p-5`}>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="text-sm font-black text-[#0A0A0A]">Filter by upcoming birthday</h3>
-              <button
-                type="button"
-                disabled={listList.length === 0}
-                onClick={() => exportBirthdaysToCSV(listList)}
-                className="h-9 px-3.5 rounded-xl border border-black/10 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
-              >
-                <Download size={14} /> Export CSV
+          {/* Offer and message */}
+          <div className="space-y-4 rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-dark text-white"><Gift size={18} /></span>
+                <div>
+                  <h3 className="text-base font-black text-black">Birthday Offer</h3>
+                  <p className="mt-0.5 text-[11px] font-medium text-black/60">Sent when you tap &quot;Wish&quot;.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => void saveSettings()} disabled={!dirty || savingSettings}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-dark px-3 py-2 text-[10px] font-black uppercase tracking-wider text-white transition-colors hover:brightness-90 disabled:bg-gray-100 disabled:text-gray-400 cursor-pointer">
+                <Save size={13} /> {savingSettings ? 'Saving…' : 'Save'}
               </button>
             </div>
-            <RangeFilter filter={listFilter} onChange={setListFilter} />
-          </div>
 
-          <div className={cardCls}>
-            <div className="p-3 border-b border-black/5 relative">
-              <Search size={14} className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name or number"
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
-              />
+            <div>
+              <p className={capCls}>Offer</p>
+              {offerEditor ? (
+                <div className="flex gap-2">
+                  <input autoFocus className={fieldCls} placeholder="e.g. 15% off on shirts" value={offerEditor.text}
+                    onChange={(e) => setOfferEditor({ ...offerEditor, text: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void submitOffer() }} />
+                  <button type="button" onClick={() => void submitOffer()} className="rounded-xl bg-accent-dark px-3 text-[10px] font-black uppercase tracking-wider text-white hover:brightness-90 cursor-pointer">Save</button>
+                  <button type="button" onClick={() => setOfferEditor(null)} aria-label="Cancel" className="rounded-xl border border-black/10 px-2.5 text-black/60 hover:bg-black/5 cursor-pointer"><X size={15} /></button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <select className={`${fieldCls} cursor-pointer`} value={offerId || ''} onChange={(e) => setOfferId(e.target.value || null)}>
+                      <option value="">{offers.length === 0 ? 'No offers yet. Add one' : 'No offer (just wish them)'}</option>
+                      {offers.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
+                    </select>
+                    <button type="button" onClick={() => selectedOffer && setOfferEditor({ mode: 'edit', text: selectedOffer.title })} disabled={!selectedOffer} title="Edit offer"
+                      className="rounded-xl border border-black/10 px-2.5 text-black hover:bg-black/5 disabled:opacity-40 cursor-pointer"><Pencil size={14} /></button>
+                    <button type="button" onClick={() => void deleteOffer()} disabled={!selectedOffer} title="Delete offer"
+                      className="rounded-xl border border-red-200 bg-red-50 px-2.5 text-red-600 hover:bg-red-100 disabled:opacity-40 cursor-pointer"><Trash2 size={14} /></button>
+                  </div>
+                  <button type="button" onClick={() => setOfferEditor({ mode: 'add', text: '' })}
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent-dark/50 py-2 text-[10px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/5 cursor-pointer">
+                    <Plus size={13} /> Add Offer
+                  </button>
+                </>
+              )}
             </div>
-            {listList.length === 0 ? (
-              <p className="p-6 text-sm text-gray-500 font-semibold">No birthdays found for this range.</p>
-            ) : (
-              listList.map((c) => <CustomerRow key={c.id} customer={c} onSend={sendOffer} onEdit={(x) => openAdd(x)} onDelete={handleDelete} />)
-            )}
+
+            <div>
+              <p className={capCls}>Message</p>
+              <textarea rows={6} className={`${fieldCls} font-medium leading-relaxed`} value={template} onChange={(e) => setTemplate(e.target.value)} />
+              <p className="mt-1 text-[10px] font-medium text-black/50">
+                Use <b>{'{name}'}</b>, <b>{'{offer}'}</b>, <b>{'{shop}'}</b>, <b>{'{phone}'}</b>, <b>{'{instagram}'}</b>.
+                {template !== DEFAULT_BIRTHDAY_TEMPLATE && (
+                  <button type="button" onClick={() => setTemplate(DEFAULT_BIRTHDAY_TEMPLATE)} className="ml-2 font-bold underline cursor-pointer">Reset message</button>
+                )}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-[#ECE5DD] p-3">
+              <p className="mb-2 text-[9px] font-black uppercase tracking-wider text-black/60">WhatsApp Preview</p>
+              <div className="ml-auto max-w-[92%] rounded-xl rounded-tr-sm bg-[#DCF8C6] px-3 py-2 shadow-sm">
+                <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-black">{preview}</p>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ───── No birthday ───── */}
       {subTab === 'none' && (
-        <div className={cardCls}>
-          <div className="p-4 sm:p-5 border-b border-black/5">
-            <h3 className="text-sm font-black text-[#0A0A0A]">Customers without a birthday ({withoutBirthdayTotal})</h3>
-            <p className="text-xs text-gray-500 font-semibold mt-0.5">People who bought from you but have no birthday saved yet. Ask them and add it.</p>
-            {withoutBirthdayTotal > 0 && (
-              <div className="mt-3 relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name or number"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
-                />
-              </div>
-            )}
+        <div className={boxCls}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+            <div>
+              <h3 className="text-base font-black text-black">Customers without a birthday</h3>
+              <p className="mt-0.5 text-[11px] font-medium text-black/60">Add their birthday so you can wish them with an offer.</p>
+            </div>
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or number..."
+                className="w-60 rounded-xl border border-black/10 py-2 pl-8 pr-3 text-xs font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+            </div>
           </div>
-          {withoutBirthdayTotal === 0 ? (
-            <p className="p-5 text-sm text-gray-500 font-semibold">Every customer who has bought has a birthday saved.</p>
-          ) : withoutBirthday.length === 0 ? (
-            <p className="p-5 text-sm text-gray-500 font-semibold">No customers match your search.</p>
-          ) : (
-            withoutBirthday.slice(0, 300).map((c) => (
-              <div key={c.phone} className="flex items-center justify-between gap-3 px-4 py-3 border-t border-black/5 first:border-t-0">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#0A0A0A] truncate">{c.name || 'Unnamed customer'}</p>
-                  <p className="text-[11px] font-semibold text-gray-500">{formatPhone(c.phone)}</p>
+          <div className="max-h-[36rem] divide-y divide-black/5 overflow-y-auto">
+            {missingShown.slice(0, 300).map((c) => (
+              <div key={c.phone} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-black/[0.02]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-xs font-black text-black/60">{initials(c.name)}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-black text-black">{c.name || 'Unnamed customer'}</p>
+                    <p className="text-[11px] font-semibold text-black/50">
+                      <span className="font-mono">{formatPhone(c.phone)}</span> · {c.orders} bill{c.orders === 1 ? '' : 's'}
+                      {c.lastPurchase ? ` · last ${new Date(c.lastPurchase).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openAdd({ name: c.name, phone: c.phone })}
-                  className="h-9 px-3.5 rounded-xl border border-black/10 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 shrink-0 cursor-pointer"
-                >
-                  <Cake size={14} /> Add birthday
+                <button type="button" onClick={() => openAdd({ name: c.name, phone: c.phone })} className="inline-flex items-center gap-1.5 rounded-lg border-2 border-accent-dark px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 cursor-pointer">
+                  <Cake size={13} /> Add Birthday
                 </button>
               </div>
-            ))
-          )}
-          {withoutBirthday.length > 300 && (
-            <p className="px-4 py-3 text-[11px] font-semibold text-gray-500 border-t border-black/5">Showing the 300 most recent. Search to find others.</p>
-          )}
+            ))}
+            {missingShown.length === 0 && (
+              <p className="px-5 py-12 text-center text-xs font-bold text-black/50">
+                {loading ? 'Loading…' : missing.length === 0 ? 'Every customer who has bought has a birthday saved.' : 'No customers match your search.'}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
-      {modalOpen && <BirthdayCustomerModal onClose={() => setModalOpen(false)} onSaved={handleSaved} customer={modalCustomer} />}
+      {modalOpen && (
+        <BirthdayCustomerModal
+          onClose={() => setModalOpen(false)}
+          onSaved={handleSaved}
+          customer={modalCustomer}
+          onDelete={modalCustomer?.id ? () => void handleDelete(modalCustomer as BirthdayCustomer) : undefined}
+        />
+      )}
     </div>
   )
 }

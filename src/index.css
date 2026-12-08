@@ -454,10 +454,10 @@
   min-width: 0;
 }
 @media (min-width: 640px) {
-  .analytics-cards > * { flex-basis: calc(50% - 0.625rem); }
+  .analytics-cards > * { flex-basis: calc(50% - 0.5rem); }
 }
 @media (min-width: 1024px) {
-  .analytics-cards > * { flex-basis: calc(33.333% - 0.834rem); }
+  .analytics-cards > * { flex-basis: calc(33.333% - 0.667rem); }
 }
 .analytics-cards > .is-open {
   flex-basis: 100%;

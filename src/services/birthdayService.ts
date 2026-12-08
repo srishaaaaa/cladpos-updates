@@ -15,6 +15,8 @@ export interface BirthdaySettings {
 export interface OrderCustomer {
   name: string
   phone: string // 91XXXXXXXXXX
+  orders: number
+  lastPurchase: string
 }
 
 export interface BirthdayInput {
@@ -93,11 +95,16 @@ export const birthdayService = {
       .limit(5000)
     if (error) return { data: null, error: error.message }
     const seen = new Map<string, OrderCustomer>()
-    for (const row of (data || []) as { customer_name: string | null; phone: string | null }[]) {
+    for (const row of (data || []) as { customer_name: string | null; phone: string | null; created_at: string | null }[]) {
       const phone = row.phone ? normalizePhone(row.phone) : null
-      if (!phone || seen.has(phone)) continue
+      if (!phone) continue
+      const known = seen.get(phone)
+      if (known) {
+        known.orders += 1
+        continue
+      }
       const name = (row.customer_name || '').trim()
-      seen.set(phone, { name: !name || /^(walk-in customer|customer)$/i.test(name) ? '' : name, phone })
+      seen.set(phone, { name: !name || /^(walk-in customer|customer)$/i.test(name) ? '' : name, phone, orders: 1, lastPurchase: row.created_at || '' })
     }
     return { data: [...seen.values()], error: null }
   },
