@@ -3235,7 +3235,7 @@ export default function Dashboard() {
                 <p className="text-xs font-semibold text-gray-600">{searchLoading ? l('Searching…', 'தேடுகிறது…') : l('Manage and track past invoices', 'பழைய பில்களை நிர்வகிக்கவும்')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-0.5 rounded-full border border-black/10 bg-white p-0.5">
+                <div className="flex items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1">
                   <span className="px-2 text-[9px] font-black uppercase tracking-wider text-gray-500">Period:</span>
                   {(() => {
                     const yr = new Date().getFullYear()
@@ -3250,7 +3250,7 @@ export default function Dashboard() {
                     ]
                     return pills.map(pl => (
                       <button key={pl.key} type="button" onClick={pl.go}
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${pl.active ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-100'}`}>{pl.text}</button>
+                        className={`rounded-xl px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer transition-all ${pl.active ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>{pl.text}</button>
                     ))
                   })()}
                 </div>
@@ -3261,21 +3261,21 @@ export default function Dashboard() {
                     <input type="date" value={search.dateTo} min={search.dateFrom || undefined} onChange={e => { setDatePreset('custom'); setSearch(sv => ({ ...sv, dateTo: e.target.value })) }} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
                 </div>
                 <button type="button" onClick={() => exportCSV(filteredSearchResults)} disabled={filteredSearchResults.length === 0}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-black/5 disabled:opacity-40"><Download size={13} /> Export CSV</button>
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40"><Download size={16} /> Export CSV</button>
               </div>
             </div>
 
             <form onSubmit={runSearch} className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Search Order ID</span>
-                <span className="relative block"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" />
-                  <input className="h-8 w-full rounded-lg border border-black/10 bg-white pl-8 pr-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.invoiceNo} onChange={e => setSearch(sv => ({ ...sv, invoiceNo: e.target.value }))} placeholder="e.g. INV-..." /></span></label>
+                <span className="relative block"><Search size={14} className="absolute left-3 top-3 text-gray-400" />
+                  <input className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent pl-9 pr-3" value={search.invoiceNo} onChange={e => setSearch(sv => ({ ...sv, invoiceNo: e.target.value }))} placeholder="e.g. INV-..." /></span></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Name</span>
-                <input className="h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.customerName} onChange={e => setSearch(sv => ({ ...sv, customerName: e.target.value }))} placeholder="Search name..." /></label>
+                <input className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3" value={search.customerName} onChange={e => setSearch(sv => ({ ...sv, customerName: e.target.value }))} placeholder="Search name..." /></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Phone</span>
-                <input className="h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.phone} inputMode="tel" onChange={e => setSearch(sv => ({ ...sv, phone: e.target.value }))} placeholder="Search phone..." /></label>
+                <input className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3" value={search.phone} inputMode="tel" onChange={e => setSearch(sv => ({ ...sv, phone: e.target.value }))} placeholder="Search phone..." /></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Order Source</span>
-                <select value={billTypeFilter} onChange={e => setBillTypeFilter(e.target.value as typeof billTypeFilter)} className="h-8 w-full cursor-pointer rounded-lg border border-black/10 bg-white px-2 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent">
-                  <option value="all">All Sources</option><option value="offline">Offline</option><option value="online">Online</option><option value="manual">Manual</option>
+                <select value={billTypeFilter} onChange={e => setBillTypeFilter(e.target.value as typeof billTypeFilter)} className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3 font-bold cursor-pointer">
+                  <option value="all">All Sources</option><option value="online">Online Orders</option><option value="offline">Offline POS</option><option value="manual">Manual</option>
                 </select></label>
               {(activeHistoryFiltersCount > 0 || historyQuickSearch) && (
                 <div className="flex items-center justify-between sm:col-span-2 lg:col-span-4 border-t border-black/5 pt-2">

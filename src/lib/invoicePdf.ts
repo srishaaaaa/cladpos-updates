@@ -2,7 +2,6 @@ import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from './me
 import { amountInWords, gstBreakup, invoiceTerms } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
-import html2canvas from 'html2canvas'
 import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_LOGO, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
 import { formatCurrency, formatQuantityDisplay, normalizeStructuredOrderItem, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
@@ -194,45 +193,4 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
 
 export function invoicePdfFile(data: InvoicePdfData): File {
   return new File([createInvoicePdf(data)], `Invoice-${formatInvoiceNo(data.invoiceNo)}.pdf`, { type: 'application/pdf' })
-}
-
-/** Captures the rendered invoice so the downloaded PDF matches the visible view and anchors footer to the bottom. */
-export async function invoicePdfFileFromElement(
-  element: HTMLElement,
-  invoiceNo: string,
-): Promise<File> {
-  const formattedNo = formatInvoiceNo(invoiceNo)
-  await document.fonts?.ready
-
-  const invoiceRoot = (element.querySelector('#invoice-print-root') as HTMLElement) || element
-
-  // Capture at real DOM size — do NOT force a minimum height that causes multi-page output
-  const prevOverflow = (element as HTMLElement).style.overflow
-  element.style.overflow = 'visible'
-
-  try {
-    const canvas = await html2canvas(element, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight,
-    })
-
-    // Compute real content height in mm at A4 width
-    const pageWidthMm = 210
-    const imageHeightMm = (canvas.height * pageWidthMm) / canvas.width
-
-    // If the invoice fits within one A4 page (or is close), clamp it to A4
-    // Otherwise, create a custom-height single page so it never cuts mid-content
-    const pdfHeight = imageHeightMm <= 297 ? 297 : imageHeightMm
-
-    const doc = new jsPDF({ unit: 'mm', format: [pageWidthMm, pdfHeight], orientation: 'portrait' })
-    doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageWidthMm, imageHeightMm, undefined, 'FAST')
-
-    return new File([doc.output('blob')], `Invoice-${formattedNo}.pdf`, { type: 'application/pdf' })
-  } finally {
-    element.style.overflow = prevOverflow
-  }
 }

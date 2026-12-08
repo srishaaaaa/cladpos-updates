@@ -327,7 +327,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     ['Completed Deposits', analytics.completed, CheckCircle2, 'text-emerald-600 bg-emerald-50'],
   ] as const
   const periods: [DateFilter, string][] = [['all', 'All Time'], ['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['year', 'This Year']]
-  const small = 'h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none transition focus:border-accent'
+  const small = 'w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3 transition'
   const th = 'px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#0A0A0A] whitespace-nowrap'
   const iconBtn = 'w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
 
@@ -338,12 +338,12 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         <p className="text-xs font-semibold text-gray-600">Manage deposits and collect balances</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-0.5 rounded-full border border-black/10 bg-white p-0.5">
+        <div className="flex items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1">
           <span className="px-2 text-[9px] font-black uppercase tracking-wider text-gray-500">Period:</span>
           {periods.map(([value, text]) => {
             const active = !customRange && dateFilter === value
             return <button key={value} type="button" onClick={() => { setDateFilter(value); setDateFrom(''); setDateTo('') }}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${active ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-100'}`}>{text}</button>
+              className={`rounded-xl px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap cursor-pointer transition-all ${active ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>{text}</button>
           })}
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-black/10 bg-white px-2 py-1">
@@ -352,7 +352,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
           <label className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-gray-500">To
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
         </div>
-        <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-black/5"><Download size={13} /> Export CSV</button>
+        <button type="button" onClick={exportCsv} className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40"><Download size={16} /> Export CSV</button>
       </div>
     </div>
 
@@ -373,14 +373,14 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
 
     <div className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Search Deposit ID</span>
-        <span className="relative block"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" /><input className={`${small} pl-8`} value={depositSearch} onChange={e => setDepositSearch(e.target.value)} placeholder="e.g. DEP-..." /></span></label>
+        <span className="relative block"><Search size={14} className="absolute left-3 top-3 text-gray-400" /><input className={`${small} !pl-9`} value={depositSearch} onChange={e => setDepositSearch(e.target.value)} placeholder="e.g. DEP-..." /></span></label>
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Name</span>
         <input className={small} value={nameSearch} onChange={e => setNameSearch(e.target.value)} placeholder="Search name..." /></label>
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Phone</span>
         <input className={small} value={phoneSearch} onChange={e => setPhoneSearch(e.target.value)} placeholder="Search phone..." inputMode="tel" /></label>
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Order Status</span>
         <select className={`${small} cursor-pointer`} value={statusFilter} onChange={e => setStatusFilter(e.target.value as StatusFilter)}>
-          <option value="all">All Statuses</option><option value="pending">Pending</option><option value="ready">Ready to Collect</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+          <option value="all">All Statuses</option><option value="pending">Pending</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
         </select></label>
     </div>
 

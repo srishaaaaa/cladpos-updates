@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { Invoice } from '../components/Invoice'
-import { Printer, ArrowLeft, MessageCircle, RefreshCw, Search, Copy, Check, Download } from 'lucide-react'
+import { useAdminAuthStore } from '../store/store'
+import { Printer, ArrowLeft, RefreshCw, Search, Copy, Check } from 'lucide-react'
 import { invoicePropsFromRow, printInvoice } from '../lib/invoicePrint'
-import { invoicePdfFile, invoicePdfFileFromElement } from '../lib/invoicePdf'
-import { isUuid, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
-import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
-import { toWhatsAppUrl } from '../lib/phone'
-import { forceUnlockScroll } from '../lib/scrollLock'
-import { loyaltyFromOrderRow, manualWithoutLoyalty } from '../lib/loyaltyReceipt'
-import { memberFromOrderRow } from '../lib/memberReceipt'
+import { isUuid, formatInvoiceNo } from '../lib/retail'
 
 export function extractInvoiceCandidates(rawInput: string): string[] {
   if (!rawInput) return []
@@ -128,7 +123,7 @@ export default function DigitalInvoice() {
   const [error, setError] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [copied, setCopied] = useState(false)
-  const invoiceElementRef = useRef<HTMLDivElement>(null)
+  const isStaff = useAdminAuthStore((state) => state.isLoggedIn)
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -370,93 +365,6 @@ export default function DigitalInvoice() {
     )
   }
 
-  const invoiceItems = (Array.isArray(invoice.items) ? invoice.items : [])
-    .map((item: Record<string, unknown>) => normalizeStructuredOrderItem(item))
-  const subtotal = invoiceItems.reduce((sum: number, item: ReturnType<typeof normalizeStructuredOrderItem>) => sum + item.line_total, 0)
-
-  const downloadPdf = async () => {
-    if (!invoiceElementRef.current) return
-    const file = await invoicePdfFileFromElement(invoiceElementRef.current, invoice.invoice_no)
-    const url = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = file.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
-  const shareViaWhatsApp = async () => {
-    const items = invoiceItems.map((item: ReturnType<typeof normalizeStructuredOrderItem>) => ({
-      name: item.name,
-      qty: item.quantity,
-      unit: item.unit,
-      unitType: item.unit_type,
-      rate: item.base_price,
-      lineTotal: item.line_total,
-    }))
-    const message = buildProfessionalWhatsAppMessage({
-      customerName: invoice.customer_name,
-      phone: invoice.phone,
-      invoiceNumber: invoice.invoice_no,
-      invoiceDate: invoice.created_at,
-      items,
-      subtotal,
-      couponDiscount: invoice.discount_amount,
-      manualDiscountAmount: invoice.manual_discount_amount,
-      shipping: invoice.delivery_charge,
-      gstAmount: invoice.total_gst || invoice.gst_amount || 0,
-      total: invoice.total,
-      paymentMode: invoice.payment_mode || invoice.payment_method,
-    })
-
-    const file = invoiceElementRef.current
-      ? await invoicePdfFileFromElement(invoiceElementRef.current, invoice.invoice_no)
-      : invoicePdfFile({
-          invoiceNo: invoice.invoice_no,
-          date: invoice.created_at,
-          customerName: invoice.customer_name,
-          phone: invoice.phone,
-          address: invoice.address,
-          items: invoiceItems as unknown as Array<Record<string, unknown>>,
-          subtotal,
-          shipping: Number(invoice.delivery_charge || 0),
-          total: Number(invoice.total || 0),
-          discountAmount: Number(invoice.discount_amount || 0),
-          manualDiscountAmount: Number(invoice.manual_discount_amount || 0),
-          gstAmount: Number(invoice.total_gst || invoice.gst_amount || 0),
-          gstInclusiveRate: Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0),
-          couponCode: invoice.coupon_code || undefined,
-          paymentMode: invoice.payment_mode || invoice.payment_method || undefined,
-        })
-
-    // the message already carries the link to this invoice page, so no PDF is uploaded or stored
-    const whatsappMessage = message
-
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: `Invoice ${invoice.invoice_no}`, text: whatsappMessage })
-        return
-      } catch (err: unknown) {
-        if (typeof err === 'object' && err !== null && 'name' in err && (err as { name: string }).name === 'AbortError') {
-          return
-        }
-      } finally {
-        // Ensure scroll is never left locked after share sheet closes (works even on cancel)
-        forceUnlockScroll()
-      }
-    }
-
-    const downloadUrl = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = downloadUrl
-    link.download = file.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
-    // Force-unlock scroll before navigating to WhatsApp so returning to the app never freezes scrolling
-    forceUnlockScroll()
-    window.location.href = toWhatsAppUrl(invoice.phone, whatsappMessage)
-  }
-
   const bill = invoicePropsFromRow(invoice)
   const copyLink = () => {
     void navigator.clipboard?.writeText(window.location.href.split('?')[0]).then(() => {
@@ -464,80 +372,29 @@ export default function DigitalInvoice() {
       setTimeout(() => setCopied(false), 2000)
     })
   }
+  const plain = 'inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-zinc-200 px-3 py-1.5 text-xs font-medium transition-colors'
 
   return (
-    <div className="min-h-[100dvh] overflow-y-auto bg-[#f9faf6] font-sans pb-12 print:bg-white print:pb-0 print:h-auto print:min-h-0 print:overflow-visible print:m-0 print:p-0">
-      {/* Top action bar */}
-      <div className="bg-[#f9faf6]/95 backdrop-blur-md p-4 sticky top-0 z-50 print:hidden flex items-center justify-between max-w-4xl mx-auto pt-[calc(env(safe-area-inset-top)+0.75rem)] border-b border-accent-light/30">
-        <button
-          onClick={handleBack}
-          className="flex items-center gap-2 text-[#0A0A0A] hover:text-accent font-semibold text-sm transition-colors bg-white border border-accent-light px-4 py-2 rounded-full shadow-sm cursor-pointer min-h-[44px]"
-        >
-          <ArrowLeft size={16} /> Back
-        </button>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={downloadPdf}
-            className="flex items-center gap-1.5 bg-white text-zinc-800 border border-zinc-200 px-3 py-1.5 rounded-sm font-medium text-xs hover:bg-zinc-50 transition-colors cursor-pointer"
-          >
-            <Download size={14} /> <span className="hidden sm:inline">PDF</span>
-          </button>
-          <button
-            onClick={shareViaWhatsApp}
-            className="flex items-center gap-1.5 bg-emerald-600 text-white px-3 py-1.5 rounded-sm font-semibold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
-          >
-            <MessageCircle size={14} /> <span className="hidden sm:inline">WhatsApp</span>
-          </button>
-          <button
-            onClick={copyLink}
-            className="flex items-center gap-1.5 bg-white text-zinc-800 border border-zinc-200 px-3 py-1.5 rounded-sm font-medium text-xs hover:bg-zinc-50 transition-colors cursor-pointer"
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy Link'}
-          </button>
-          <button
-            onClick={() => printInvoice({ ...bill, invoiceNo: invoice.invoice_no })}
-            className="flex items-center gap-1.5 bg-accent-dark text-white px-4 py-1.5 rounded-sm font-semibold text-xs hover:brightness-90 transition cursor-pointer"
-          >
-            <Printer size={14} /> Print
-          </button>
+    <div className="flex min-h-[100dvh] flex-col items-center bg-zinc-100/70 px-3 py-8 font-sans text-zinc-900 sm:px-6 print:m-0 print:bg-white print:p-0">
+      <div className="mb-4 w-full max-w-[210mm] print:hidden">
+        <div className={`flex w-full flex-wrap items-center gap-3 rounded-sm border border-zinc-200/80 bg-white p-3 shadow-xs ${isStaff ? 'justify-between' : 'justify-end'}`}>
+          {isStaff && (
+            <button type="button" onClick={() => navigate('/dashboard')} className={`${plain} bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950`}>
+              <ArrowLeft className="h-3.5 w-3.5" /> <span>Return to POS</span>
+            </button>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={copyLink} className={`${plain} bg-white text-zinc-800 hover:bg-zinc-50 hover:text-zinc-950`}>
+              {copied ? <Check className="h-3.5 w-3.5 text-zinc-800" /> : <Copy className="h-3.5 w-3.5 text-zinc-500" />}
+              <span>{copied ? 'Copied' : 'Copy Link'}</span>
+            </button>
+            <button type="button" onClick={() => printInvoice(bill)} className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-accent-dark px-4 py-1.5 text-xs font-semibold text-white transition hover:brightness-90">
+              <Printer className="h-3.5 w-3.5" /> <span>Print</span>
+            </button>
+          </div>
         </div>
       </div>
-
-      <div className="max-w-3xl mx-auto mt-4 print:mt-0 print:mb-0 print:p-0 print:px-0 print:max-w-full px-2 sm:px-0">
-        <div
-          ref={invoiceElementRef}
-          className="bg-white shadow-xl rounded-2xl overflow-hidden print:shadow-none print:rounded-none border border-sand/20 print:border-none print:m-0 print:p-0 print:overflow-visible print:h-auto print:min-h-0"
-        >
-          <Invoice
-            invoiceNo={invoice.invoice_no}
-            date={invoice.created_at}
-            customerName={invoice.customer_name}
-            phone={invoice.phone}
-            address={invoice.address}
-            items={invoice.items || []}
-            subtotal={subtotal}
-            shipping={invoice.delivery_charge || 0}
-            discountAmount={invoice.discount_amount || 0}
-            manualDiscountAmount={manualWithoutLoyalty(invoice.manual_discount_amount || 0, loyaltyFromOrderRow(invoice))}
-            loyalty={loyaltyFromOrderRow(invoice)}
-            member={memberFromOrderRow(invoice)}
-            gstAmount={invoice.total_gst || invoice.gst_amount || 0}
-            gstInclusiveRate={Number((invoice as unknown as { gst_inclusive_rate?: number }).gst_inclusive_rate || 0)}
-            couponCode={invoice.coupon_code}
-            total={
-              invoice.total > 0
-                ? invoice.total
-                : subtotal +
-                  (invoice.delivery_charge || 0) +
-                  (invoice.total_gst || invoice.gst_amount || 0) -
-                  (invoice.discount_amount || 0) -
-                  (invoice.manual_discount_amount || 0)
-            }
-            status={invoice.status}
-            paymentMode={invoice.payment_mode || invoice.payment_method}
-          />
-        </div>
-      </div>
+      <Invoice {...bill} />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 import { Invoice, type InvoiceItem, type InvoiceProps } from '../components/Invoice'
 import { loyaltyFromOrderRow, manualWithoutLoyalty } from './loyaltyReceipt'
 import { memberFromOrderRow } from './memberReceipt'
+import { orderPaymentLabel } from './paymentModes'
 import { askPrint } from './printSettings'
 import { normalizeStructuredOrderItem } from './retail'
 import { printThermalReceipt } from './thermalPrint'
@@ -65,6 +66,6 @@ export const invoicePropsFromRow = (row: Record<string, unknown>): InvoiceProps 
     couponCode: row.coupon_code ? String(row.coupon_code) : undefined,
     total,
     status: row.status ? String(row.status) : 'completed',
-    paymentMode: String(row.payment_mode || row.payment_method || '') || undefined,
+    paymentMode: orderPaymentLabel(String(row.payment_mode || row.payment_method || ''), row.split_details as Record<string, unknown> | null) || undefined,
   }
 }

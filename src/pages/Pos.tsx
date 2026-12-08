@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent } fro
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock } from 'lucide-react'
+  Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock, List } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { fillUpiMessage, includedGst, useShopPrefsStore } from '../store/shopPrefs'
 import { useProductStore, useVariantStore, useAdminAuthStore, type Product } from '../store/store'
@@ -14,6 +14,7 @@ import CatalogModal from '../components/CatalogModal'
 import { createOrderWithStock } from '../services/orderService'
 import { createAdvanceOrder, type AdvanceOrder, type AdvancePaymentMethod } from '../services/advanceOrderService'
 import { loadAdvanceInvoice } from '../lib/advanceDocs'
+import { WhatsAppIcon } from '../components/common/WhatsAppIcon'
 import { printInvoice } from '../lib/invoicePrint'
 import {
   buildStructuredOrderItem,
@@ -1476,18 +1477,15 @@ export default function Pos(props: PosProps = {}) {
           </div>
 
           {/* Actions */}
-          <div className="grid grid-cols-3 gap-3">
-            <button onClick={() => printReceipt(invoice)}
-              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl border-2 border-black/10 hover:border-[#111111] text-textMain font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
-              <Printer size={16} className="shrink-0" /> {l('Print Receipt', 'ரசீது அச்சிடு')}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button onClick={() => printReceipt(invoice)} className="bg-white border border-gray-300 hover:bg-gray-50 text-black h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+              <Printer className="w-3.5 h-3.5 text-accent-dark" /> {l('Print Receipt', 'ரசீது அச்சிடு')}
             </button>
-            <button onClick={() => sendPosWhatsApp(invoice)}
-              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
-              <MessageCircle size={16} className="shrink-0" /> WhatsApp Invoice
+            <button onClick={() => sendPosWhatsApp(invoice)} className="bg-[#10B981] hover:bg-[#059669] text-white shadow-sm h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+              <WhatsAppIcon className="w-3.5 h-3.5" /> WhatsApp Invoice
             </button>
-            <button onClick={clearAll}
-              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl bg-accent-dark hover:brightness-90 text-white font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
-              <RefreshCw size={16} className="shrink-0" /> New Sale
+            <button onClick={clearAll} className="bg-accent-dark hover:brightness-90 text-white shadow-sm h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+              <Plus className="w-3.5 h-3.5" /> New Sale
             </button>
           </div>
 
@@ -1569,18 +1567,20 @@ export default function Pos(props: PosProps = {}) {
 
         {/* Online/Offline Toggle & Logout */}
         <div className="flex gap-2 w-full min-[480px]:w-auto">
-          <div className="grid grid-cols-2 bg-white rounded-xl border border-black/10 p-1 shadow-sm flex-1 min-[480px]:flex-none">
+          <div className="flex items-center justify-center bg-white/60 border border-black/10 rounded-full p-1 shadow-sm flex-1 min-[480px]:flex-none">
             <button
+              type="button"
               onClick={() => setOrdermode('offline')}
-              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'offline' ? 'bg-accent-dark text-white shadow-sm' : 'text-[#374151] hover:bg-black/[0.03]'}`}
+              className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[38px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'offline' ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}
             >
-              Offline
+              <span className="w-2 h-2 rounded-full bg-white" /> Offline (POS)
             </button>
             <button
+              type="button"
               onClick={() => setOrdermode('online')}
-              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'online' ? 'bg-accent-dark text-white shadow-sm' : 'text-[#374151] hover:bg-black/[0.03]'}`}
+              className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[38px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'online' ? 'bg-[#00A86B] text-white shadow-sm' : 'text-black'}`}
             >
-              Online
+              <span className="w-2 h-2 rounded-full bg-[#00A86B]" /> Online Order
             </button>
           </div>
           {!embeddedMode && (
@@ -1755,11 +1755,11 @@ export default function Pos(props: PosProps = {}) {
                   </button>
                   <button type="button" onClick={() => setCatalogOpen(true)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
-                    <Search className="w-3.5 h-3.5 text-accent-dark" /> Search Catalog
+                    <List className="w-3.5 h-3.5 text-accent-dark" /> Catalog
                   </button>
                   <button type="button" onClick={() => setAddUnregisteredOpen(true)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
-                    <Plus className="w-3.5 h-3.5" /> Add Item
+                    <Plus className="w-3.5 h-3.5" /> Add Custom Item
                   </button>
                 </div>
               </div>
@@ -2397,8 +2397,17 @@ export default function Pos(props: PosProps = {}) {
             <p className="mt-4 text-[11px] font-black uppercase tracking-[.16em] text-accent-dark">Deposit order saved</p>
             <h3 className="mt-1 text-2xl font-black text-[#111111]">{depositCreated.deposit_id}</h3>
             <p className="mt-2 text-sm text-[#6B7280]">Deposit {formatCurrency(depositCreated.deposit_amount)} · Balance {formatCurrency(depositCreated.remaining_balance)}</p>
-            <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={() => void loadAdvanceInvoice(depositCreated).then(printInvoice)} className="rounded-xl border border-accent/30 py-3 text-sm font-black text-accent-dark"><Printer size={16} className="mr-1 inline"/>Print Receipt</button><button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="rounded-xl bg-[#25D366] py-3 text-sm font-black text-white"><MessageCircle size={16} className="mr-1 inline -mt-0.5"/>WhatsApp</button></div>
-            <button onClick={() => { setDepositCreated(null); searchRef.current?.focus() }} className="mt-3 w-full rounded-xl bg-accent-dark py-3 text-sm font-black text-white">Start New Order</button>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button onClick={() => void loadAdvanceInvoice(depositCreated).then(printInvoice)} className="bg-white border border-gray-300 hover:bg-gray-50 text-black py-2.5 px-3 rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <Printer className="w-3.5 h-3.5 text-accent-dark" /> Print Receipt
+              </button>
+              <button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="bg-[#10B981] hover:bg-[#059669] text-white shadow-sm py-2.5 px-3 rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <WhatsAppIcon className="w-3.5 h-3.5" /> WhatsApp
+              </button>
+              <button onClick={() => { setDepositCreated(null); searchRef.current?.focus() }} className="bg-accent-dark hover:brightness-90 text-white shadow-sm py-2.5 px-3 rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <Plus className="w-3.5 h-3.5" /> New Sale
+              </button>
+            </div>
           </div>
         </div>
       )}
