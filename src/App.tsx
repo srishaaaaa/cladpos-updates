@@ -5,8 +5,6 @@ import { useAuthStore, useProductStore, useVariantStore, useAdminAuthStore } fro
 import { BRAND_EN, BRAND_LOGO } from './lib/brand'
 import { clearLocalOrders } from './lib/ordersFallback'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { LowStockAlarmModal } from './components/dashboard/LowStockAlarmModal'
-import { useLowStockMonitor } from './hooks/useLowStockMonitor'
 import { useShopSettingsStore } from './store/shopSettings'
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -104,7 +102,6 @@ function AppShell() {
   const { isLoggedIn, role } = useAdminAuthStore()
 
   const hasStaffOrAdminAccess = Boolean(isLoggedIn && (role === 'admin' || role === 'staff'))
-  useLowStockMonitor(hasStaffOrAdminAccess, role)
 
   // also runs again when the shop name is changed in Settings
   useEffect(() => {
@@ -242,7 +239,6 @@ function AppShell() {
       </main>
 
       {/* Global Low Stock Sound & Visual Alarm for Admin and Staff Panels */}
-      {hasStaffOrAdminAccess && <LowStockAlarmModal />}
     </div>
   )
 }

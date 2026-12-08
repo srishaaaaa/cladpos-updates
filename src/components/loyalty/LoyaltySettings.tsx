@@ -7,6 +7,7 @@ import { redeemRange } from "../../lib/loyalty/engine";
 import { loyaltyConfigAction } from "../../services/loyaltyActions";
 import { Btn, ExcelBtn, Switch, card, cx, downloadCsv, fmtDateTime, useBusy } from "../membership/loyaltyKit";
 import { unwrap } from "../../lib/actionResult";
+import { loyaltySettingsRows } from "../../lib/loyalty/settingsExport";
 
 // These report problems as results; unwrap turns them back into errors that carry the real message.
 const saveConfig = (...a: Parameters<typeof loyaltyConfigAction>) => unwrap(loyaltyConfigAction(...a));
@@ -80,7 +81,16 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
         </div>
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the change (audit log)" className="h-10 w-full rounded-xl border sm:w-64 border-black/10 bg-white px-3 text-[13px] outline-none" />
         <div className="flex flex-wrap items-center gap-2 sm:contents">
-        <ExcelBtn onClick={() => downloadCsv("loyalty-settings-log", [["When", "Who", "Action", "Reason"], ...d.audit.filter((a) => a.action === "settings").map((a) => [fmtDateTime(a.createdAt), a.actor, a.action, a.reason])])} />
+        <ExcelBtn
+          onClick={() =>
+            downloadCsv(
+              "loyalty-settings",
+              loyaltySettingsRows(d.config, d.products, d.audit.filter((a) => a.action === "settings").map((a) => ({ when: fmtDateTime(a.createdAt), who: a.actor, reason: a.reason }))),
+            )
+          }
+        >
+          Excel · settings
+        </ExcelBtn>
         <Btn disabled={!dirty || busy} onClick={() => setC(structuredClone(d.config))}>Discard</Btn>
         <Btn kind="red" disabled={!dirty || busy || !rangesValid(c.redeem.ranges)} onClick={save}>{busy ? "Saving…" : "Save settings"}</Btn>
         </div>

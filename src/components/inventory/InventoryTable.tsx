@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, BarChart3, Tag, Box, Boxes, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { inventoryService, type InventoryStockItem } from '../../services/inventoryService'
 import { CreateBarcodeModal } from '../barcode/CreateBarcodeModal'
 import { BarcodePrintModal } from '../barcode/BarcodePrintModal'
@@ -10,7 +9,8 @@ import { QuickPriceModal } from './QuickPriceModal'
 import { formatCurrency } from '../../lib/retail'
 import { useProductStore, useAdminAuthStore } from '../../store/store'
 import { useAlarmStore } from '../../store/alarmStore'
-import { alarmSound } from '../../lib/alarmAudio'
+import { LowStockAlarmModal } from '../dashboard/LowStockAlarmModal'
+import { StockAlertSettingsModal } from './StockAlertSettingsModal'
 import { useDebouncedValue } from '../../lib/debounce'
 import { CategoryManagerView } from './CategoryManagerView'
 import { InventoryAnalyticsView } from './InventoryAnalyticsView'
@@ -29,7 +29,10 @@ export const InventoryTable: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'in_stock' | 'low' | 'out'>('all')
   const [filterCategory, setFilterCategory] = useState('all')
   const [filterBarcode, setFilterBarcode] = useState<'all' | 'with' | 'without'>('all')
-  const navigate = useNavigate()
+  const { notifyEnabled, soundEnabled, defaultLimit } = useAlarmStore()
+  // Acknowledging quiets the alarm for this visit only: it re-arms each time Inventory is opened again.
+  const [alarmDismissed, setAlarmDismissed] = useState(false)
+  const [showAlertSettings, setShowAlertSettings] = useState(false)
 
   // Modals state
   const [showReceiveModal, setShowReceiveModal] = useState(false)
@@ -47,25 +50,6 @@ export const InventoryTable: React.FC = () => {
       void fetchProducts(true)
       const data = await inventoryService.fetchInventoryItems()
       setItems(data)
-
-      // Alert sound and modal when viewing inventory with low stock
-      const lowStockFlagged = data
-        .filter((i) => i.stock <= (i.low_stock_threshold || 5))
-        .map((i) => ({
-          id: i.variant_id ? `v-${i.variant_id}` : `p-${i.product_id}`,
-          name: i.name,
-          variantName: i.variant_name || undefined,
-          stock: i.stock,
-          alertThreshold: i.low_stock_threshold || 5,
-          barcode: i.barcode || undefined,
-          category: i.category || undefined,
-        }))
-
-      if (lowStockFlagged.length > 0) {
-        useAlarmStore.getState().resetSilencedState()
-        useAlarmStore.getState().setLowStockItems(lowStockFlagged)
-        alarmSound.startAlert()
-      }
     } catch (err) {
       console.error('Failed to load inventory items:', err)
     } finally {
@@ -112,7 +96,7 @@ export const InventoryTable: React.FC = () => {
     if (filterBarcode === 'with' && !item.barcode) return false
     if (filterBarcode === 'without' && item.barcode) return false
 
-    const threshold = item.low_stock_threshold || 5
+    const threshold = item.low_stock_threshold || defaultLimit
     if (filterStatus === 'out') return item.stock <= 0
     if (filterStatus === 'low') return item.stock <= threshold
     if (filterStatus === 'in_stock') return item.stock > threshold
@@ -123,7 +107,7 @@ export const InventoryTable: React.FC = () => {
   // Summary Metrics
   const totalUnits = items.reduce((sum, i) => sum + i.stock, 0)
   const outOfStockCount = items.filter((i) => i.stock <= 0).length
-  const lowItems = items.filter((i) => i.stock <= (i.low_stock_threshold || 5))
+  const lowItems = items.filter((i) => i.stock <= (i.low_stock_threshold || defaultLimit))
   const totalValuation = items.reduce((sum, i) => sum + i.stock * i.price, 0)
   const categoryNames = Array.from(new Set(items.map((i) => i.category || 'General'))).sort()
   const productCount = new Set(items.map((i) => i.product_id)).size
@@ -210,7 +194,7 @@ export const InventoryTable: React.FC = () => {
           <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">Inventory</h2>
           <p className="text-xs text-black/70 font-semibold mt-1">Products, stock levels and categories in one place.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 xl:justify-end">
           <div className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
             <span className="text-[9px] font-black text-black uppercase tracking-wider px-2">View:</span>
             {([['stock', 'Products & Stock', Box], ['analytics', 'Analytics & Reports', BarChart3]] as const).map(([key, label, Icon]) => (
@@ -220,8 +204,6 @@ export const InventoryTable: React.FC = () => {
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2.5">
           <button type="button" onClick={exportCsv} disabled={filtered.length === 0}
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40">
             <Download size={15} /> Export CSV
@@ -235,7 +217,7 @@ export const InventoryTable: React.FC = () => {
             <Tag size={15} /> Categories
           </button>
           {role === 'admin' && (
-            <button type="button" onClick={() => navigate('/dashboard?tab=settings')} className={lineBtn}>
+            <button type="button" onClick={() => setShowAlertSettings(true)} className={lineBtn}>
               <Bell size={15} /> Stock Alert
             </button>
           )}
@@ -273,7 +255,15 @@ export const InventoryTable: React.FC = () => {
             ))}
           </div>
 
-          {lowItems.length > 0 && (
+          {!notifyEnabled ? (
+            <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 text-xs font-semibold text-black/60">
+              <Bell size={16} className="text-gray-400" />
+              Stock alerts are switched off.
+              {role === 'admin' && (
+                <button type="button" onClick={() => setShowAlertSettings(true)} className="font-black text-accent-dark underline-offset-2 hover:underline cursor-pointer">Turn them on</button>
+              )}
+            </div>
+          ) : lowItems.length > 0 ? (
             <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-100 to-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><AlertTriangle size={16} /></span>
@@ -288,12 +278,25 @@ export const InventoryTable: React.FC = () => {
                   </p>
                 </div>
               </div>
+              <div className="flex items-center gap-2">
               <button type="button" onClick={() => setFilterStatus((v) => (v === 'low' ? 'all' : 'low'))}
                 className="text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-xl bg-accent-dark text-white cursor-pointer">
                 {filterStatus === 'low' ? 'Show all products' : 'Show low stock only'}
               </button>
+                {alarmDismissed && (
+                  <button type="button" onClick={() => setAlarmDismissed(false)}
+                    className="text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-xl bg-white border border-black/10 text-black hover:bg-black/5 cursor-pointer">
+                    Re-arm alarm
+                  </button>
+                )}
+              </div>
             </div>
-          )}
+          ) : items.length > 0 ? (
+            <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">
+              <Bell size={16} />
+              Stock alerts are on. Every product is above its alert limit.
+            </div>
+          ) : null}
 
           <div className="bg-white border border-black/10 rounded-2xl p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <label className="block">
@@ -364,7 +367,7 @@ export const InventoryTable: React.FC = () => {
                     </thead>
                     <tbody className="divide-y divide-black/5">
                       {filtered.map((item) => {
-                        const limit = item.low_stock_threshold || 5
+                        const limit = item.low_stock_threshold || defaultLimit
                         const state = item.stock <= 0 ? 'out' : item.stock <= limit ? 'low' : 'ok'
                         const status = {
                           out: { label: 'Out of Stock', cls: 'bg-red-100 text-red-700 border-red-600/30', dot: 'bg-red-600' },
@@ -559,6 +562,21 @@ export const InventoryTable: React.FC = () => {
           item={historyDrawerItem}
         />
       )}
+
+      {showAlertSettings && <StockAlertSettingsModal onClose={() => setShowAlertSettings(false)} />}
+      <LowStockAlarmModal
+        items={notifyEnabled && !alarmDismissed && !loading
+          ? lowItems.map((i) => ({
+              id: i.id,
+              name: i.variant_name ? `${i.name} (${i.variant_name})` : i.name,
+              category: i.variant_name ? `${i.category || 'General'} · Size: ${i.variant_name}` : i.category,
+              stock: i.stock,
+              alertLimit: i.low_stock_threshold || defaultLimit,
+            }))
+          : []}
+        sound={soundEnabled}
+        onAcknowledge={() => setAlarmDismissed(true)}
+      />
 
       {/* Modal: Quick Edit Price */}
       {priceModalItem && (

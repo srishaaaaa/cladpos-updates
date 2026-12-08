@@ -123,7 +123,7 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
               <Stat label="Points earned" value={earned.toLocaleString("en-IN")} tone="green" hint={label} />
               <Stat label="Points redeemed" value={redeemed.toLocaleString("en-IN")} tone="amber" hint={label} />
               <Stat label="Available points" value={d.totals.outstanding.toLocaleString("en-IN")} tone="amber" hint="held by customers now" />
-              <Stat label="Free gifts given" value={d.totals.giftsGiven.toLocaleString("en-IN")} hint={`on paid bills · ${label}`} />
+              <Stat label="Free gifts given" value={d.vouchers.filter((v) => v.status === "used" && within(v.usedAt ?? 0, range)).reduce((a, v) => a + v.giftQty, 0).toLocaleString("en-IN")} hint={`${label} · ${d.vouchers.filter((v) => v.status === "issued").length} unlocked, waiting`} />
             </div>
 
             {tabs.length > 1 && <Tabs value={tab} options={tabs} onChange={setTab} />}
@@ -147,7 +147,7 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
               </div>
             )}
 
-            {admin && tab === "dashboard" && <Dashboard s={shared} onOpen={setTab} earned={earned} redeemed={redeemed} />}
+            {admin && tab === "dashboard" && <Dashboard s={shared} onOpen={setTab} />}
             {tab === "customers" && <Customers s={shared} admin={admin} />}
             {admin && tab === "rewards" && <LoyaltyRewards d={d} reload={reload} />}
             {admin && tab === "records" && <RewardRecords s={shared} />}
@@ -180,10 +180,8 @@ function excelLedger(s: Shared) {
 }
 
 /* ------------------------------------------------------------------ Dashboard */
-function Dashboard({ s, onOpen, earned, redeemed }: { s: Shared; onOpen: (t: Tab) => void; earned: number; redeemed: number }) {
-  const { d, range, label, ledger } = s;
-  const newCust = d.customers.filter((c) => within(c.createdAt, range)).length;
-  const gifts = d.vouchers.filter((v) => v.status === "used" && within(v.usedAt ?? 0, range)).reduce((a, v) => a + v.giftQty, 0);
+function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
+  const { d, ledger } = s;
   const unlocked = d.vouchers.filter((v) => v.status === "issued").length;
   const pending = d.messages.filter((m) => m.status === "pending").length;
   const failed = d.messages.filter((m) => m.status === "failed").length;
@@ -196,12 +194,6 @@ function Dashboard({ s, onOpen, earned, redeemed }: { s: Shared; onOpen: (t: Tab
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="New customers" value={newCust} hint={label} />
-        <Stat label="Points earned" value={earned.toLocaleString("en-IN")} tone="green" hint={label} />
-        <Stat label="Points redeemed" value={redeemed.toLocaleString("en-IN")} tone="amber" hint={label} />
-        <Stat label="Free gifts given" value={gifts} hint={`${label} · ${unlocked} unlocked, waiting`} />
-      </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className={cx(card, "p-5")}>
           <h3 className="mb-4 text-[15px] font-bold">Points, last 6 months</h3>

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef, type FormEvent } from 'react'
 import {
-  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus,
-} from 'lucide-react'
+  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus, Repeat } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
+const couponInputCls = 'w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/15 placeholder:font-medium placeholder:text-gray-400'
+const couponLabelCls = 'block text-[9px] font-black uppercase tracking-wider text-black mb-1.5'
 const RMIcon = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
   <svg
     width={size}
@@ -34,10 +35,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { debounce } from '../lib/debounce'
 import { useAuthStore, useProductStore, useAdminAuthStore, type Product } from '../store/store'
-import { useAlarmStore } from '../store/alarmStore'
-import { alarmSound } from '../lib/alarmAudio'
 import { uploadProductImage, uploadCouponImage } from '../lib/storage'
-import { SendCouponModal, SendCouponToEveryoneModal } from '../components/coupons/CouponSendModals'
+import { SendCouponModal } from '../components/coupons/CouponSendModals'
+import DateParts from '../components/common/DateParts'
+import { buildCouponMessage } from '../lib/couponMessage'
 import { couponShareService } from '../services/couponShareService'
 import { EditOrderModal, type SavedOrderEdit } from '../components/orders/EditOrderModal'
 import { ReturnOrderModal } from '../components/orders/ReturnOrderModal'
@@ -272,14 +273,13 @@ export default function Dashboard() {
   const [coupons, setCoupons] = useState<DashboardCoupon[]>([])
   const [couponListFilter, setCouponListFilter] = useState<'all' | 'everyone' | 'sent_only'>('all')
   const [couponSearch, setCouponSearch] = useState('')
-  const [couponForm, setCouponForm] = useState({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
+  const [couponForm, setCouponForm] = useState({ code: '', percentage: 0, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
   const [couponSaveError, setCouponSaveError] = useState('')
   const [couponSaveSuccess, setCouponSaveSuccess] = useState('')
   const [editingCouponId, setEditingCouponId] = useState<number | null>(null)
   const [couponImageUrl, setCouponImageUrl] = useState('')
   const [couponImageBusy, setCouponImageBusy] = useState(false)
   const [sendCouponTarget, setSendCouponTarget] = useState<DashboardCoupon | null>(null)
-  const [bulkCouponTarget, setBulkCouponTarget] = useState<DashboardCoupon | null>(null)
   const [couponSendCounts, setCouponSendCounts] = useState<Record<number, number>>({})
 
   // Variant management state
@@ -407,14 +407,6 @@ export default function Dashboard() {
       const staffAllowedTabs: TabKey[] = ['billing', 'inventory', 'advance_orders', 'membership', 'loyalty', 'history']
       if (!staffAllowedTabs.includes(tabKey)) return
     }
-    if (tabKey === 'inventory') {
-      useAlarmStore.getState().resetSilencedState()
-      const lowItems = useAlarmStore.getState().lowStockItems
-      if (lowItems.length > 0) {
-        useAlarmStore.getState().setLowStockItems(lowItems)
-        alarmSound.startAlert()
-      }
-    }
     setTab(tabKey)
     setCurrentTab(tabKey)
     if (tabKey === 'pos_analytics') {
@@ -429,17 +421,6 @@ export default function Dashboard() {
       navigate('/dashboard', { replace: true })
     }
   }
-
-  useEffect(() => {
-    if (tab === 'inventory') {
-      useAlarmStore.getState().resetSilencedState()
-      const lowItems = useAlarmStore.getState().lowStockItems
-      if (lowItems.length > 0) {
-        useAlarmStore.getState().setLowStockItems(lowItems)
-        alarmSound.startAlert()
-      }
-    }
-  }, [tab])
 
   const deletedOrderIds = React.useRef<Set<string>>(new Set())
 
@@ -1316,6 +1297,8 @@ export default function Dashboard() {
     if (mode === 'print') opened?.addEventListener('load', () => opened.print())
   }
 
+  const visibleCoupons = coupons.filter(c => (couponListFilter === 'all' || !!c.sent_only === (couponListFilter === 'sent_only')) && c.code.toUpperCase().includes(couponSearch.trim().toUpperCase()))
+
   const generateCouponCode = () => {
     const prefixes = ['SAVE', 'STYLE', 'BOUTIQUE', 'SHOP', 'SPECIAL', 'FASHION', 'NEW']
     const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
@@ -1366,7 +1349,7 @@ export default function Dashboard() {
         setCouponSaveError(msg.includes('unique') || msg.includes('duplicate') ? `Coupon code "${code}" already exists` : msg)
       }
     } else {
-      setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
+      setCouponForm({ code: '', percentage: 0, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
       setCouponImageUrl('')
       setEditingCouponId(null)
       setCouponSaveSuccess(editingCouponId !== null ? 'Coupon updated!' : 'Coupon created!')
@@ -1392,7 +1375,7 @@ export default function Dashboard() {
   const cancelEditCoupon = () => {
     setEditingCouponId(null)
     setCouponImageUrl('')
-    setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
+    setCouponForm({ code: '', percentage: 0, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
     setCouponSaveError('')
     setCouponSaveSuccess('')
   }
@@ -3984,38 +3967,32 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ——— COUPON MANAGEMENT (BLACK & GOLD PREMIUM THEME) ——— */}
+        {/* ——— COUPON MANAGEMENT ——— */}
         {tab === 'coupons' && (
-          <div className="space-y-6">
-            {/* Header with Title & Refresh Action */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex-1 flex flex-col gap-5 max-w-[1400px] mx-auto w-full pb-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">{l('Coupon Management', 'கூப்பன் மேலாண்மை')}</h2>
-                <p className="text-xs text-black/70 font-semibold mt-1">
-                  {l('Create and manage discount codes. Applies to product subtotal only.', 'பொருட்களின் subtotal-க்கு மட்டும் கூப்பன் தள்ளுபடி பொருந்தும்.')}
+                <p className="mt-1 max-w-2xl text-xs font-semibold text-black/70">
+                  {l('Create discount codes and send them to customers on WhatsApp. Applies to product subtotal only.', 'பொருட்களின் subtotal-க்கு மட்டும் கூப்பன் தள்ளுபடி பொருந்தும்.')}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void loadCoupons()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-black/10 text-[#0A0A0A] font-bold text-xs hover:bg-black/5 shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
-                title="Refresh coupons list"
-              >
-                <RefreshCw size={14} className="text-accent-dark" />
-                <span>{l('Refresh', 'புதுப்பி')}</span>
+              <button type="button" onClick={() => void loadCoupons()} className="inline-flex items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2 text-[11px] font-black uppercase tracking-wider text-accent-dark transition-colors hover:bg-accent/10 active:scale-95 cursor-pointer">
+                <RefreshCw size={14} />
+                {l('Refresh', 'புதுப்பி')}
               </button>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
-                { label: 'Total Coupons', value: coupons.length, sub: 'Configured promotional codes', Icon: Tag, tile: 'bg-accent/15 text-accent-dark' },
-                { label: 'Active Coupons', value: coupons.filter(c => c.is_active).length, sub: 'Live & ready at POS checkout', Icon: CheckCircle2, tile: 'bg-green-100 text-green-600' },
-                { label: 'Total Redemptions', value: coupons.reduce((acc, c) => acc + (c.usage_count || 0), 0), sub: 'Total customer discount usages', Icon: Percent, tile: 'bg-blue-100 text-blue-600' },
+                { label: 'Total Coupons', value: coupons.length, sub: 'Configured promotional codes', Icon: Tag, color: 'text-black', tile: 'bg-accent/15 text-accent-dark' },
+                { label: 'Active Coupons', value: coupons.filter(c => c.is_active).length, sub: 'Live & ready at POS checkout', Icon: CheckCircle2, color: 'text-emerald-600', tile: 'bg-green-100 text-green-600' },
+                { label: 'Total Redemptions', value: coupons.reduce((acc, c) => acc + (c.usage_count || 0), 0), sub: 'Times used on bills', Icon: Repeat, color: 'text-black', tile: 'bg-blue-100 text-blue-600' },
               ].map(c => (
-                <div key={c.label} className="flex items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
-                  <div className="min-w-0">
+                <div key={c.label} className="flex items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
+                  <div>
                     <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
-                    <p className="mt-1.5 text-xl font-black text-black">{c.value}</p>
+                    <p className={`mt-1.5 text-xl font-black ${c.color}`}>{c.value}</p>
                     <p className="text-[10px] font-semibold text-black/50">{c.sub}</p>
                   </div>
                   <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black/5 ${c.tile}`}><c.Icon size={18} /></div>
@@ -4023,146 +4000,74 @@ export default function Dashboard() {
               ))}
             </div>
 
-            {/* Subtotal notice banner */}
-            <div className="rounded-xl border border-black/10 bg-white px-4 py-2.5 text-[12px] font-medium text-[#6C665C] flex items-center gap-2.5 shadow-xs">
-              <Info size={16} className="text-accent-dark shrink-0" />
-              <span>{l('Coupon discount applies to product subtotal only — delivery charges are excluded.', 'கூப்பன் தள்ளுபடி பொருட்களின் subtotal-க்கு மட்டும் பொருந்தும்.')}</span>
+            <div className="flex items-center gap-2 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-[11px] font-semibold text-black/70 shadow-xs">
+              <Info size={15} className="shrink-0 text-gray-500" />
+              {l('Coupon discount applies to product subtotal only — delivery charges are excluded.', 'கூப்பன் தள்ளுபடி பொருட்களின் subtotal-க்கு மட்டும் பொருந்தும்.')}
             </div>
 
-            {/* Main Form & Catalog Columns */}
-            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-              {/* Form Card */}
-              <form onSubmit={saveCoupon} className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm space-y-4">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <form onSubmit={saveCoupon} className="h-fit space-y-4 rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 text-base font-black text-black">
+                    {editingCouponId !== null ? <Edit2 size={16} /> : <Plus size={17} />}
+                    {editingCouponId !== null ? l('Edit Coupon', 'கூப்பனை திருத்து') : l('New Coupon', 'புதிய கூப்பன்')}
+                  </h3>
+                  {editingCouponId !== null && (
+                    <button type="button" onClick={cancelEditCoupon} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                  )}
+                </div>
+
+                {couponSaveError && <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">{couponSaveError}</div>}
+                {couponSaveSuccess && <div className="rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs font-bold text-green-700">{couponSaveSuccess}</div>}
+
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-black/5">
-                    <h3 className="flex items-center gap-2 text-base font-black text-black">
-                      {editingCouponId !== null ? <Edit2 size={16} /> : <Plus size={17} />}
-                      {editingCouponId !== null ? l('Edit Coupon', 'கூப்பனை திருத்து') : l('New Coupon', 'புதிய கூப்பன்')}
-                    </h3>
-                    {editingCouponId !== null && (
-                      <button
-                        type="button"
-                        onClick={cancelEditCoupon}
-                        className="px-3 py-1 rounded-full border border-black/10 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-                      >
-                        Cancel
-                      </button>
+                  <label className={couponLabelCls}>Coupon Code *</label>
+                  <div className="relative">
+                    <input
+                      className={`${couponInputCls} pr-24 uppercase tracking-[0.12em] font-bold placeholder:normal-case placeholder:tracking-normal placeholder:font-medium`}
+                      placeholder="E.G. SUMMER20"
+                      value={couponForm.code}
+                      disabled={editingCouponId !== null}
+                      onChange={e => { setCouponForm(f => ({ ...f, code: e.target.value.toUpperCase().replace(/\s/g, '') })); setCouponSaveError(''); setCouponSaveSuccess('') }}
+                    />
+                    {editingCouponId === null && (
+                      <button type="button" onClick={generateCouponCode} className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg bg-accent-dark px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white hover:brightness-90 active:scale-95 cursor-pointer">Generate</button>
                     )}
                   </div>
+                  {editingCouponId !== null && <p className="mt-1 text-xs font-medium text-gray-500">Code cannot be changed when editing</p>}
+                </div>
 
-                  {couponSaveError && (
-                    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-[12px] font-bold text-red-700">
-                      {couponSaveError}
-                    </div>
-                  )}
-                  {couponSaveSuccess && (
-                    <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[12px] font-bold text-emerald-700">
-                      {couponSaveSuccess}
-                    </div>
-                  )}
-
-                  <div className="space-y-4">
-                    {/* Code */}
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                        {l('Coupon Code', 'கூப்பன் குறியீடு')} <span className="text-red-500">*</span>
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          className="flex-1 rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-mono font-semibold uppercase tracking-wider text-[#111111] placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A] disabled:opacity-60"
-                          placeholder="WELCOME10"
-                          value={couponForm.code}
-                          disabled={editingCouponId !== null}
-                          onChange={e => { setCouponForm(f => ({ ...f, code: e.target.value.toUpperCase() })); setCouponSaveError(''); setCouponSaveSuccess('') }}
-                        />
-                        {editingCouponId === null && (
-                          <button
-                            type="button"
-                            onClick={generateCouponCode}
-                            className="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-accent-dark border border-accent-dark text-white px-3.5 sm:px-4 py-2.5 text-xs font-bold uppercase tracking-wider hover:brightness-90 shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
-                          >
-                            <Sparkles size={13} className="text-accent" />
-                            <span>Generate</span>
-                          </button>
-                        )}
-                      </div>
-                      {editingCouponId !== null && (
-                        <p className="text-[10px] font-medium text-[#6B7280]">{l('Code cannot be changed when editing', 'திருத்தும்போது குறியீட்டை மாற்ற முடியாது')}</p>
-                      )}
-                    </div>
-
-                    {/* Discount & Min Order */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                          {l('Discount %', 'தள்ளுபடி %')} <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
-                          placeholder="10"
-                          value={couponForm.percentage}
-                          onChange={e => setCouponForm(f => ({ ...f, percentage: Number(e.target.value) }))}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                          {l('Min Order (INR)', 'குறைந்த ஆர்டர் (INR)')}
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
-                          placeholder="0 = no minimum"
-                          value={couponForm.min_order_value}
-                          onChange={e => setCouponForm(f => ({ ...f, min_order_value: e.target.value }))}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Expiry & Usage Limit */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                          {l('Expiry Date', 'காலாவதி தேதி')}
-                        </label>
-                        <input
-                          type="date"
-                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
-                          value={couponForm.expiry_date}
-                          onChange={e => setCouponForm(f => ({ ...f, expiry_date: e.target.value }))}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                          {l('Usage Limit', 'பயன்பாட்டு வரம்பு')}
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
-                          placeholder="Unlimited"
-                          value={couponForm.usage_limit}
-                          onChange={e => setCouponForm(f => ({ ...f, usage_limit: e.target.value }))}
-                        />
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className={couponLabelCls}>Discount % *</label>
+                    <input type="number" min="1" max="100" className={couponInputCls} placeholder="e.g. 15"
+                      value={couponForm.percentage || ''} onChange={e => setCouponForm(f => ({ ...f, percentage: Number(e.target.value) }))} />
+                  </div>
+                  <div>
+                    <label className={couponLabelCls}>Min Order (₹)</label>
+                    <input type="number" min="0" className={couponInputCls} placeholder="e.g. 1000"
+                      value={couponForm.min_order_value} onChange={e => setCouponForm(f => ({ ...f, min_order_value: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={couponLabelCls}>Expiry Date</label>
+                    <DateParts className={couponInputCls} value={couponForm.expiry_date} onChange={v => setCouponForm(f => ({ ...f, expiry_date: v }))} />
+                  </div>
+                  <div>
+                    <label className={couponLabelCls}>Usage Limit</label>
+                    <input type="number" min="1" className={couponInputCls} placeholder="e.g. 50"
+                      value={couponForm.usage_limit} onChange={e => setCouponForm(f => ({ ...f, usage_limit: e.target.value }))} />
                   </div>
                 </div>
 
-                <div className="space-y-1.5 mt-4">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-700">
-                    Coupon image <span className="font-medium normal-case tracking-normal text-gray-500">(optional, sent with the WhatsApp message)</span>
-                  </label>
+                <div>
+                  <label className={couponLabelCls}>Coupon Image (optional)</label>
                   {couponImageUrl ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-[#FCFCFC] p-2.5">
+                    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-white p-2.5">
                       <img src={couponImageUrl} alt="Coupon" className="h-16 w-24 rounded-lg object-cover border border-black/10 bg-white" />
                       <button type="button" onClick={() => setCouponImageUrl('')} className="ml-auto rounded-lg border border-black/10 px-3 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-100 cursor-pointer">Remove</button>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 bg-[#FCFCFC] px-3.5 py-3 text-xs font-bold text-gray-700 hover:border-accent hover:bg-black/5">
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 bg-white px-3 py-2.5 text-xs font-bold text-gray-700 hover:border-accent hover:bg-black/5">
                       <ImageIcon size={15} className="text-accent-dark" />
                       {couponImageBusy ? 'Uploading…' : 'Upload coupon image'}
                       <input type="file" accept="image/*" className="hidden" disabled={couponImageBusy} onChange={e => { void handleCouponImage(e.target.files?.[0]); e.target.value = '' }} />
@@ -4170,13 +4075,9 @@ export default function Dashboard() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={couponForm.sent_only}
+                <button type="button" role="switch" aria-checked={couponForm.sent_only}
                   onClick={() => setCouponForm(f => ({ ...f, sent_only: !f.sent_only }))}
-                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-black/10 bg-white px-4 py-3 text-left cursor-pointer hover:bg-gray-50"
-                >
+                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-black/10 bg-white px-4 py-3 text-left cursor-pointer hover:bg-gray-50">
                   <span>
                     <span className="block text-xs font-black text-black">Only for customers it&apos;s sent to</span>
                     <span className="mt-0.5 block text-[11px] font-medium text-black/60">Works only for the mobile numbers you send it to from this page.</span>
@@ -4186,156 +4087,93 @@ export default function Dashboard() {
                   </span>
                 </button>
 
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    className="w-full rounded-xl bg-accent-dark border border-accent-dark text-white py-3 text-[13px] font-black uppercase tracking-wider shadow-md hover:brightness-90 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Ticket size={15} className="text-accent" />
-                    <span>{editingCouponId !== null ? l('Update Coupon', 'கூப்பனை புதுப்பி') : l('Create Coupon', 'கூப்பனை உருவாக்கு')}</span>
-                  </button>
-                </div>
+                <button type="submit" className="w-full rounded-xl bg-accent-dark py-3 text-xs font-black uppercase tracking-wider text-white shadow-sm hover:brightness-110 active:scale-[0.99] cursor-pointer">
+                  {editingCouponId !== null ? l('Update Coupon', 'கூப்பனை புதுப்பி') : l('Create Coupon', 'கூப்பனை உருவாக்கு')}
+                </button>
               </form>
 
-              {/* Coupons List Card */}
-              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm flex flex-col">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/5">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-[18px] font-black text-[#111111]">
-                      {l('All Coupons', 'அனைத்து கூப்பன்கள்')}
-                    </h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-accent-dark text-white text-[11px] font-black">
-                      {coupons.length}
-                    </span>
-                  </div>
-                </div>
+              <div className="h-fit rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+                <h3 className="mb-4 flex items-center gap-2 text-base font-black text-black">
+                  {l('All Coupons', 'அனைத்து கூப்பன்கள்')}
+                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent-dark px-2 text-[10px] font-black text-white">{coupons.length}</span>
+                </h3>
 
                 <div className="mb-3 flex flex-wrap gap-2">
                   {([['all', 'All'], ['everyone', 'Everyone'], ['sent_only', 'Sent only']] as const).map(([key, label]) => (
                     <button key={key} type="button" onClick={() => setCouponListFilter(key)}
                       className={`rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${couponListFilter === key ? 'border-accent-dark bg-accent-dark text-white' : 'border-black/10 bg-white text-black hover:bg-black/5'}`}>
-                      {label} {key === 'all' ? coupons.length : coupons.filter(c => !!c.sent_only === (key === 'sent_only')).length}
+                      {label} <span className={couponListFilter === key ? 'text-white/70' : 'text-gray-500'}>{key === 'all' ? coupons.length : coupons.filter(c => !!c.sent_only === (key === 'sent_only')).length}</span>
                     </button>
                   ))}
                 </div>
+
                 <div className="relative mb-4">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/50" />
-                  <input value={couponSearch} onChange={e => setCouponSearch(e.target.value)} placeholder="Search coupons by code..."
-                    className="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-xs font-semibold text-black outline-none focus:border-accent" />
+                  <input value={couponSearch} onChange={e => setCouponSearch(e.target.value)} placeholder="Search coupons by code..." className={`${couponInputCls} pl-9`} />
                 </div>
 
-                <div className="space-y-3 max-h-[34rem] overflow-y-auto pr-1">
-                  {coupons.filter(c => (couponListFilter === 'all' || !!c.sent_only === (couponListFilter === 'sent_only')) && c.code.toUpperCase().includes(couponSearch.trim().toUpperCase())).map((coupon) => {
-                    const isExpired = coupon.expiry_date ? new Date(coupon.expiry_date) < new Date() : false
-                    const isExhausted = coupon.usage_limit !== null && coupon.usage_count >= coupon.usage_limit
+                <div className="max-h-[36rem] space-y-3 overflow-y-auto pr-1">
+                  {visibleCoupons.map(coupon => {
+                    const isExpired = coupon.expiry_date ? new Date(`${coupon.expiry_date.slice(0, 10)}T23:59:59`) < new Date() : false
+                    const isExhausted = !!coupon.usage_limit && coupon.usage_count >= coupon.usage_limit
                     const isEditing = editingCouponId === coupon.id
+                    const sentTo = couponSendCounts[coupon.id] || 0
                     return (
-                      <div
-                        key={coupon.id}
-                        className={`rounded-xl border p-3 sm:p-3.5 shadow-xs transition-all ${
-                          isEditing
-                            ? 'border-accent bg-accent/10 ring-2 ring-accent/30'
-                            : 'border-black/10 bg-white hover:border-accent/60 hover:shadow-md'
-                        }`}
-                      >
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex min-w-0 items-center gap-3">
-                            {coupon.image_url && (
-                              <img src={coupon.image_url} alt="Coupon" className="h-14 w-20 shrink-0 rounded-lg border border-black/10 bg-white object-contain p-0.5" />
-                            )}
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-[16px] font-mono font-black uppercase tracking-wider text-[#0A0A0A]">{coupon.code}</p>
-                              <span className={`rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider border ${
-                                coupon.is_active
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-gray-100 text-gray-600 border-black/10'
-                              }`}>
-                                {coupon.is_active ? l('Active', 'செயலில்') : l('Inactive', 'செயலற்ற')}
-                              </span>
-                              {isExpired && (
-                                <span className="rounded-full bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider">
-                                  Expired
-                                </span>
-                              )}
-                              {!isExpired && isExhausted && (
-                                <span className="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider">
-                                  Limit reached
-                                </span>
-                              )}
-                            </div>
+                      <div key={coupon.id} className={`rounded-2xl border p-4 shadow-sm transition-all ${isEditing ? 'border-accent-dark bg-white ring-1 ring-accent/20' : 'border-gray-200 bg-white'}`}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {coupon.image_url && <img src={coupon.image_url} alt="Coupon" className="h-9 w-14 shrink-0 rounded-md border border-black/10 object-contain" />}
+                          <p className="font-mono text-sm font-black tracking-[0.12em] text-black">{coupon.code}</p>
+                          <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${coupon.is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600'}`}>
+                            {coupon.is_active ? l('Active', 'செயலில்') : l('Inactive', 'செயலற்ற')}
+                          </span>
+                          {isExpired && <span className="rounded-md bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-700">Expired</span>}
+                          {!isExpired && isExhausted && <span className="rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">Limit reached</span>}
+                        </div>
 
-                            <p className="text-[13px] font-black text-accent-dark">
-                              {coupon.percentage}% OFF
-                              {coupon.min_order_value > 0 && ` • min order ₹${coupon.min_order_value}`}
-                            </p>
+                        <p className="mt-1.5 text-sm font-black text-accent-dark">
+                          {coupon.percentage}% OFF
+                          {coupon.min_order_value > 0 ? <span className="font-semibold text-gray-700"> · min ₹{Number(coupon.min_order_value).toLocaleString('en-IN')}</span> : null}
+                        </p>
+                        <p className="mt-0.5 text-xs font-medium text-gray-600">
+                          Used {coupon.usage_count || 0} times{coupon.usage_limit ? ` of ${coupon.usage_limit}` : ''}
+                          {' • '}{coupon.expiry_date ? `expires ${new Date(coupon.expiry_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : 'no expiry'}
+                          {coupon.sent_only ? ` • ${sentTo} number${sentTo === 1 ? '' : 's'} allowed` : sentTo ? ` • sent to ${sentTo}` : ''}
+                        </p>
 
-                            <p className="text-[11px] font-medium text-[#6B7280]">
-                              Used {coupon.usage_count}{coupon.usage_limit ? `/${coupon.usage_limit}` : ''} times
-                              {coupon.expiry_date ? ` • expires ${new Date(coupon.expiry_date).toLocaleDateString('en-IN')}` : ' • no expiry'}
-                              {` • sent to ${couponSendCounts[coupon.id] || 0}`}
-                            </p>
-                          </div>
-                          </div>
-
-                          <div className="flex shrink-0 flex-wrap items-center gap-2">
-                            {coupon.sent_only ? (
-                              <span title="Only works for numbers you send it to with the Send button"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-amber-700">
-                                <Lock size={13} /> Sent only
-                              </span>
-                            ) : (
-                            <button
-                              type="button"
-                              onClick={() => setBulkCouponTarget(coupon)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-700 hover:bg-emerald-50 cursor-pointer"
-                              title="Send this coupon to your customers on WhatsApp"
-                            >
-                              <MessageCircle size={13} /> Everyone
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {coupon.sent_only ? (
+                            <span title="Only works for numbers you send it to with the Send button" className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-700">
+                              <Lock size={14} /> Sent only
+                            </span>
+                          ) : (
+                            <button type="button" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(buildCouponMessage(coupon))}`, '_blank', 'noopener')}
+                              title="Share on WhatsApp — pick any contacts, groups or broadcast lists"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-green-500 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-green-600 hover:bg-green-50 active:scale-95 cursor-pointer">
+                              <MessageCircle size={14} /> Everyone
                             </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setSendCouponTarget(coupon)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-white hover:brightness-95 cursor-pointer"
-                              title="Send this coupon to one customer on WhatsApp"
-                            >
-                              <MessageCircle size={13} /> Send
-                            </button>
-                            <button
-                              onClick={() => void toggleCoupon(coupon)}
-                              className={`rounded-lg px-3 py-1.5 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                                coupon.is_active
-                                  ? 'bg-accent-dark text-white border border-accent-dark hover:brightness-90'
-                                  : 'bg-gray-100 text-gray-600 border border-black/10 hover:bg-gray-200'
-                              }`}
-                              title={coupon.is_active ? 'Click to deactivate' : 'Click to activate'}
-                            >
-                              {coupon.is_active ? l('Active', 'செயலில்') : l('Off', 'ஆஃப்')}
-                            </button>
-                            <button
-                              onClick={() => startEditCoupon(coupon)}
-                              className="w-8 h-8 rounded-lg border border-black/10 bg-white hover:border-accent hover:bg-black/5 text-gray-700 hover:text-accent-dark flex items-center justify-center transition-all cursor-pointer shadow-xs"
-                              title="Edit coupon"
-                            >
-                              <Edit2 size={13} />
-                            </button>
-                            <button
-                              onClick={() => void deleteCoupon(coupon)}
-                              className="w-8 h-8 rounded-lg border border-black/10 bg-white hover:border-red-200 hover:bg-red-50 text-gray-400 hover:text-red-600 flex items-center justify-center transition-all cursor-pointer shadow-xs"
-                              title="Delete coupon"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
+                          )}
+                          <button type="button" onClick={() => setSendCouponTarget(coupon)} title="Send to a customer's WhatsApp number"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-green-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-green-600 active:scale-95 cursor-pointer">
+                            <MessageCircle size={14} /> Send
+                          </button>
+                          <button type="button" onClick={() => void toggleCoupon(coupon)} title={coupon.is_active ? 'Click to turn off' : 'Click to turn on'}
+                            className={`rounded-xl px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${coupon.is_active ? 'bg-accent-dark text-white hover:brightness-90' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                            {coupon.is_active ? l('Active', 'செயலில்') : l('Off', 'ஆஃப்')}
+                          </button>
+                          <button type="button" onClick={() => startEditCoupon(coupon)} title="Edit coupon" className="rounded-xl border border-gray-200 bg-white p-2 text-gray-700 hover:border-accent-dark hover:text-accent-dark cursor-pointer">
+                            <Edit2 size={15} />
+                          </button>
+                          <button type="button" onClick={() => void deleteCoupon(coupon)} title="Delete coupon" className="rounded-xl border border-gray-200 bg-white p-2 text-gray-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer">
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </div>
                     )
                   })}
 
-                  {coupons.length === 0 && (
-                    <div className="rounded-2xl border border-dashed border-black/10 bg-white py-12 text-center text-[13px] font-bold text-[#6B7280]">
-                      {l('No coupons yet. Create your first coupon!', 'இன்னும் கூப்பன் இல்லை. முதல் கூப்பனை உருவாக்குங்கள்!')}
+                  {visibleCoupons.length === 0 && (
+                    <div className="py-12 text-center text-xs font-bold text-black/50">
+                      {coupons.length === 0 ? 'No coupons yet. Create your first coupon using the form.' : 'No coupons match this filter.'}
                     </div>
                   )}
                 </div>
@@ -4394,9 +4232,6 @@ export default function Dashboard() {
         )}
         {sendCouponTarget && (
           <SendCouponModal coupon={sendCouponTarget} onClose={() => setSendCouponTarget(null)} onSent={() => void couponShareService.listSendCounts().then(setCouponSendCounts)} />
-        )}
-        {bulkCouponTarget && (
-          <SendCouponToEveryoneModal coupon={bulkCouponTarget} onClose={() => setBulkCouponTarget(null)} onSent={() => void couponShareService.listSendCounts().then(setCouponSendCounts)} />
         )}
         {tab === 'users' && (
           <div className="space-y-6">

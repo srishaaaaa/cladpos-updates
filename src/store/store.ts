@@ -14,7 +14,6 @@ import {
   type UnitType,
 } from '../lib/retail'
 
-import { useAlarmStore } from './alarmStore'
 import { alarmSound } from '../lib/alarmAudio'
 import { verifyPortalPassword } from '../lib/credentials'
 
@@ -597,7 +596,6 @@ export const useAdminAuthStore = create<AdminAuthState>()(
         const adminId = String(import.meta.env.VITE_ADMIN_ID || import.meta.env.VITE_PORTAL_ID || 'admin').trim()
 
         if (trimmedId === adminId && await verifyPortalPassword('admin', trimmedPass)) {
-          useAlarmStore.getState().resetSilencedState()
           set({ isLoggedIn: true, role: 'admin', adminId: trimmedId })
           return 'admin'
         }
@@ -606,7 +604,6 @@ export const useAdminAuthStore = create<AdminAuthState>()(
         const staffId = String(import.meta.env.VITE_STAFF_ID || 'staff').trim()
 
         if (trimmedId === staffId && await verifyPortalPassword('staff', trimmedPass)) {
-          useAlarmStore.getState().resetSilencedState()
           set({ isLoggedIn: true, role: 'staff', adminId: trimmedId })
           return 'staff'
         }
@@ -615,7 +612,6 @@ export const useAdminAuthStore = create<AdminAuthState>()(
       },
       logout: () => {
         alarmSound.stopAlert()
-        useAlarmStore.getState().resetSilencedState()
         set({ isLoggedIn: false, role: null, adminId: null })
       },
     }),

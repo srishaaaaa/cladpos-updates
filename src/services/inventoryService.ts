@@ -127,7 +127,7 @@ export const inventoryService = {
         continue
       }
 
-      const threshold = Number(p.low_stock_alert) > 0 ? Number(p.low_stock_alert) : 5
+      const threshold = Number(p.low_stock_alert) > 0 ? Number(p.low_stock_alert) : undefined // no own limit: the Stock Alert default applies
       const prodVariants = variantsByProduct.get(p.id)
 
       if (prodVariants && prodVariants.length > 0) {
