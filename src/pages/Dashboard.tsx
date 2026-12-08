@@ -296,6 +296,7 @@ export default function Dashboard() {
   // what loyalty did on the bill being previewed (its own line and points box on the invoice)
   const [previewLoyalty, setPreviewLoyalty] = useState<LoyaltyReceipt | null>(null)
   const [previewMember, setPreviewMember] = useState<MemberReceipt | null>(null)
+  const [previewFee, setPreviewFee] = useState(0)
   useEffect(() => {
     setPreviewLoyalty(null)
     const id = invoicePreviewOrder?.id
@@ -303,8 +304,9 @@ export default function Dashboard() {
     let live = true
     orderLoyalty(id).then(r => { if (live) setPreviewLoyalty(loyaltyFromSummary(r)) }).catch(() => {})
     setPreviewMember(null)
-    void supabase.from('orders').select('member_no, member_plan, member_event, member_event_no, member_offer, member_offer_amount').eq('id', id).maybeSingle()
-      .then(({ data }) => { if (live) setPreviewMember(memberFromOrderRow(data)) })
+    setPreviewFee(0)
+    void supabase.from('orders').select('member_no, member_plan, member_event, member_event_no, member_offer, member_offer_amount, membership_fee').eq('id', id).maybeSingle()
+      .then(({ data }) => { if (live) { setPreviewMember(memberFromOrderRow(data)); setPreviewFee(Number(data?.membership_fee ?? 0) || 0) } })
     return () => { live = false }
   }, [invoicePreviewOrder?.id])
   const [editingOrder, setEditingOrder] = useState<DashboardOrder | null>(null)
@@ -1270,15 +1272,6 @@ export default function Dashboard() {
       return
     }
 
-    if (order.invoice_pdf_url) {
-      const link = document.createElement('a')
-      link.href = order.invoice_pdf_url
-      if (mode === 'download') link.download = `Invoice-${order.invoice_no || order.id}.pdf`
-      if (mode === 'download') { link.click(); return }
-      const opened = window.open(order.invoice_pdf_url, '_blank', 'noopener,noreferrer')
-      if (mode === 'print') opened?.addEventListener('load', () => opened.print())
-      return
-    }
     const preview = getOrderWhatsAppPreview(order)
     if (!preview) { alert('This order has no invoice details available.'); return }
     const file = invoicePdfFile({
@@ -1291,7 +1284,11 @@ export default function Dashboard() {
       subtotal: preview.subtotal,
       shipping: order.delivery_charge,
       discountAmount: order.discount_amount,
-      manualDiscountAmount: order.manual_discount_amount,
+      couponCode: order.coupon_code || undefined,
+      manualDiscountAmount: manualWithoutLoyalty(order.manual_discount_amount, previewLoyalty),
+      loyalty: previewLoyalty,
+      member: previewMember,
+      membershipFee: previewFee,
       gstAmount: order.total_gst,
       paymentMode: orderPaymentLabel(order.payment_mode, order.split_details),
       total: order.total,
@@ -4905,6 +4902,7 @@ export default function Dashboard() {
                     manualDiscountAmount={manualWithoutLoyalty(invoicePreviewOrder.manual_discount_amount, previewLoyalty)}
                     loyalty={previewLoyalty}
                     member={previewMember}
+                    membershipFee={previewFee}
                     gstAmount={invoicePreviewOrder.total_gst}
                     paymentMode={orderPaymentLabel(invoicePreviewOrder.payment_mode, invoicePreviewOrder.split_details)}
                     total={invoicePreviewOrder.total}

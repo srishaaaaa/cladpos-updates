@@ -15,8 +15,6 @@ import { useNavigationStore } from '../store/navigationStore'
 import { barcodeService } from '../services/barcodeService'
 import { Invoice } from '../components/Invoice'
 import CatalogModal from '../components/CatalogModal'
-import { invoicePdfFile } from '../lib/invoicePdf'
-import { uploadInvoicePdf } from '../lib/storage'
 import { createOrderWithStock } from '../services/orderService'
 import { createAdvanceOrder, type AdvanceOrder, type AdvancePaymentMethod } from '../services/advanceOrderService'
 import { printAdvanceReceipt } from '../lib/advanceReceipt'
@@ -104,7 +102,6 @@ type InvoiceSnap = {
   balanceReturned: number
   paymentMode: string
   paymentMethod?: string
-  invoicePdfUrl?: string
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -1285,7 +1282,6 @@ export default function Pos(props: PosProps = {}) {
         })
       }
       setInvoice(createdInvoice)
-      void persistInvoicePdf(createdInvoice)
       setUpiVia('')
       setLinkSent(false)
       setPendingEnroll(null)
@@ -1344,36 +1340,6 @@ export default function Pos(props: PosProps = {}) {
     })
     forceUnlockScroll()
     window.location.href = toWhatsAppUrl(inv.phone || customer.phone || '', message)
-  }
-
-  const persistInvoicePdf = async (inv: InvoiceSnap) => {
-    try {
-      const file = invoicePdfFile({
-        invoiceNo: inv.invoiceNo,
-        date: inv.date,
-        customerName: inv.customerName,
-        phone: inv.phone,
-        address: inv.address,
-        items: inv.items.map(item => ({ name: item.name, qty: item.qty, unit: item.selectedUnit, price: Number(item.basePrice) || 0, line_total: item.lineTotal })),
-        subtotal: inv.subtotal,
-        shipping: inv.shipping,
-        discountAmount: inv.couponDiscount,
-        manualDiscountAmount: manualWithoutLoyalty(inv.manualDiscountAmount, inv.loyalty),
-        gstAmount: inv.gstAmount,
-        membershipFee: inv.membershipFee,
-        loyalty: inv.loyalty,
-        member: inv.member,
-        couponCode: inv.couponCode,
-        paymentMode: inv.paymentMode,
-        total: inv.total,
-      })
-      // Upload PDF and save its URL — total fields already saved immediately after RPC
-      const url = await uploadInvoicePdf(file, inv.invoiceNo)
-      await supabase.from('orders').update({ invoice_pdf_url: url }).eq('id', inv.id)
-      setInvoice(current => current?.id === inv.id ? { ...current, invoicePdfUrl: url } : current)
-    } catch (err) {
-      console.warn('Invoice PDF could not be stored:', err)
-    }
   }
 
   const printReceipt = (inv: InvoiceSnap) => {

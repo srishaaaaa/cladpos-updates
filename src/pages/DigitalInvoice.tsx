@@ -5,7 +5,6 @@ import { Invoice } from '../components/Invoice'
 import { Printer, ArrowLeft, MessageCircle, RefreshCw, Search } from 'lucide-react'
 import { printThermalReceipt } from '../lib/thermalPrint'
 import { invoicePdfFile, invoicePdfFileFromElement } from '../lib/invoicePdf'
-import { uploadInvoicePdf } from '../lib/storage'
 import { isUuid, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
 import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
 import { toWhatsAppUrl } from '../lib/phone'
@@ -428,16 +427,8 @@ export default function DigitalInvoice() {
           paymentMode: invoice.payment_mode || invoice.payment_method || undefined,
         })
 
-    let downloadLink = ''
-    try {
-      downloadLink = await uploadInvoicePdf(file, invoice.invoice_no)
-    } catch (err) {
-      console.warn('Failed to upload invoice PDF:', err)
-    }
-
-    const whatsappMessage = downloadLink
-      ? `${message}\n\n📄 Download Invoice: ${downloadLink}`
-      : `${message}\n\nThe PDF was downloaded. Please attach it in this chat before sending.`
+    // the message already carries the link to this invoice page, so no PDF is uploaded or stored
+    const whatsappMessage = message
 
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
       try {
