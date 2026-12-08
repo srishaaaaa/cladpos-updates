@@ -9,7 +9,7 @@ const rupee = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDi
 export function UpiQrCard({ upi, amount, shop, label, tag = 'POS' }: { upi: UpiConfig; amount: number; shop: string; label: string; tag?: string }) {
   const { link, ref, left, ready } = useUpiQr(upi, amount, shop, tag)
   return (
-    <div className="mt-2 flex items-center gap-3 rounded-xl border border-accent-light bg-accent-soft p-3">
+    <div className="mt-2 flex items-center gap-3 rounded-xl border border-black/10 bg-white p-3">
       <div className="w-[120px] shrink-0 rounded-lg border border-black/10 bg-white p-1.5 shadow-sm">
         {ready ? <Qr text={link} className="block h-auto w-full" /> : <div className="aspect-square w-full" aria-hidden="true" />}
       </div>

@@ -2,7 +2,7 @@ import './index.css'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuthStore, useProductStore, useVariantStore, useAdminAuthStore } from './store/store'
-import { BRAND_EN } from './lib/brand'
+import { BRAND_EN, BRAND_LOGO } from './lib/brand'
 import { clearLocalOrders } from './lib/ordersFallback'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { LowStockAlarmModal } from './components/dashboard/LowStockAlarmModal'
@@ -45,8 +45,14 @@ const AdminLogin = lazyWithRetry(() => import('./pages/AdminLogin'))
 
 function LoadingSpinner() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bgMain">
-      <span className="h-10 w-10 animate-spin rounded-full border-4 border-[#E5E7EB] border-t-accent" />
+    <div className="flex min-h-screen items-center justify-center bg-[#0B0A08] font-sans">
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative">
+          <div className="absolute -inset-2 animate-ping rounded-full border border-accent/50" />
+          <img src={BRAND_LOGO} alt="" className="relative h-20 w-20 animate-pulse rounded-full bg-black object-contain p-1 shadow-lg ring-2 ring-accent/70" />
+        </div>
+        <span className="font-serif text-sm italic tracking-wide text-[#F6EBD0]/80">Preparing your store…</span>
+      </div>
     </div>
   )
 }

@@ -100,10 +100,10 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
       {/* 2-Column Grid matching reference UI */}
       <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 items-start">
         {/* LEFT COLUMN: Add / Edit Category Card */}
-        <div className={`bg-white border rounded-3xl p-6 shadow-xs space-y-4 transition-all ${
-          editingCategory ? 'border-accent ring-2 ring-accent/20' : 'border-gray-200'
+        <div className={`bg-white border rounded-2xl p-6 shadow-xs space-y-4 transition-all ${
+          editingCategory ? 'border-accent ring-2 ring-accent/20' : 'border-black/10'
         }`}>
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="flex items-center justify-between border-b border-black/5 pb-3">
             <div className="flex items-center gap-2">
               {editingCategory ? (
                 <Edit2 size={16} className="text-accent" />
@@ -137,7 +137,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
                 placeholder="e.g. Utility Bills, Packaging"
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-[#FAFAFA] text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A] focus:bg-white transition-all"
+                className="w-full h-10 px-3 rounded-xl border border-black/10 bg-[#FCFCFC] text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white transition-all"
               />
             </div>
 
@@ -145,7 +145,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
               <button
                 type="submit"
                 disabled={loading || !catName.trim()}
-                className="flex-1 h-10 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-bold hover:bg-[#1A1A1A] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="flex-1 h-10 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-bold hover:brightness-90 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {editingCategory ? (
                   <>
@@ -161,7 +161,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="h-11 px-4 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-bold transition-all cursor-pointer"
+                  className="h-11 px-4 rounded-xl border border-black/10 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-bold transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -171,8 +171,8 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
         </div>
 
         {/* RIGHT COLUMN: Categories Table Card */}
-        <div className="bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-xs">
-          <div className="p-5 border-b border-gray-100 bg-[#FAFAFA] flex items-center justify-between">
+        <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-5 border-b border-black/5 bg-[#FCFCFC] flex items-center justify-between">
             <h4 className="text-xs font-bold text-gray-800">
               Expense Categories ({categories.length})
             </h4>
@@ -181,7 +181,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-200 bg-accent-soft">
+                <tr className="border-b border-black/10 bg-white">
                   <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600">
                     Category Name
                   </th>
@@ -214,7 +214,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
                           <div className="flex items-center gap-2">
                             <span>{cat.name}</span>
                             {isBeingEdited && (
-                              <span className="text-[10px] font-bold text-accent bg-[#0A0A0A] px-2 py-0.5 rounded-full">
+                              <span className="text-[10px] font-bold text-white bg-accent-dark px-2 py-0.5 rounded-full">
                                 Editing
                               </span>
                             )}
@@ -234,7 +234,7 @@ export const ExpenseCategoriesView: React.FC<ExpenseCategoriesViewProps> = ({
                               title={`Edit ${cat.name}`}
                               className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                                 isBeingEdited
-                                  ? 'bg-[#0A0A0A] text-accent border border-accent shadow-xs'
+                                  ? 'bg-accent-dark text-white border border-accent-dark shadow-xs'
                                   : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'
                               }`}
                             >

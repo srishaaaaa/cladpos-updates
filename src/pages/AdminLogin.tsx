@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Lock, Eye, EyeOff, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react'
 import { useAdminAuthStore } from '../store/store'
-import { BRAND_EN, BRAND_TA, BRAND_SUBTITLE, BRAND_LOGO } from '../lib/brand'
+import { BRAND_EN, BRAND_LOGO, BRAND_CITY, BRAND_ADDRESS } from '../lib/brand'
 import { useLangStore } from '../store/langStore'
 import { alarmSound } from '../lib/alarmAudio'
 
@@ -39,72 +39,78 @@ export default function AdminLogin() {
     }
   }
 
+  const gold = 'rgb(var(--accent-dark-rgb))'
+  const deep = 'color-mix(in srgb, rgb(var(--accent-dark-rgb)) 35%, #000)'
+  const label = 'mb-2.5 block text-[10px] font-bold uppercase tracking-[0.3em] text-white/70'
+  const iconCls = 'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-accent-dark'
+  const field = 'w-full rounded-xl border border-accent-dark/50 bg-[#1A1815] py-3.5 pl-11 pr-12 text-[15px] text-[#F6EBD0] outline-none transition-all placeholder:text-white/35 focus:border-accent-dark focus:ring-4 focus:ring-accent-dark/30'
+  const place = (BRAND_CITY || BRAND_ADDRESS || '').split(',').map(s => s.replace(/[-0-9\s]+$/, '').trim()).filter(Boolean).slice(-2).join(', ')
+
   return (
-    <div className="min-h-screen w-full relative overflow-x-hidden overflow-y-auto font-sans bg-[#0F0F0F] text-white flex items-center">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgb(var(--accent-rgb)/0.16),transparent_55%),linear-gradient(135deg,#120F0A_0%,#101010_45%,#1B1B1B_100%)]" />
+    <div className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#0B0A08] px-4 py-10 font-sans">
+      <div className="pointer-events-none absolute inset-0 opacity-80" style={{ background: `radial-gradient(ellipse at top left, ${deep} 0%, transparent 55%), radial-gradient(ellipse at bottom right, ${deep} 0%, transparent 50%)` }} />
+      <div className="pointer-events-none absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-accent-dark/25 blur-[140px]" />
+      <div className="pointer-events-none absolute -bottom-48 -right-32 h-[520px] w-[520px] rounded-full bg-accent-dark/20 blur-[150px]" />
 
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-10 py-8 lg:py-12 grid lg:grid-cols-2 gap-8 lg:gap-24 items-center">
-        {/* Left: brand */}
-        <section>
-          <div className="w-20 h-20 lg:w-28 lg:h-28 rounded-3xl bg-black border border-accent/30 overflow-hidden shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] p-2">
-            <img src={BRAND_LOGO} alt={BRAND_EN} className="block w-full h-full object-contain" />
+      <div className="relative z-10 grid w-full max-w-[900px] overflow-hidden rounded-[2rem] border border-accent-dark/40 bg-[#121110]/90 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl md:grid-cols-2">
+        <div className="relative flex flex-col items-center justify-center border-b border-white/10 bg-gradient-to-br from-[#1F1B12] to-[#121110] px-8 py-10 text-center md:border-b-0 md:border-r md:py-14">
+          <div className="relative">
+            <div className="absolute -inset-5 rounded-full border border-accent-dark/20" />
+            <div className="absolute -inset-10 hidden rounded-full border border-accent-dark/10 md:block" />
+            <div className="relative h-28 w-28 overflow-hidden rounded-full bg-black p-3 ring-2 ring-accent/70 md:h-40 md:w-40 md:p-4" style={{ boxShadow: `0 0 60px -10px ${gold}` }}>
+              <img src={BRAND_LOGO} alt={BRAND_EN} className="h-full w-full object-contain" />
+            </div>
           </div>
-          <div className="mt-6 lg:mt-8 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/80">{BRAND_SUBTITLE}</span>
+          <h1 className="mt-8 font-serif text-[1.7rem] font-semibold uppercase leading-tight tracking-[0.06em] text-[#F6EBD0] md:mt-12 md:text-[2.1rem]">{BRAND_EN}</h1>
+          <div className="mt-4 flex items-center justify-center gap-3" aria-hidden="true">
+            <span className="h-px w-14 bg-gradient-to-r from-transparent to-white/30" />
+            <span className="h-1.5 w-1.5 rotate-45 bg-accent-dark" style={{ boxShadow: `0 0 10px ${gold}` }} />
+            <span className="h-px w-14 bg-gradient-to-l from-transparent to-white/30" />
           </div>
-          <h1 className="mt-5 lg:mt-7 text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] bg-gradient-to-b from-white to-[#9A9A9A] bg-clip-text text-transparent">
-            Next-Gen<br />POS Control.
-          </h1>
-          <p className="mt-4 lg:mt-7 max-w-md text-sm lg:text-base leading-relaxed text-white/50">
-            Seamlessly manage orders, analytics, and digital invoices for {BRAND_EN} through a unified, hyper-fast portal.
-          </p>
-          {BRAND_TA && BRAND_TA !== BRAND_EN && <p className="mt-2 text-xs font-semibold text-white/40">{BRAND_TA}</p>}
-        </section>
+          {place && <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.35em] text-white/55">{place}</p>}
+        </div>
 
-        {/* Right: glass card */}
-        <section className="w-full max-w-md lg:ml-auto">
-          <div className="rounded-[2.25rem] bg-white/[0.06] backdrop-blur-xl border border-white/10 p-6 sm:p-10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]">
-            <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
-            <p className="mt-1.5 text-sm text-white/45">{l('Enter your admin or staff credentials to access the terminal.', 'பில்லிங் மற்றும் சரக்கு இருப்பு நிர்வாகத்தை அணுக பயனர் விவரங்களை உள்ளிடவும்.')}</p>
+        <div className="flex flex-col justify-center px-7 py-10 md:px-12 md:py-14">
+          <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-white/45">POS Terminal</p>
+          <h2 className="mt-2 font-serif text-[2rem] font-semibold leading-tight text-[#F6EBD0]">{l('Welcome back', 'மீண்டும் வருக')}</h2>
+          <p className="mt-2 text-sm text-white/55">{l('Enter your passcode to continue.', 'தொடர கடவுச்சொல்லை உள்ளிடவும்.')}</p>
 
-            <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
-              <div>
-                <label htmlFor="portal-id" className="block text-[10px] font-bold uppercase tracking-[0.2em] text-white/60 mb-2.5 ml-1">Portal ID</label>
-                <div className="relative">
-                  <ShieldCheck size={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-white/40" />
-                  <input id="portal-id" type="text" autoComplete="username" placeholder="Enter portal ID" className="w-full bg-black/70 border border-accent/50 focus:border-accent rounded-2xl pl-12 py-4 text-white text-sm font-semibold focus:outline-none transition-all placeholder:text-white/25 placeholder:font-normal pr-4"
-                    value={portalId} onChange={(e) => { setPortalId(e.target.value); setError('') }} disabled={loading} required autoFocus />
-                </div>
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6">
+            <div>
+              <label htmlFor="portal-id" className={label}>Portal ID</label>
+              <div className="relative">
+                <span className={iconCls}><ShieldCheck className="h-4 w-4" /></span>
+                <input id="portal-id" type="text" autoComplete="username" placeholder="Enter portal ID" className={field}
+                  value={portalId} onChange={(e) => { setPortalId(e.target.value); setError('') }} disabled={loading} required autoFocus />
               </div>
-              <div>
-                <label htmlFor="portal-password" className="block text-[10px] font-bold uppercase tracking-[0.2em] text-white/60 mb-2.5 ml-1">{l('Portal Password', 'நுழைவு கடவுச்சொல்')}</label>
-                <div className="relative">
-                  <Lock size={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-white/40" />
-                  <input id="portal-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" className="w-full bg-black/70 border border-accent/50 focus:border-accent rounded-2xl pl-12 py-4 text-white text-sm font-semibold focus:outline-none transition-all placeholder:text-white/25 placeholder:font-normal pr-12"
-                    value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} disabled={loading} required />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-5 top-1/2 -translate-y-1/2 text-white/40 hover:text-accent transition-colors cursor-pointer"
-                    aria-label={showPassword ? l('Hide password', 'கடவுச்சொல்லை மறை') : l('Show password', 'கடவுச்சொல்லை காட்டு')}>
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                {error && (
-                  <p role="alert" className="text-xs text-[#F2A7A7] font-semibold mt-3 ml-1 flex items-center gap-1.5"><AlertCircle size={14} /> {error}</p>
-                )}
+            </div>
+            <div>
+              <label htmlFor="portal-password" className={label}>{l('Security Passcode', 'நுழைவு கடவுச்சொல்')}</label>
+              <div className="relative">
+                <span className={iconCls}><Lock className="h-4 w-4" /></span>
+                <input id="portal-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter passcode" className={field}
+                  value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} disabled={loading} required />
+                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1.5 text-white/40 transition-colors hover:text-white"
+                  aria-label={showPassword ? l('Hide password', 'கடவுச்சொல்லை மறை') : l('Show password', 'கடவுச்சொல்லை காட்டு')}>
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-              <button type="submit" disabled={loading}
-                className="w-full py-4 rounded-2xl bg-gradient-to-b from-accent to-accent-dark hover:brightness-110 active:scale-[0.98] text-[#0A0A0A] font-black text-xs uppercase tracking-[0.25em] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
-                {loading ? l('Signing in...', 'உள்நுழைகிறது...') : 'Authenticate'}
-                <ChevronRight size={16} />
-              </button>
-            </form>
-          </div>
-          <p className="mt-6 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
-            <ShieldCheck size={14} /> Secure retail workspace
-          </p>
-        </section>
+              {error && (
+                <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-red-400"><AlertCircle size={14} /> {error}</p>
+              )}
+            </div>
+            <button type="submit" disabled={loading}
+              className="group relative flex w-full cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-xl py-4 text-[12px] font-bold uppercase tracking-[0.3em] text-white transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+              style={{ background: `linear-gradient(to bottom, ${gold}, color-mix(in srgb, ${gold} 82%, #000))`, boxShadow: `0 18px 45px -10px ${gold}` }}>
+              <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent transition-all duration-700 group-hover:left-[110%]" />
+              {loading ? l('Signing in...', 'உள்நுழைகிறது...') : l('Sign in', 'உள்நுழை')}
+              <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </button>
+          </form>
+        </div>
       </div>
+      <p className="relative z-10 mt-8 text-center text-[10px] font-bold uppercase tracking-[0.3em] text-white/35">{BRAND_EN} Terminal v1.0</p>
     </div>
   )
 }

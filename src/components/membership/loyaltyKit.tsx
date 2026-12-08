@@ -7,7 +7,7 @@ import { Download, X } from "lucide-react";
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 export const labelCls = "mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-600";
 export const field =
-  "h-11 w-full rounded-xl bg-accent-soft px-4 text-[14px] font-medium text-slate-900 outline-none ring-accent/20 transition placeholder:text-slate-400 focus:bg-white focus:ring-4";
+  "h-11 w-full rounded-xl bg-accent/10 px-4 text-[14px] font-medium text-slate-900 outline-none ring-accent/20 transition placeholder:text-slate-400 focus:bg-white focus:ring-4";
 export const card = "rounded-2xl border border-black/10 bg-white shadow-sm";
 export const fmtDate = (t: number) => new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
 export const fmtDateTime = (t: number) =>
@@ -55,9 +55,9 @@ export function Btn({
 }) {
   const k = {
     light: "border border-black/10 bg-white text-slate-800 hover:bg-slate-50",
-    red: "bg-[#0A0A0A] text-accent hover:bg-[#1A1A1A] shadow-sm",
+    red: "bg-accent-dark text-white hover:brightness-90 shadow-sm",
     dark: "bg-slate-900 text-white hover:bg-slate-700",
-    danger: "bg-[#0A0A0A] text-accent hover:bg-[#1A1A1A] shadow-sm",
+    danger: "bg-accent-dark text-white hover:brightness-90 shadow-sm",
     green: "bg-[#22c55e] text-white hover:bg-[#16a34a]",
   }[kind];
   return (
@@ -100,7 +100,7 @@ export function Pills<T extends string>({ label, value, options, onChange }: { l
       {options.map((o) => (
         <button key={o.v} onClick={() => onChange(o.v)}
           className={cx("rounded-full px-3.5 py-1.5 text-[11.5px] font-extrabold uppercase tracking-wide cursor-pointer transition",
-            value === o.v ? "bg-[#0A0A0A] text-white" : "text-slate-700 hover:bg-accent-soft")}>
+            value === o.v ? "bg-accent-dark text-white" : "text-slate-700 hover:bg-black/5")}>
           {o.t}
         </button>
       ))}
@@ -128,7 +128,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 bg-accent-soft px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 bg-white px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -137,7 +137,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
 export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-      className="h-11 min-w-0 flex-1 rounded-xl bg-accent-soft px-4 text-[13px] font-medium outline-none focus:bg-white focus:ring-4 ring-accent/20" />
+      className="h-11 min-w-0 flex-1 rounded-xl bg-accent/10 px-4 text-[13px] font-medium outline-none focus:bg-white focus:ring-4 ring-accent/20" />
   );
 }
 

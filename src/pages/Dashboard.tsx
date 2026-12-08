@@ -1912,7 +1912,7 @@ export default function Dashboard() {
 
   if (!isAdmin) return (
     <div className="min-h-screen bg-bgMain flex items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-3xl shadow-xl text-center max-w-sm">
+      <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm">
         <AlertCircle className="mx-auto text-red-400 mb-4" size={48} />
         <h2 className="text-2xl font-black mb-2">{l('Unauthorized', 'அன� மதி இல� லை')}</h2>
         <Link to="/" className="px-6 py-3 bg-sageDark text-white rounded-xl font-bold inline-block mt-4">{l('Go Home', 'ம� கப� பிற� க� ')}</Link>
@@ -1960,7 +1960,10 @@ export default function Dashboard() {
               <img src={BRAND_ICON} alt={BRAND_EN} className="w-full h-full object-contain" />
             </div>
             {!sidebarCollapsed && (
-              <h1 className="min-w-0 text-[15px] font-black leading-tight text-accent tracking-wide line-clamp-2">{BRAND_EN}</h1>
+              <h1 className="min-w-0 leading-none text-white">
+                <span className="block font-script text-[2.1rem] leading-[0.95] text-accent drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]">{BRAND_EN.trim().split(/\s+/)[0]}</span>
+                {BRAND_EN.trim().includes(' ') && <span className="mt-0.5 block font-serif text-[11px] font-semibold leading-tight text-white/90">{BRAND_EN.trim().split(/\s+/).slice(1).join(' ')}</span>}
+              </h1>
             )}
           </Link>
           <button
@@ -2065,12 +2068,12 @@ export default function Dashboard() {
         {tab === 'overview' && (() => {
           const latestPOS = orders.filter(o => normalizeOrderType(o.order_type) !== 'online_request').slice(0, 10)
           return (
-          <div className="space-y-6 rounded-[28px] bg-[#0A0A0A] p-5 sm:p-6 lg:p-7 shadow-2xl border border-white/10 text-white">
+          <div className="space-y-6 text-black">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-black text-[#111111]">{l('Analytics Dashboard', 'பகுப்பாய்வு தட்டு')}</h2>
               <div className="flex items-center gap-2">
                 <button onClick={() => void loadData()}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/40 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-[#F9FAFB]">
+                  className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/40 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-black/[0.03]">
                   <RefreshCw size={13} /> {l('Refresh', 'புதுப்பி')}
                 </button>
               </div>
@@ -2085,7 +2088,7 @@ export default function Dashboard() {
                 { id: 'billing', label: 'Billing' },
               ].map(sub => (
                 <button key={sub.id} onClick={() => setAnalyticsTab(sub.id)}
-                  className={`px-4 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap transition-colors ${analyticsTab === sub.id ? 'bg-[#111111] text-white' : 'bg-white border border-[#E5E7EB]/40 text-[#374151] hover:bg-[#F9FAFB]'}`}>
+                  className={`px-4 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap transition-colors ${analyticsTab === sub.id ? 'bg-accent-dark text-white' : 'bg-white border border-[#E5E7EB]/40 text-[#374151] hover:bg-black/[0.03]'}`}>
                   {sub.label}
                 </button>
               ))}
@@ -2139,7 +2142,7 @@ export default function Dashboard() {
               {latestPOS.length > 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
                   <table className="w-full min-w-[480px] text-[12px]">
-                    <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                    <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                       <tr>
                         <th className="px-3 py-2.5 font-black text-left">{l('Invoice', 'பில்')}</th>
                         <th className="px-3 py-2.5 font-black text-left">{l('Customer', 'வாடிக்கையாளர்')}</th>
@@ -2154,7 +2157,7 @@ export default function Dashboard() {
                         const btLabel = normalizeOrderType(o.order_type) === 'manual_sale' ? 'MANUAL' : normalizeOrderMode(o.order_mode) === 'online' ? 'ONLINE' : 'OFFLINE'
                         const btClass = normalizeOrderType(o.order_type) === 'manual_sale' ? 'bg-purple-100 text-purple-700' : normalizeOrderMode(o.order_mode) === 'online' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'
                         return (
-                          <tr key={o.id} className="hover:bg-[#F9FAFB]/50">
+                          <tr key={o.id} className="hover:bg-black/[0.03]">
                             <td className="px-3 py-2.5 font-bold text-[#10B981] text-[11px]">{formatInvoiceNo(o.invoice_no)}</td>
                             <td className="px-3 py-2.5 font-semibold text-[#111111] max-w-[100px] truncate">{o.customer_name}</td>
                             <td className="px-3 py-2.5 font-black text-[#111111]">{formatCurrency(getOrderTotal(o))}</td>
@@ -2184,7 +2187,7 @@ export default function Dashboard() {
                   <h3 className="text-base font-black text-[#111111] mb-4">Top Products by Volume</h3>
                   <div className="space-y-3">
                     {analytics.topProducts.slice(0, 10).map((p, i) => (
-                      <div key={i} className="flex justify-between items-center bg-[#F9FAFB] p-3 rounded-xl">
+                      <div key={i} className="flex justify-between items-center bg-[#FCFCFC] p-3 rounded-xl">
                         <div>
                           <p className="text-[13px] font-bold text-[#111111]">{p.name}</p>
                           <p className="text-[11px] text-[#374151]">{p.billCount} bills</p>
@@ -2201,7 +2204,7 @@ export default function Dashboard() {
                   <h3 className="text-base font-black text-[#111111] mb-4">Top Categories by Revenue</h3>
                   <div className="space-y-3">
                     {analytics.topCategories.slice(0, 10).map((c, i) => (
-                      <div key={i} className="flex justify-between items-center bg-[#F9FAFB] p-3 rounded-xl">
+                      <div key={i} className="flex justify-between items-center bg-[#FCFCFC] p-3 rounded-xl">
                         <div>
                           <p className="text-[13px] font-bold text-[#111111]">{c.name}</p>
                         </div>
@@ -2234,7 +2237,7 @@ export default function Dashboard() {
                 </div>
                 <div className="bg-white rounded-2xl border border-[#E5E7EB]/30 p-5 shadow-sm">
                   <h3 className="text-base font-black text-[#111111] mb-4">Total Inventory Value</h3>
-                  <div className="bg-[#F9FAFB] p-5 rounded-xl">
+                  <div className="bg-[#FCFCFC] p-5 rounded-xl">
                     <p className="text-[11px] uppercase tracking-wider font-bold text-[#374151] mb-1">Selling Value (MRP)</p>
                     <p className="text-[24px] font-black text-[#111111]">
                       {formatCurrency(products.reduce((acc, p) => acc + (p.stock * p.price), 0))}
@@ -2254,7 +2257,7 @@ export default function Dashboard() {
                       {new Set(orders.filter(o => o.phone && normalizeOrderType(o.order_type) !== 'online_request').map(o => o.phone)).size}
                     </p>
                   </div>
-                  <div className="bg-[#F9FAFB] p-5 rounded-xl">
+                  <div className="bg-[#FCFCFC] p-5 rounded-xl">
                     <p className="text-[11px] uppercase tracking-wider font-bold text-[#374151] mb-1">Avg Order Value</p>
                     <p className="text-[24px] font-black text-[#111111]">
                       {formatCurrency(analytics.totalCompletedRevenue / (orders.filter(o => isCompletedStatus(o.status) && normalizeOrderType(o.order_type) !== 'online_request').length || 1))}
@@ -2269,11 +2272,11 @@ export default function Dashboard() {
                 <div className="bg-white rounded-2xl border border-[#E5E7EB]/30 p-5 shadow-sm">
                   <h3 className="text-base font-black text-[#111111] mb-4">Billing Metrics</h3>
                   <div className="space-y-4">
-                    <div className="bg-[#F9FAFB] p-4 rounded-xl flex justify-between items-center">
+                    <div className="bg-[#FCFCFC] p-4 rounded-xl flex justify-between items-center">
                       <span className="text-[13px] font-bold text-[#374151]">Total Invoices Generated</span>
                       <span className="text-[16px] font-black text-[#111111]">{orders.filter(o => normalizeOrderType(o.order_type) !== 'online_request').length}</span>
                     </div>
-                    <div className="bg-[#F9FAFB] p-4 rounded-xl flex justify-between items-center">
+                    <div className="bg-[#FCFCFC] p-4 rounded-xl flex justify-between items-center">
                       <span className="text-[13px] font-bold text-[#374151]">Discounts Applied</span>
                       <span className="text-[16px] font-black text-[#10B981]">
                         {formatCurrency(orders.filter(o => normalizeOrderType(o.order_type) !== 'online_request').reduce((acc, o) => acc + (toNumber(o.discount_amount, 0)), 0))}
@@ -2285,7 +2288,7 @@ export default function Dashboard() {
                   <h3 className="text-base font-black text-[#111111] mb-4">Top Coupons</h3>
                   <div className="space-y-3">
                     {analytics.topCoupons.slice(0, 5).map((c, i) => (
-                      <div key={i} className="flex justify-between items-center bg-[#F9FAFB] p-3 rounded-xl">
+                      <div key={i} className="flex justify-between items-center bg-[#FCFCFC] p-3 rounded-xl">
                         <span className="text-[13px] font-bold text-[#111111]">{c.code}</span>
                         <span className="text-[12px] font-bold text-[#10B981]">{c.usage} uses</span>
                       </div>
@@ -2317,13 +2320,13 @@ export default function Dashboard() {
                 <div className="flex gap-1">
                   {(['all', 'today', 'week', 'month'] as const).map(preset => (
                     <button key={preset} type="button" onClick={() => applyAnalyticsPreset(preset)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-colors ${analyticsDatePreset === preset ? 'bg-[#111111] text-white' : 'bg-[#F9FAFB] text-[#374151] hover:bg-[#E5E7EB]/40'}`}>
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-colors ${analyticsDatePreset === preset ? 'bg-accent-dark text-white' : 'bg-[#FCFCFC] text-[#374151] hover:bg-[#E5E7EB]/40'}`}>
                       {preset === 'all' ? l('All','எல்லாம்') : preset === 'today' ? l('Today','இன்று') : preset === 'week' ? l('Week','வாரம்') : l('Month','மாதம்')}
                     </button>
                   ))}
                 </div>
                 <button onClick={() => void loadData()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E5E7EB]/40 rounded-lg text-[11px] font-bold text-[#374151] hover:bg-[#F9FAFB]">
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E5E7EB]/40 rounded-lg text-[11px] font-bold text-[#374151] hover:bg-black/[0.03]">
                   <RefreshCw size={12} /> {l('Refresh', 'புதுப்பி')}
                 </button>
               </div>
@@ -2350,7 +2353,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2">
                   <MessageCircle size={17} className="text-blue-600" />
                   <h3 className="text-base font-black text-[#111111]">{l('Customer Requests', 'வாடிக்கையாளர் கோரிக்கைகள்')}</h3>
-                  <span className="text-[10px] font-bold text-[#9BAB9A] bg-[#F9FAFB] px-2 py-0.5 rounded-full">{l('RM0 revenue - status updates only', 'RM0 வருவாய் - நிலை மட்டும்')}</span>
+                  <span className="text-[10px] font-bold text-[#9BAB9A] bg-[#FCFCFC] px-2 py-0.5 rounded-full">{l('RM0 revenue - status updates only', 'RM0 வருவாய் - நிலை மட்டும்')}</span>
                 </div>
                 <span className="text-[12px] text-[#374151] font-bold">{analytics.onlineRequestOrders.length} {l('requests', 'கோரிக்கைகள்')}</span>
               </div>
@@ -2432,7 +2435,7 @@ export default function Dashboard() {
                                   type="button"
                                   onClick={() => setWaExpandedId(isExpanded ? null : order.id)}
                                   className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-colors whitespace-nowrap ${
-                                    isExpanded ? 'bg-[#111111] text-white' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                                    isExpanded ? 'bg-accent-dark text-white' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
                                   }`}>
                                   {isExpanded ? l('Close', 'மூடு') : l('View', 'பார்')}
                                 </button>
@@ -2461,7 +2464,7 @@ export default function Dashboard() {
                                     {its.length > 0 && (
                                       <div className="overflow-x-auto w-full invoice-billing-table-wrapper">
                                         <table className="w-full text-[12px] min-w-[540px] bg-white rounded-xl overflow-hidden border border-blue-100 invoice-billing-table">
-                                          <thead className="bg-[#F9FAFB]">
+                                          <thead className="bg-[#FCFCFC]">
                                             <tr className="text-left text-[#374151] font-black text-[9px] sm:text-[10px] uppercase tracking-wider">
                                               <th className="px-2.5 py-2 sm:px-4 sm:py-2.5 min-w-[120px] w-auto whitespace-normal invoice-product-col" style={{ minWidth: '120px', width: 'auto' }}>{l('Product', 'பொருள்')}</th>
                                               <th className="px-2.5 py-2 sm:px-4 sm:py-2.5">{l('Variant', 'வகைப்படி')}</th>
@@ -2505,7 +2508,7 @@ export default function Dashboard() {
                                               )
                                             })}
                                           </tbody>
-                                          <tfoot className="bg-[#F9FAFB] border-t border-[#E5E7EB]/30">
+                                          <tfoot className="bg-[#FCFCFC] border-t border-[#E5E7EB]/30">
                                             <tr>
                                               <td colSpan={5} className="px-4 py-2.5 text-right font-black text-[#374151] text-[11px] uppercase tracking-wider">{l('Grand Total', 'மொத்த தொகை')}</td>
                                               <td className="px-4 py-2.5 text-right font-black text-[18px] text-[#111111]">{formatCurrency(getOrderTotal(order))}</td>
@@ -2526,7 +2529,7 @@ export default function Dashboard() {
                                           {l('Copy Message', 'நகல் எடு')}
                                         </button>
                                       </div>
-                                      <pre className="text-[12px] text-[#111111] bg-[#F9FAFB] rounded-xl p-3 whitespace-pre-wrap font-sans leading-relaxed select-all">{waMsg}</pre>
+                                      <pre className="text-[12px] text-[#111111] bg-[#FCFCFC] rounded-xl p-3 whitespace-pre-wrap font-sans leading-relaxed select-all">{waMsg}</pre>
                                     </div>
                                   </div>
                                 </td>
@@ -2697,7 +2700,7 @@ export default function Dashboard() {
             {/* Revenue sub-tab */}
             {posAnalyticsTab === 'revenue' && (
               <div className="space-y-6">
-                <label className="flex w-fit max-w-full cursor-pointer items-center gap-2.5 rounded-xl border border-accent-light bg-accent-soft px-4 py-2.5 text-xs font-bold text-[#0A0A0A]">
+                <label className="flex w-fit max-w-full cursor-pointer items-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-xs font-bold text-[#0A0A0A]">
                   <input type="checkbox" checked={deductRefunds} onChange={e => setDeductRefunds(e.target.checked)} />
                   Reduce refunds from Net Profit
                   <span className="font-medium text-gray-500">({deductRefunds ? 'on' : 'off'})</span>
@@ -2892,7 +2895,7 @@ export default function Dashboard() {
                       {openGroups[card.custom] && (
                         <div className={`px-4 pb-4 grid gap-2.5 ${card.rows?.length === 2 ? 'grid-cols-2' : card.rows?.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5'}`}>
                           {card.rows?.map((r) => (
-                            <div key={r.label} className="rounded-xl border border-gray-100 bg-[#FAFAF8] p-3">
+                            <div key={r.label} className="rounded-xl border border-black/5 bg-[#FCFCFC] p-3">
                               <div className="flex items-center justify-between gap-2 mb-1.5">
                                 <p className="text-[11px] font-black uppercase tracking-wider text-[#0A0A0A]">{r.label}</p>
                                 <span className={`w-6 h-6 rounded-full ${r.bg} ${r.color} flex items-center justify-center`}><RMIcon size={12} /></span>
@@ -2955,7 +2958,7 @@ export default function Dashboard() {
                             <span className="text-[#111111]">{analytics.completedOrders}</span>
                           </div>
                           <div className="w-full bg-[#F3F4F6] rounded-full h-2.5">
-                            <div className="bg-[#0A0A0A] h-2.5 rounded-full" style={{ width: '100%' }}></div>
+                            <div className="bg-accent-dark h-2.5 rounded-full" style={{ width: '100%' }}></div>
                           </div>
                         </div>
                         <div>
@@ -2998,10 +3001,10 @@ export default function Dashboard() {
                         <p className="mt-1 text-[12px] text-[#6B7280]">Monday to Sunday sales view for the current week.</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-[#F9FAFB] px-3 py-1 text-[11px] font-bold text-accent">
+                        <span className="rounded-full bg-[#FCFCFC] px-3 py-1 text-[11px] font-bold text-accent">
                           Week {(() => { const now = new Date(); const start = new Date(now.getFullYear(), 0, 1); const diff = Math.floor((now.getTime() - start.getTime()) / 86400000); return Math.ceil((diff + start.getDay() + 1) / 7) })()} of {new Date().getFullYear()}
                         </span>
-                        <span className="rounded-full bg-[#F9FAFB] px-3 py-1 text-[11px] font-bold text-accent">
+                        <span className="rounded-full bg-[#FCFCFC] px-3 py-1 text-[11px] font-bold text-accent">
                           Today: {formatCurrency(analytics.todaySales)}
                         </span>
                       </div>
@@ -3030,7 +3033,7 @@ export default function Dashboard() {
                     <h3 className="text-[16px] font-bold text-[#111111] mb-4">Top Products This Week</h3>
                     <div className="space-y-3">
                       {analytics.topProducts.slice(0, 5).map((p, i) => (
-                        <div key={`${p.name}-${i}`} className="flex items-start justify-between gap-3 rounded-xl bg-[#F9FAFB] p-3">
+                        <div key={`${p.name}-${i}`} className="flex items-start justify-between gap-3 rounded-xl bg-[#FCFCFC] p-3">
                           <div className="min-w-0 flex-1">
                             <p className="text-[13px] font-bold text-[#111111] break-words whitespace-normal leading-snug">{p.name}</p>
                             <p className="text-[11px] text-[#6B7280] mt-0.5">{p.billCount} bills</p>
@@ -3061,7 +3064,7 @@ export default function Dashboard() {
                     { label: "ITEMS SOLD", value: String(Math.round(analytics.todayItemsSold)), icon: <Package size={20} className="text-purple-700" />, bg: 'bg-purple-50', border: 'border-purple-100' },
                     { label: "AVG ORDER VALUE", value: formatCurrency(analytics.todayAvgOrderValue), icon: <Trophy size={20} className="text-amber-700" />, bg: 'bg-amber-50', border: 'border-amber-100' },
                   ].map((card, i) => (
-                    <div key={i} className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between gap-4">
+                    <div key={i} className="bg-white rounded-2xl border border-black/10 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between gap-4">
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">{card.label}</p>
                         <p className="text-[22px] sm:text-[24px] font-black text-[#111111] leading-tight truncate">{card.value}</p>
@@ -3078,7 +3081,7 @@ export default function Dashboard() {
                   <h3 className="text-[15px] font-bold text-[#111111] mb-4">Top Products Today</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {analytics.todayTopProducts.map((p, i) => (
-                      <div key={i} className="flex items-center justify-between bg-[#F9FAFB] p-3 rounded-xl border border-gray-100">
+                      <div key={i} className="flex items-center justify-between bg-[#FCFCFC] p-3 rounded-xl border border-black/5">
                         <div className="min-w-0 flex-1">
                           <p className="text-[13px] font-bold text-[#111111] truncate">{p.name}</p>
                           <p className="text-[11px] text-[#374151]">{Math.round(p.qty)} sold</p>
@@ -3104,7 +3107,7 @@ export default function Dashboard() {
                       placeholder="Search by invoice number..."
                       value={todayBillsSearch}
                       onChange={e => setTodayBillsSearch(e.target.value)}
-                      className="w-full px-4 py-2 bg-[#F9FAFB] border border-[#E5E7EB]/60 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-[#8A9384] focus:outline-none focus:border-accent transition-colors"
+                      className="w-full px-4 py-2 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-[#8A9384] focus:outline-none focus:border-accent transition-colors"
                     />
                   </div>
                   {(() => {
@@ -3112,7 +3115,7 @@ export default function Dashboard() {
                     return filteredBills.length > 0 ? (
                     <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
                       <table className="w-full min-w-[480px] text-[12px]">
-                        <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                        <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                           <tr>
                             <th className="px-3 py-2.5 font-black text-left">Invoice</th>
                             <th className="px-3 py-2.5 font-black text-left">Customer</th>
@@ -3127,14 +3130,14 @@ export default function Dashboard() {
                             const btLabel = normalizeOrderType(o.order_type) === 'manual_sale' ? 'MANUAL' : normalizeOrderMode(o.order_mode) === 'online' ? 'ONLINE' : 'OFFLINE'
                             const btClass = normalizeOrderType(o.order_type) === 'manual_sale' ? 'bg-purple-100 text-purple-700' : normalizeOrderMode(o.order_mode) === 'online' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'
                             return (
-                              <tr key={o.id} className="hover:bg-[#F9FAFB]/50">
+                              <tr key={o.id} className="hover:bg-black/[0.03]">
                                 <td className="px-3 py-2.5 font-bold text-[#10B981] text-[11px]">{formatInvoiceNo(o.invoice_no)}</td>
                                 <td className="px-3 py-2.5 font-semibold text-[#111111] max-w-[100px] truncate">{o.customer_name}</td>
                                 <td className="px-3 py-2.5 font-black text-[#111111]">{formatCurrency(getOrderTotal(o))}</td>
                                 <td className="px-3 py-2.5 text-[#374151] whitespace-nowrap">{new Date(o.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td>
                                 <td className="px-3 py-2.5"><span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${btClass}`}>{btLabel}</span></td>
                                 <td className="px-3 py-2.5">
-                                  <button onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB]/60 px-2 py-1.5 text-[11px] font-black text-[#111111] hover:bg-[#F9FAFB]" title="View Invoice">
+                                  <button onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB]/60 px-2 py-1.5 text-[11px] font-black text-[#111111] hover:bg-black/[0.03]" title="View Invoice">
                                     <Eye size={13} /> View Invoice
                                   </button>
                                 </td>
@@ -3190,7 +3193,7 @@ export default function Dashboard() {
                       placeholder="Search by Product Name, SKU, or Category..."
                       value={productAnalyticsSearch}
                       onChange={e => setProductAnalyticsSearch(e.target.value)}
-                      className="w-full px-4 py-2 bg-[#F9FAFB] border border-[#E5E7EB]/60 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-[#8A9384] focus:outline-none focus:border-accent transition-colors"
+                      className="w-full px-4 py-2 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-[#8A9384] focus:outline-none focus:border-accent transition-colors"
                     />
                   </div>
                   {(() => {
@@ -3203,7 +3206,7 @@ export default function Dashboard() {
                       <>
                       <div className="space-y-3 md:hidden">
                         {filteredProds.slice(0, 50).map((p, i) => (
-                          <div key={`${p.name}-${p.variant || i}`} className="rounded-2xl border border-[#E5E7EB]/30 bg-accent-soft p-4">
+                          <div key={`${p.name}-${p.variant || i}`} className="rounded-2xl border border-[#E5E7EB]/30 bg-white p-4">
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <p className="text-[13px] font-black text-[#9BAB9A]">#{i + 1}</p>
@@ -3231,7 +3234,7 @@ export default function Dashboard() {
                       </div>
                       <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
                         <table className="w-full min-w-[580px] text-left text-[12px]">
-                          <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                          <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                             <tr>
                               <th className="px-4 py-2.5 font-black">#</th>
                               <th className="px-4 py-2.5 font-black">Product</th>
@@ -3244,7 +3247,7 @@ export default function Dashboard() {
                           </thead>
                           <tbody className="divide-y divide-[#E5E7EB]/20">
                             {filteredProds.slice(0, 50).map((p, i) => (
-                              <tr key={`${p.name}-${p.variant || i}`} className="hover:bg-[#F9FAFB]/50">
+                              <tr key={`${p.name}-${p.variant || i}`} className="hover:bg-black/[0.03]">
                                 <td className="px-4 py-2 text-[11px] text-[#9BAB9A] font-bold">{i + 1}</td>
                                 <td className="px-4 py-2 font-bold text-[#111111]">{p.name}</td>
                                 <td className="px-4 py-2 text-[#374151]">{p.variant || '-'}</td>
@@ -3274,7 +3277,7 @@ export default function Dashboard() {
                   <>
                   <div className="space-y-3 md:hidden">
                     {analytics.topCategories.map((c, i) => (
-                      <div key={c.name} className="rounded-2xl border border-[#E5E7EB]/30 bg-accent-soft p-4">
+                      <div key={c.name} className="rounded-2xl border border-[#E5E7EB]/30 bg-white p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <p className="text-[13px] font-black text-[#9BAB9A]">#{i + 1}</p>
@@ -3291,7 +3294,7 @@ export default function Dashboard() {
                   </div>
                   <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
                     <table className="w-full text-left text-[13px]">
-                      <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                      <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                         <tr>
                           <th className="px-4 py-2.5 font-black">#</th>
                           <th className="px-4 py-2.5 font-black">{l('Category', 'வகை')}</th>
@@ -3301,7 +3304,7 @@ export default function Dashboard() {
                       </thead>
                       <tbody className="divide-y divide-[#E5E7EB]/20">
                         {analytics.topCategories.map((c, i) => (
-                          <tr key={c.name} className="hover:bg-[#F9FAFB]/50">
+                          <tr key={c.name} className="hover:bg-black/[0.03]">
                             <td className="px-4 py-2 text-[11px] text-[#9BAB9A] font-bold">{i + 1}</td>
                             <td className="px-4 py-2 font-bold text-[#111111]">{c.name}</td>
                             <td className="px-4 py-2 font-bold text-emerald-700">{formatCurrency(c.revenue)}</td>
@@ -3373,7 +3376,7 @@ export default function Dashboard() {
                     <h3 className="text-[15px] font-bold text-[#111111] mb-4">Top Coupons</h3>
                     <div className="space-y-3">
                       {analytics.topCoupons.slice(0, 8).map((coupon, i) => (
-                        <div key={coupon.code} className="flex items-center justify-between gap-2 p-3 bg-[#F9FAFB] rounded-xl">
+                        <div key={coupon.code} className="flex items-center justify-between gap-2 p-3 bg-[#FCFCFC] rounded-xl">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="text-[10px] font-black text-[#9BAB9A]">{i + 1}</span>
@@ -3414,7 +3417,7 @@ export default function Dashboard() {
                     <>
                       <div className="space-y-3 md:hidden">
                         {analytics.topCoupons.map((coupon, i) => (
-                          <div key={coupon.code} className="rounded-2xl border border-[#E5E7EB]/30 bg-accent-soft p-4">
+                          <div key={coupon.code} className="rounded-2xl border border-[#E5E7EB]/30 bg-white p-4">
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <p className="text-[13px] font-black text-[#9BAB9A]">#{i + 1}</p>
@@ -3444,7 +3447,7 @@ export default function Dashboard() {
                       </div>
                       <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
                         <table className="w-full min-w-[500px] text-left text-[12px]">
-                          <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                          <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                             <tr>
                               <th className="px-4 py-2.5 font-black">#</th>
                               <th className="px-4 py-2.5 font-black">Code</th>
@@ -3457,7 +3460,7 @@ export default function Dashboard() {
                           </thead>
                           <tbody className="divide-y divide-[#E5E7EB]/20">
                             {analytics.topCoupons.map((coupon, i) => (
-                              <tr key={coupon.code} className="hover:bg-[#F9FAFB]/50">
+                              <tr key={coupon.code} className="hover:bg-black/[0.03]">
                                 <td className="px-4 py-2 text-[11px] text-[#9BAB9A] font-bold">{i + 1}</td>
                                 <td className="px-4 py-2 font-bold text-[#111111] font-mono">{coupon.code}</td>
                                 <td className="px-4 py-2 font-bold text-amber-800">
@@ -3555,7 +3558,7 @@ export default function Dashboard() {
                 <p className="text-xs font-semibold text-gray-600">{searchLoading ? l('Searching…', 'தேடுகிறது…') : l('Manage and track past invoices', 'பழைய பில்களை நிர்வகிக்கவும்')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-0.5 rounded-full border border-gray-200 bg-white p-0.5">
+                <div className="flex items-center gap-0.5 rounded-full border border-black/10 bg-white p-0.5">
                   <span className="px-2 text-[9px] font-black uppercase tracking-wider text-gray-500">Period:</span>
                   {(() => {
                     const yr = new Date().getFullYear()
@@ -3570,48 +3573,48 @@ export default function Dashboard() {
                     ]
                     return pills.map(pl => (
                       <button key={pl.key} type="button" onClick={pl.go}
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${pl.active ? 'bg-[#0A0A0A] text-accent' : 'text-gray-700 hover:bg-gray-100'}`}>{pl.text}</button>
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${pl.active ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-100'}`}>{pl.text}</button>
                     ))
                   })()}
                 </div>
-                <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-1">
+                <div className="flex items-center gap-2 rounded-xl border border-black/10 bg-white px-2 py-1">
                   <label className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-gray-500">From
                     <input type="date" value={search.dateFrom} max={search.dateTo || undefined} onChange={e => { setDatePreset('custom'); setSearch(sv => ({ ...sv, dateFrom: e.target.value })) }} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
                   <label className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-gray-500">To
                     <input type="date" value={search.dateTo} min={search.dateFrom || undefined} onChange={e => { setDatePreset('custom'); setSearch(sv => ({ ...sv, dateTo: e.target.value })) }} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
                 </div>
                 <button type="button" onClick={() => exportCSV(filteredSearchResults)} disabled={filteredSearchResults.length === 0}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-accent-soft disabled:opacity-40"><Download size={13} /> Export CSV</button>
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-black/5 disabled:opacity-40"><Download size={13} /> Export CSV</button>
               </div>
             </div>
 
-            <form onSubmit={runSearch} className="grid gap-2.5 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <form onSubmit={runSearch} className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Search Order ID</span>
                 <span className="relative block"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" />
-                  <input className="h-8 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" value={search.invoiceNo} onChange={e => setSearch(sv => ({ ...sv, invoiceNo: e.target.value }))} placeholder="e.g. INV-..." /></span></label>
+                  <input className="h-8 w-full rounded-lg border border-black/10 bg-white pl-8 pr-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.invoiceNo} onChange={e => setSearch(sv => ({ ...sv, invoiceNo: e.target.value }))} placeholder="e.g. INV-..." /></span></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Name</span>
-                <input className="h-8 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" value={search.customerName} onChange={e => setSearch(sv => ({ ...sv, customerName: e.target.value }))} placeholder="Search name..." /></label>
+                <input className="h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.customerName} onChange={e => setSearch(sv => ({ ...sv, customerName: e.target.value }))} placeholder="Search name..." /></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Phone</span>
-                <input className="h-8 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" value={search.phone} inputMode="tel" onChange={e => setSearch(sv => ({ ...sv, phone: e.target.value }))} placeholder="Search phone..." /></label>
+                <input className="h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent" value={search.phone} inputMode="tel" onChange={e => setSearch(sv => ({ ...sv, phone: e.target.value }))} placeholder="Search phone..." /></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Order Source</span>
-                <select value={billTypeFilter} onChange={e => setBillTypeFilter(e.target.value as typeof billTypeFilter)} className="h-8 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]">
+                <select value={billTypeFilter} onChange={e => setBillTypeFilter(e.target.value as typeof billTypeFilter)} className="h-8 w-full cursor-pointer rounded-lg border border-black/10 bg-white px-2 text-xs font-semibold text-[#0A0A0A] outline-none focus:border-accent">
                   <option value="all">All Sources</option><option value="offline">Offline</option><option value="online">Online</option><option value="manual">Manual</option>
                 </select></label>
               {(activeHistoryFiltersCount > 0 || historyQuickSearch) && (
-                <div className="flex items-center justify-between sm:col-span-2 lg:col-span-4 border-t border-gray-100 pt-2">
+                <div className="flex items-center justify-between sm:col-span-2 lg:col-span-4 border-t border-black/5 pt-2">
                   <span className="text-[11px] font-semibold text-gray-600">{filteredSearchResults.length} bill{filteredSearchResults.length === 1 ? '' : 's'} shown</span>
                   <button type="button" onClick={handleClearHistoryFilters} className="cursor-pointer text-[11px] font-black uppercase tracking-wide text-accent-dark hover:underline">Clear filters</button>
                 </div>
               )}
             </form>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-2 sm:p-3 shadow-sm space-y-3">
+            <div className="rounded-xl border border-black/10 bg-white p-2 sm:p-3 shadow-sm space-y-3">
               <div className="space-y-3 md:hidden">
                 {filteredSearchResults.slice(0, 50).map(o => {
                   const billTypeLabel = normalizeOrderType(o.order_type) === 'manual_sale' ? 'MANUAL' : normalizeOrderMode(o.order_mode) === 'online' ? 'ONLINE' : 'OFFLINE'
                   const billTypeClass = normalizeOrderType(o.order_type) === 'manual_sale' ? 'bg-purple-50 text-purple-700' : normalizeOrderMode(o.order_mode) === 'online' ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700'
                   return (
-                    <div key={o.id} className="rounded-2xl border border-[#E5E7EB]/60 bg-accent-soft p-3 sm:p-4 space-y-3">
+                    <div key={o.id} className="rounded-2xl border border-[#E5E7EB]/60 bg-white p-3 sm:p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-[13px] font-black text-[#111111] break-words">{formatInvoiceNo(o.invoice_no)}</p>
@@ -3700,12 +3703,12 @@ export default function Dashboard() {
                   )
                 })}
                 {filteredSearchResults.length === 0 && (
-                  <div className="rounded-2xl border border-[#E5E7EB]/60 bg-accent-soft px-4 py-8 text-center text-[#374151]">{l('No matching bills', 'பில்கள் இல்லை')}</div>
+                  <div className="rounded-2xl border border-[#E5E7EB]/60 bg-white px-4 py-8 text-center text-[#374151]">{l('No matching bills', 'பில்கள் இல்லை')}</div>
                 )}
               </div>
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full min-w-[860px] text-left">
-                  <thead className="border-b border-gray-200">
+                  <thead className="border-b border-black/10">
                     <tr>
                       {['Order ID', 'Date & Time', 'Customer Name', 'Mobile Number', 'Source', 'Total Due'].map(h => (
                         <th key={h} className="px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#0A0A0A] whitespace-nowrap">{h}</th>
@@ -3721,7 +3724,7 @@ export default function Dashboard() {
                       const ib = 'w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
                       return (
                         <React.Fragment key={o.id}>
-                        <tr className="hover:bg-accent-soft/40 transition-colors">
+                        <tr className="hover:bg-black/5 transition-colors">
                           <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-[#0A0A0A]">{formatInvoiceNo(o.invoice_no)}</td>
                           <td className="whitespace-nowrap px-3 py-2.5">
                             <p className="text-xs font-black text-[#0A0A0A]">{new Date(o.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
@@ -3731,8 +3734,8 @@ export default function Dashboard() {
                           <td className="whitespace-nowrap px-3 py-2.5 text-xs font-black text-[#0A0A0A]">{formatPhone(o.phone)}</td>
                           <td className="px-3 py-2.5">
                             <div className="flex flex-col items-start gap-1">
-                              <span className="rounded border border-gray-300 bg-gray-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-gray-700">{billTypeLabel}</span>
-                              <span className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase ${hasGst ? 'border-red-200 bg-red-50 text-red-600' : 'border-gray-300 bg-gray-100 text-gray-700'}`}>{hasGst ? 'GST' : 'NON-GST'}</span>
+                              <span className="rounded border border-black/10 bg-gray-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-gray-700">{billTypeLabel}</span>
+                              <span className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase ${hasGst ? 'border-red-200 bg-red-50 text-red-600' : 'border-black/10 bg-gray-100 text-gray-700'}`}>{hasGst ? 'GST' : 'NON-GST'}</span>
                             </div>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-sm font-black text-red-600">{formatCurrency(getOrderTotal(o))}</td>
@@ -3749,7 +3752,7 @@ export default function Dashboard() {
                               )}
                               <button onClick={() => window.open(`/invoice/${o.id}`, '_blank')} className={`${ib} bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} title="Invoice & Share (WhatsApp)"><MessageCircle size={13} /></button>
                               <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-red-50 text-red-600 hover:bg-red-100`} title="View invoice"><FileText size={13} /></button>
-                              <button onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} className={`${ib} ${historyExpandedId === o.id ? 'bg-[#0A0A0A] text-accent' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`} title="View details"><Eye size={13} /></button>
+                              <button onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} className={`${ib} ${historyExpandedId === o.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`} title="View details"><Eye size={13} /></button>
                               <button onClick={() => setReturningOrder(o)} className={`${ib} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Return / refund"><RotateCcw size={13} /></button>
                               {(returnsByOrder[o.id]?.length || 0) > 0 && (
                                 <button onClick={() => openReturnInvoices(o)} className="h-7 rounded-lg border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-black text-rose-700 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
@@ -3762,7 +3765,7 @@ export default function Dashboard() {
                           </td>
                         </tr>
                         {historyExpandedId === o.id && (
-                          <tr className="bg-accent-soft/60">
+                          <tr className="bg-white">
                             <td colSpan={7} className="px-4 py-3">
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
                                 <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Reference No</p><p className="font-semibold text-[#111111]">{(o as unknown as Record<string,unknown>).reference_number as string || '—'}</p></div>
@@ -3812,7 +3815,7 @@ export default function Dashboard() {
                           const baseQty = opt.value === 'weight' ? 100 : opt.value === 'volume' ? 250 : 1
                           setProdForm(f => ({ ...f, unitType: opt.value, unitLabel, baseQuantity: baseQty, predefinedOptionsText: defaults, allowDecimalQuantity: opt.value === 'weight' || opt.value === 'volume' }))
                         }}
-                        className={`p-3 rounded-xl text-left border-2 transition-colors ${prodForm.unitType === opt.value ? 'border-accent bg-[#0A0A0A]/5' : 'border-[#F3F4F6] hover:border-[#D1D5DB]'}`}>
+                        className={`p-3 rounded-xl text-left border-2 transition-colors ${prodForm.unitType === opt.value ? 'border-accent bg-black/5' : 'border-[#F3F4F6] hover:border-[#D1D5DB]'}`}>
                         <p className={`text-[13px] font-black ${prodForm.unitType === opt.value ? 'text-[#0A0A0A]' : 'text-[#111111]'}`}>{opt.label}</p>
                         <p className="text-[11px] text-[#6B7280] leading-tight mt-1">{opt.hint}</p>
                       </button>
@@ -3823,18 +3826,18 @@ export default function Dashboard() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Product Name', 'பொருள் பெயர்')} *</label>
-                    <input required className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                    <input required className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="e.g. Manjal Podi" value={prodForm.name} onChange={e => setProdForm(f => ({...f, name: e.target.value}))} />
                   </div>
                   <div className="col-span-2">
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Tamil Name', 'தமிழ் பெயர்')}</label>
-                    <input className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                    <input className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="எ.கா. மஞ்சள் பொடி" value={prodForm.nameTa} onChange={e => setProdForm(f => ({...f, nameTa: e.target.value}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Price (INR)', 'விலை (INR)')} *</label>
                     <input required type="number" min="0" step="0.01"
-                      className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
+                      className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
                       value={prodForm.price} onChange={e => setProdForm(f => ({...f, price: Number(e.target.value)}))} />
                     <p className="text-[11px] text-[#6B7280] mt-1">
                       {prodForm.unitType === 'weight' ? `Per ${prodForm.baseQuantity}g` : prodForm.unitType === 'volume' ? `Per ${prodForm.baseQuantity}ml` : 'Per piece/bundle'}
@@ -3843,42 +3846,42 @@ export default function Dashboard() {
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Purchase Price (INR)', 'வாங்கிய விலை')} *</label>
                     <input required type="number" min="0" step="0.01"
-                      className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
+                      className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
                       value={prodForm.purchasePrice} onChange={e => setProdForm(f => ({...f, purchasePrice: Number(e.target.value)}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('MRP (INR)', 'MRP (INR)')}</label>
                     <input type="number" min="0" step="0.01"
-                      className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                      className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="0.00"
                       value={prodForm.mrp} onChange={e => setProdForm(f => ({...f, mrp: e.target.value}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Offer Price (INR)', 'சலுகை விலை')}</label>
                     <input type="number" min="0" step="0.01"
-                      className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                      className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="Optional"
                       value={prodForm.offerPrice} onChange={e => setProdForm(f => ({...f, offerPrice: e.target.value}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('SKU', 'SKU')}</label>
-                    <input className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                    <input className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="e.g. MP-100G" value={prodForm.sku} onChange={e => setProdForm(f => ({...f, sku: e.target.value}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Barcode', 'பார்கோடு')}</label>
-                    <input className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
+                    <input className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none transition-colors"
                       placeholder="e.g. 8998765432100" value={prodForm.barcode} onChange={e => setProdForm(f => ({...f, barcode: e.target.value}))} />
                   </div>
                   <div>
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Stock', 'இருப்பு')} *</label>
                     <input required type="number" min="0"
-                      className="w-full h-10 px-3.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
+                      className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-xs sm:text-[13px] font-semibold text-gray-900 outline-none transition-colors"
                       value={prodForm.stockQuantity} onChange={e => setProdForm(f => ({...f, stockQuantity: Number(e.target.value)}))} />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Category', 'வகை')} *</label>
-                    <select required className="w-full min-w-0 h-11 px-4 py-2.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors touch-manipulation"
+                    <select required className="w-full min-w-0 h-11 px-4 py-2.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors touch-manipulation"
                       value={prodForm.category}
                       onChange={e => {
                         const sel = cats.find(c => c.name_en === e.target.value)
@@ -3911,7 +3914,7 @@ export default function Dashboard() {
                             </button>
                             {openCategoryMenuId === c.id && (
                               <div className="absolute right-2 top-9 z-20 min-w-28 rounded-xl border border-[#E5E7EB]/60 bg-white p-1 shadow-lg">
-                                <button type="button" onClick={() => { setEditingCategoryId(c.id); setNewCat({ name_en: c.name_en, name_ta: c.name_ta || '' }); setOpenCategoryMenuId(null) }} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] font-bold text-[#111111] hover:bg-[#F9FAFB]">Edit / Rename</button>
+                                <button type="button" onClick={() => { setEditingCategoryId(c.id); setNewCat({ name_en: c.name_en, name_ta: c.name_ta || '' }); setOpenCategoryMenuId(null) }} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] font-bold text-[#111111] hover:bg-black/[0.03]">Edit / Rename</button>
                                 <button type="button" onClick={() => { setOpenCategoryMenuId(null); void deleteCat(c) }} className="block w-full rounded-lg px-3 py-2 text-left text-[11px] font-bold text-red-600 hover:bg-red-50">Delete</button>
                               </div>
                             )}
@@ -3928,7 +3931,7 @@ export default function Dashboard() {
                     <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">
                       {prodForm.unitType === 'weight' ? 'Alpha Size Options (S, M, L...)' : 'Numeric Size Options (28, 30, 32...)'}
                     </label>
-                    <input className="w-full px-4 py-2.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
+                    <input className="w-full px-4 py-2.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
                       placeholder={prodForm.unitType === 'weight' ? 'XS, S, M, L, XL, 2XL' : '28, 30, 32, 34, 36, 38'}
                       value={prodForm.predefinedOptionsText}
                       onChange={e => setProdForm(f => ({...f, predefinedOptionsText: e.target.value}))} />
@@ -3938,14 +3941,14 @@ export default function Dashboard() {
 
                 <div>
                   <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Description', 'விளக்கம்')}</label>
-                  <textarea rows={2} className="w-full px-4 py-2.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors resize-none"
+                  <textarea rows={2} className="w-full px-4 py-2.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors resize-none"
                     placeholder="Short product description..." value={prodForm.description}
                     onChange={e => setProdForm(f => ({...f, description: e.target.value}))} />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider mb-1">{l('Benefits / Health Tags', 'நன்மைகள்')}</label>
-                  <input className="w-full px-4 py-2.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
+                  <input className="w-full px-4 py-2.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
                     placeholder="Immunity, Digestion (comma-separated)"
                     value={prodForm.benefits}
                     onChange={e => setProdForm(f => ({...f, benefits: e.target.value}))} />
@@ -3954,15 +3957,15 @@ export default function Dashboard() {
                 {/* Image */}
                 <div className="space-y-3">
                   <label className="block text-[11px] font-black uppercase text-[#6B7280] tracking-wider">{l('Product Image', 'படம்')}</label>
-                  <input className="w-full px-4 py-2.5 bg-[#FAFAFA] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
+                  <input className="w-full px-4 py-2.5 bg-[#FCFCFC] border border-[#F3F4F6] focus:border-accent rounded-xl text-[13px] font-bold outline-none transition-colors"
                     placeholder="https://... (image URL)"
                     value={prodForm.image} onChange={e => setProdForm(f => ({...f, image: e.target.value}))} />
                   <input type="file" accept="image/*"
-                    className="w-full px-4 py-2 bg-[#FAFAFA] border border-[#F3F4F6] rounded-xl text-[12px] text-[#6B7280]"
+                    className="w-full px-4 py-2 bg-[#FCFCFC] border border-[#F3F4F6] rounded-xl text-[12px] text-[#6B7280]"
                     onChange={e => void handleUploadImage(e.target.files?.[0])} />
                   {imageUploading && <p className="text-[12px] text-[#0A0A0A] font-bold">{l('Uploading image...', 'படம் பதிவேற்றுகிறது...')}</p>}
                   {prodForm.image && (
-                    <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#FAFAFA] border border-borderLight shadow-sm">
+                    <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#FCFCFC] border border-borderLight shadow-sm">
                       <img src={prodForm.image} alt="preview" className="w-full h-full object-cover" />
                     </div>
                   )}
@@ -3988,7 +3991,7 @@ export default function Dashboard() {
 
                 <div className="flex gap-3 pt-3 border-t border-borderLight">
                   <button type="submit" disabled={loading}
-                    className="flex-grow py-3 bg-[#0A0A0A] hover:bg-[#721528] text-white font-black rounded-xl disabled:opacity-60 transition-colors shadow-sm text-[13px]">
+                    className="flex-grow py-3 bg-accent-dark hover:brightness-90 text-white font-black rounded-xl disabled:opacity-60 transition-colors shadow-sm text-[13px]">
                     {loading ? l('Saving...','சேமிக்கிறது...') : editingProd ? l('Update Product','புதுப்பி') : l('Add Product','சேர்க்கவும்')}
                   </button>
                   <button type="button" onClick={() => { setEditingProd(null); setProdForm(emptyForm); setProductNotice('') }}
@@ -4014,14 +4017,14 @@ export default function Dashboard() {
                         placeholder={l('Search items...', 'பொருட்களை தேட...')}
                         value={inventorySearch}
                         onChange={e => setInventorySearch(e.target.value)}
-                        className="pl-10 pr-4 py-2 rounded-xl border border-[#F3F4F6] text-[13px] bg-[#FAFAFA] focus:bg-white outline-none focus:border-accent w-[180px] lg:w-[240px] transition-colors shadow-sm"
+                        className="pl-10 pr-4 py-2 rounded-xl border border-[#F3F4F6] text-[13px] bg-[#FCFCFC] focus:bg-white outline-none focus:border-accent w-[180px] lg:w-[240px] transition-colors shadow-sm"
                       />
                     </div>
                   </div>
                 </div>
                 <div className="overflow-x-auto flex-1 bg-white">
                   <table className="w-full min-w-[640px] text-left border-collapse">
-                    <thead className="bg-[#FAFAFA] text-[11px] uppercase tracking-wider text-[#6B7280] border-b border-borderLight">
+                    <thead className="bg-[#FCFCFC] text-[11px] uppercase tracking-wider text-[#6B7280] border-b border-borderLight">
                       <tr>
                         <th className="px-6 py-4 font-black">{l('Product Name', 'பொருள்')}</th>
                         <th className="px-4 py-4 font-black">{l('Type', 'வகை')}</th>
@@ -4032,10 +4035,10 @@ export default function Dashboard() {
                     </thead>
                     <tbody className="text-[14px] divide-y divide-[#F3F4F6] bg-white">
                       {products.filter(p => !debouncedInventorySearch || p.name.toLowerCase().includes(debouncedInventorySearch.toLowerCase()) || p.tamilName?.toLowerCase().includes(debouncedInventorySearch.toLowerCase()) || p.category?.toLowerCase().includes(debouncedInventorySearch.toLowerCase())).map(p => (
-                        <tr key={p.id} className={`hover:bg-[#FAFAFA] transition-colors cursor-pointer ${!p.isActive ? 'opacity-60' : ''}`}>
+                        <tr key={p.id} className={`hover:bg-black/[0.03] transition-colors cursor-pointer ${!p.isActive ? 'opacity-60' : ''}`}>
                           <td className="px-6 py-4" onClick={() => handleEdit(p)}>
                             <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#FAFAFA] border border-[#F3F4F6] shrink-0 shadow-sm">
+                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#FCFCFC] border border-[#F3F4F6] shrink-0 shadow-sm">
                                 <img src={p.image || p.imageUrl || ''} alt={p.name}
                                   className="w-full h-full object-cover"
                                   loading="lazy"
@@ -4063,7 +4066,7 @@ export default function Dashboard() {
                           <td className="px-4 py-4 font-bold text-[#111111]">{formatCurrency(p.price)}</td>
                           <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <button onClick={() => handleEdit(p)} title="Edit product" className="p-2 text-[#6B7280] hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-lg transition-colors shadow-sm bg-white border border-[#F3F4F6]">
+                              <button onClick={() => handleEdit(p)} title="Edit product" className="p-2 text-[#6B7280] hover:text-[#0A0A0A] hover:bg-black/5 rounded-lg transition-colors shadow-sm bg-white border border-[#F3F4F6]">
                                 <Edit2 size={16} />
                               </button>
                               <button onClick={() => void handleToggleActive(p)} title={p.isActive ? 'Deactivate' : 'Activate'} className={`p-2 rounded-lg transition-colors shadow-sm bg-white border border-[#F3F4F6] ${p.isActive ? 'text-amber-500 hover:bg-amber-50' : 'text-green-600 hover:bg-green-50'}`}>
@@ -4103,7 +4106,7 @@ export default function Dashboard() {
 
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                   {/* Add / Edit variant form */}
-                  <form onSubmit={handleSaveVariant} className="space-y-4 bg-[#FAFAFA] rounded-2xl p-5 border border-[#F3F4F6]">
+                  <form onSubmit={handleSaveVariant} className="space-y-4 bg-[#FCFCFC] rounded-2xl p-5 border border-[#F3F4F6]">
                     <h4 className="text-[13px] font-black uppercase tracking-wider text-[#111111]">
                       {editingVariantId ? l('Edit Variant', 'வகை திருத்து') : l('Add Variant', 'வகை சேர்')}
                     </h4>
@@ -4204,7 +4207,7 @@ export default function Dashboard() {
 
                     <div className="flex gap-3 pt-2">
                       <button type="submit" disabled={variantLoading}
-                        className="flex-grow py-3 bg-[#111111] hover:bg-[#333333] text-white font-black text-[13px] rounded-xl disabled:opacity-60 transition-colors shadow-sm">
+                        className="flex-grow py-3 bg-accent-dark hover:brightness-90 text-white font-black text-[13px] rounded-xl disabled:opacity-60 transition-colors shadow-sm">
                         {variantLoading ? l('Saving...', 'சேமிக்கிறது...') : editingVariantId ? l('Update Variant', 'புதுப்பி') : l('Add Variant', 'சேர்')}
                       </button>
                       {editingVariantId && (
@@ -4218,7 +4221,7 @@ export default function Dashboard() {
                   </form>
 
                   {/* Current variants list */}
-                  <div className="bg-[#FAFAFA] rounded-2xl p-5 border border-[#F3F4F6]">
+                  <div className="bg-[#FCFCFC] rounded-2xl p-5 border border-[#F3F4F6]">
                     <h4 className="text-[13px] font-black uppercase tracking-wider text-[#111111] mb-4">
                       {l('Current Variants', 'தற்போதைய வகைகள்')} <span className="text-[#6B7280]">({getVariants(String(editingProd.id)).length})</span>
                     </h4>
@@ -4233,7 +4236,7 @@ export default function Dashboard() {
                             className={`flex items-center justify-between gap-3 p-4 rounded-xl border transition-colors bg-white shadow-sm ${editingVariantId === v.id ? 'border-accent ring-1 ring-maroon-dark/20' : 'border-[#F3F4F6] hover:border-[#D1D5DB]'}`}>
                             <div className="flex items-center gap-3 min-w-0">
                               {v.isDefault && (
-                                <span className="w-5 h-5 rounded-full bg-[#0A0A0A] text-white text-[10px] font-black flex items-center justify-center shrink-0">★</span>
+                                <span className="w-5 h-5 rounded-full bg-accent-dark text-white text-[10px] font-black flex items-center justify-center shrink-0">★</span>
                               )}
                               <div className="min-w-0">
                                 <p className="text-[14px] font-bold text-[#111111] whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">{v.variantName}</p>
@@ -4245,7 +4248,7 @@ export default function Dashboard() {
                             <div className="flex items-center gap-2 shrink-0">
                               {!v.isDefault && (
                                 <button onClick={() => void handleSetDefault(v.id)}
-                                  className="px-2 py-1.5 text-[#6B7280] hover:text-[#0A0A0A] hover:bg-[#0A0A0A]/5 rounded-lg text-[10px] font-black uppercase transition-colors">
+                                  className="px-2 py-1.5 text-[#6B7280] hover:text-[#0A0A0A] hover:bg-black/5 rounded-lg text-[10px] font-black uppercase transition-colors">
                                   {l('Set Default', 'முதல்')}
                                 </button>
                               )}
@@ -4290,7 +4293,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => void loadCoupons()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-accent-light text-[#0A0A0A] font-bold text-xs hover:bg-accent-soft shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-black/10 text-[#0A0A0A] font-bold text-xs hover:bg-black/5 shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
                 title="Refresh coupons list"
               >
                 <RefreshCw size={14} className="text-accent-dark" />
@@ -4316,7 +4319,7 @@ export default function Dashboard() {
             </div>
 
             {/* Subtotal notice banner */}
-            <div className="rounded-xl border border-accent-light/60 bg-accent-soft px-4 py-2.5 text-[12px] font-medium text-[#6C665C] flex items-center gap-2.5 shadow-xs">
+            <div className="rounded-xl border border-black/10 bg-white px-4 py-2.5 text-[12px] font-medium text-[#6C665C] flex items-center gap-2.5 shadow-xs">
               <Info size={16} className="text-accent-dark shrink-0" />
               <span>{l('Coupon discount applies to product subtotal only — delivery charges are excluded.', 'கூப்பன் தள்ளுபடி பொருட்களின் subtotal-க்கு மட்டும் பொருந்தும்.')}</span>
             </div>
@@ -4326,7 +4329,7 @@ export default function Dashboard() {
               {/* Form Card */}
               <form onSubmit={saveCoupon} className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm space-y-4">
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-gray-100">
+                  <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-black/5">
                     <h3 className="flex items-center gap-2 text-base font-black text-black">
                       {editingCouponId !== null ? <Edit2 size={16} /> : <Plus size={17} />}
                       {editingCouponId !== null ? l('Edit Coupon', 'கூப்பனை திருத்து') : l('New Coupon', 'புதிய கூப்பன்')}
@@ -4335,7 +4338,7 @@ export default function Dashboard() {
                       <button
                         type="button"
                         onClick={cancelEditCoupon}
-                        className="px-3 py-1 rounded-full border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                        className="px-3 py-1 rounded-full border border-black/10 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -4361,7 +4364,7 @@ export default function Dashboard() {
                       </label>
                       <div className="flex gap-2">
                         <input
-                          className="flex-1 rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-xs sm:text-[13px] font-mono font-semibold uppercase tracking-wider text-[#111111] placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal outline-none transition-all focus:border-[#0A0A0A] focus:bg-white focus:ring-1 focus:ring-[#0A0A0A] disabled:opacity-60"
+                          className="flex-1 rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-mono font-semibold uppercase tracking-wider text-[#111111] placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A] disabled:opacity-60"
                           placeholder="WELCOME10"
                           value={couponForm.code}
                           disabled={editingCouponId !== null}
@@ -4371,7 +4374,7 @@ export default function Dashboard() {
                           <button
                             type="button"
                             onClick={generateCouponCode}
-                            className="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-[#0A0A0A] border border-accent text-accent px-3.5 sm:px-4 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-[#1A1A1A] shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
+                            className="inline-flex items-center gap-1.5 shrink-0 rounded-xl bg-accent-dark border border-accent-dark text-white px-3.5 sm:px-4 py-2.5 text-xs font-bold uppercase tracking-wider hover:brightness-90 shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
                           >
                             <Sparkles size={13} className="text-accent" />
                             <span>Generate</span>
@@ -4393,7 +4396,7 @@ export default function Dashboard() {
                           type="number"
                           min="1"
                           max="100"
-                          className="w-full rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#0A0A0A] focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
+                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
                           placeholder="10"
                           value={couponForm.percentage}
                           onChange={e => setCouponForm(f => ({ ...f, percentage: Number(e.target.value) }))}
@@ -4406,7 +4409,7 @@ export default function Dashboard() {
                         <input
                           type="number"
                           min="0"
-                          className="w-full rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#0A0A0A] focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
+                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
                           placeholder="0 = no minimum"
                           value={couponForm.min_order_value}
                           onChange={e => setCouponForm(f => ({ ...f, min_order_value: e.target.value }))}
@@ -4422,7 +4425,7 @@ export default function Dashboard() {
                         </label>
                         <input
                           type="date"
-                          className="w-full rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] outline-none transition-all focus:border-[#0A0A0A] focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
+                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
                           value={couponForm.expiry_date}
                           onChange={e => setCouponForm(f => ({ ...f, expiry_date: e.target.value }))}
                         />
@@ -4434,7 +4437,7 @@ export default function Dashboard() {
                         <input
                           type="number"
                           min="1"
-                          className="w-full rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-[#0A0A0A] focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
+                          className="w-full rounded-xl border border-black/10 bg-[#FCFCFC] px-3.5 py-2.5 text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal outline-none transition-all focus:border-accent focus:bg-white focus:ring-1 focus:ring-[#0A0A0A]"
                           placeholder="Unlimited"
                           value={couponForm.usage_limit}
                           onChange={e => setCouponForm(f => ({ ...f, usage_limit: e.target.value }))}
@@ -4449,12 +4452,12 @@ export default function Dashboard() {
                     Coupon image <span className="font-medium normal-case tracking-normal text-gray-500">(optional, sent with the WhatsApp message)</span>
                   </label>
                   {couponImageUrl ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-[#FAFAFA] p-2.5">
-                      <img src={couponImageUrl} alt="Coupon" className="h-16 w-24 rounded-lg object-cover border border-gray-200 bg-white" />
-                      <button type="button" onClick={() => setCouponImageUrl('')} className="ml-auto rounded-lg border border-gray-300 px-3 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-100 cursor-pointer">Remove</button>
+                    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-[#FCFCFC] p-2.5">
+                      <img src={couponImageUrl} alt="Coupon" className="h-16 w-24 rounded-lg object-cover border border-black/10 bg-white" />
+                      <button type="button" onClick={() => setCouponImageUrl('')} className="ml-auto rounded-lg border border-black/10 px-3 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-100 cursor-pointer">Remove</button>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-[#FAFAFA] px-3.5 py-3 text-xs font-bold text-gray-700 hover:border-accent hover:bg-accent-soft">
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 bg-[#FCFCFC] px-3.5 py-3 text-xs font-bold text-gray-700 hover:border-accent hover:bg-black/5">
                       <ImageIcon size={15} className="text-accent-dark" />
                       {couponImageBusy ? 'Uploading…' : 'Upload coupon image'}
                       <input type="file" accept="image/*" className="hidden" disabled={couponImageBusy} onChange={e => { void handleCouponImage(e.target.files?.[0]); e.target.value = '' }} />
@@ -4481,7 +4484,7 @@ export default function Dashboard() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#0A0A0A] border border-accent text-accent py-3 text-[13px] font-black uppercase tracking-wider shadow-md hover:bg-[#1A1A1A] hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full rounded-xl bg-accent-dark border border-accent-dark text-white py-3 text-[13px] font-black uppercase tracking-wider shadow-md hover:brightness-90 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Ticket size={15} className="text-accent" />
                     <span>{editingCouponId !== null ? l('Update Coupon', 'கூப்பனை புதுப்பி') : l('Create Coupon', 'கூப்பனை உருவாக்கு')}</span>
@@ -4491,12 +4494,12 @@ export default function Dashboard() {
 
               {/* Coupons List Card */}
               <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm flex flex-col">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/5">
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-[18px] font-black text-[#111111]">
                       {l('All Coupons', 'அனைத்து கூப்பன்கள்')}
                     </h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-white text-[11px] font-black">
+                    <span className="px-2.5 py-0.5 rounded-full bg-accent-dark text-white text-[11px] font-black">
                       {coupons.length}
                     </span>
                   </div>
@@ -4526,14 +4529,14 @@ export default function Dashboard() {
                         key={coupon.id}
                         className={`rounded-xl border p-3 sm:p-3.5 shadow-xs transition-all ${
                           isEditing
-                            ? 'border-accent bg-accent-soft ring-2 ring-accent/30'
-                            : 'border-gray-200 bg-white hover:border-accent/60 hover:shadow-md'
+                            ? 'border-accent bg-accent/10 ring-2 ring-accent/30'
+                            : 'border-black/10 bg-white hover:border-accent/60 hover:shadow-md'
                         }`}
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex min-w-0 items-center gap-3">
                             {coupon.image_url && (
-                              <img src={coupon.image_url} alt="Coupon" className="h-14 w-20 shrink-0 rounded-lg border border-gray-200 bg-white object-contain p-0.5" />
+                              <img src={coupon.image_url} alt="Coupon" className="h-14 w-20 shrink-0 rounded-lg border border-black/10 bg-white object-contain p-0.5" />
                             )}
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -4541,7 +4544,7 @@ export default function Dashboard() {
                               <span className={`rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider border ${
                                 coupon.is_active
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-gray-100 text-gray-600 border-gray-200'
+                                  : 'bg-gray-100 text-gray-600 border-black/10'
                               }`}>
                                 {coupon.is_active ? l('Active', 'செயலில்') : l('Inactive', 'செயலற்ற')}
                               </span>
@@ -4598,8 +4601,8 @@ export default function Dashboard() {
                               onClick={() => void toggleCoupon(coupon)}
                               className={`rounded-lg px-3 py-1.5 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
                                 coupon.is_active
-                                  ? 'bg-[#0A0A0A] text-accent border border-accent/40 hover:bg-[#1A1A1A]'
-                                  : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
+                                  ? 'bg-accent-dark text-white border border-accent-dark hover:brightness-90'
+                                  : 'bg-gray-100 text-gray-600 border border-black/10 hover:bg-gray-200'
                               }`}
                               title={coupon.is_active ? 'Click to deactivate' : 'Click to activate'}
                             >
@@ -4607,14 +4610,14 @@ export default function Dashboard() {
                             </button>
                             <button
                               onClick={() => startEditCoupon(coupon)}
-                              className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:border-accent hover:bg-accent-soft text-gray-700 hover:text-accent-dark flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                              className="w-8 h-8 rounded-lg border border-black/10 bg-white hover:border-accent hover:bg-black/5 text-gray-700 hover:text-accent-dark flex items-center justify-center transition-all cursor-pointer shadow-xs"
                               title="Edit coupon"
                             >
                               <Edit2 size={13} />
                             </button>
                             <button
                               onClick={() => void deleteCoupon(coupon)}
-                              className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:border-red-200 hover:bg-red-50 text-gray-400 hover:text-red-600 flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                              className="w-8 h-8 rounded-lg border border-black/10 bg-white hover:border-red-200 hover:bg-red-50 text-gray-400 hover:text-red-600 flex items-center justify-center transition-all cursor-pointer shadow-xs"
                               title="Delete coupon"
                             >
                               <Trash2 size={13} />
@@ -4626,7 +4629,7 @@ export default function Dashboard() {
                   })}
 
                   {coupons.length === 0 && (
-                    <div className="rounded-2xl border border-dashed border-accent-light bg-accent-soft py-12 text-center text-[13px] font-bold text-[#6B7280]">
+                    <div className="rounded-2xl border border-dashed border-black/10 bg-white py-12 text-center text-[13px] font-bold text-[#6B7280]">
                       {l('No coupons yet. Create your first coupon!', 'இன்னும் கூப்பன் இல்லை. முதல் கூப்பனை உருவாக்குங்கள்!')}
                     </div>
                   )}
@@ -4695,7 +4698,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[20px] font-black text-[#111111]">{l('User Management', 'பயனர் மேலாண்மை')}</h2>
               <button onClick={() => void loadUsers()}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-[#F3F4F6] rounded-xl text-[13px] font-bold text-[#111111] hover:bg-[#FAFAFA] transition-colors shadow-sm">
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-[#F3F4F6] rounded-xl text-[13px] font-bold text-[#111111] hover:bg-black/[0.03] transition-colors shadow-sm">
                 <RefreshCw size={14} /> Refresh
               </button>
             </div>
@@ -4724,7 +4727,7 @@ export default function Dashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-[14px]">
                     <thead>
-                      <tr className="bg-[#FAFAFA] border-b border-borderLight uppercase tracking-wider text-[11px] text-[#6B7280]">
+                      <tr className="bg-[#FCFCFC] border-b border-borderLight uppercase tracking-wider text-[11px] text-[#6B7280]">
                         <th className="text-left px-6 py-4 font-black">{l('Name', 'பெயர்')}</th>
                         <th className="text-left px-6 py-4 font-black">{l('Email', 'மின்னஞ்சல்')}</th>
                         <th className="text-left px-6 py-4 font-black">{l('Mobile', 'மொபைல்')}</th>
@@ -4741,7 +4744,7 @@ export default function Dashboard() {
                           return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
                         })
                         .map(u => (
-                          <tr key={u.id} className="hover:bg-[#FAFAFA] transition-colors">
+                          <tr key={u.id} className="hover:bg-black/[0.03] transition-colors">
                             <td className="px-6 py-4 font-bold text-[#111111]">{u.name || '-'}</td>
                             <td className="px-6 py-4 text-[#6B7280]">{u.email || '-'}</td>
                             <td className="px-6 py-4 text-[#6B7280]">{u.mobile || '-'}</td>
@@ -4780,7 +4783,7 @@ export default function Dashboard() {
                     </tbody>
                   </table>
                   {allUsers.length === 0 && !usersLoading && (
-                    <p className="p-10 text-center text-[14px] font-bold text-[#6B7280] bg-[#FAFAFA]">{l('No users found.', 'பயனர் இல்லை.')}</p>
+                    <p className="p-10 text-center text-[14px] font-bold text-[#6B7280] bg-[#FCFCFC]">{l('No users found.', 'பயனர் இல்லை.')}</p>
                   )}
                 </div>
               )}
@@ -4807,7 +4810,7 @@ export default function Dashboard() {
         )}
         </div>
         {/* Footer */}
-        <div className="shrink-0 border-t border-gray-100 bg-white/80 py-2 text-center text-[12px] font-semibold text-[#7A8A78] tracking-wide print:hidden">
+        <div className="shrink-0 border-t border-black/5 bg-white/80 py-2 text-center text-[12px] font-semibold text-[#7A8A78] tracking-wide print:hidden">
           Powered by Cenexa Systems © 2026
         </div>
       </main>
@@ -4829,7 +4832,7 @@ export default function Dashboard() {
               if (event.target === event.currentTarget) setInvoicePreviewOrder(null)
             }}
           >
-            <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#F9FAFB] shadow-2xl print:max-h-none print:shadow-none print:rounded-none print:bg-white print:w-full print:max-w-full print:overflow-visible">
+            <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#FCFCFC] shadow-2xl print:max-h-none print:shadow-none print:rounded-none print:bg-white print:w-full print:max-w-full print:overflow-visible">
               <div className="flex shrink-0 items-center justify-between border-b border-[#E5E7EB]/60 bg-white px-4 py-3 sm:px-6 print:hidden">
                 <div>
                   <h2 className="text-base font-black text-[#111111]">{activeReturn ? 'Return Invoice' : 'Invoice Preview'}</h2>
@@ -4839,21 +4842,21 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => activeReturn ? openReturnPdf(activeReturn, 'print') : handlePrintReceipt(invoicePreviewOrder)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E7EB]/70 px-3 text-xs font-black text-[#111111] hover:bg-[#F9FAFB]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5E7EB]/70 px-3 text-xs font-black text-[#111111] hover:bg-black/[0.03]"
                   >
                     <Printer size={15} /> Print
                   </button>
                   <button
                     type="button"
                     onClick={() => activeReturn ? openReturnPdf(activeReturn, 'download') : void openOrderInvoice(invoicePreviewOrder, 'download')}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0A0A0A] px-3 text-xs font-black text-white hover:bg-accent"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent-dark px-3 text-xs font-black text-white hover:brightness-90"
                   >
                     <Download size={15} /> Download
                   </button>
                   <button
                     type="button"
                     onClick={() => setInvoicePreviewOrder(null)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#111111]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7280] hover:bg-black/[0.03] hover:text-[#111111]"
                     aria-label="Close invoice preview"
                   >
                     <X size={19} />
@@ -4863,7 +4866,7 @@ export default function Dashboard() {
               {previewReturns.length > 0 && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#E5E7EB]/60 bg-white px-4 py-2 sm:px-6 print:hidden">
                   <button type="button" onClick={() => setInvoiceView('original')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-black cursor-pointer ${!activeReturn ? 'bg-[#0A0A0A] text-accent' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                    className={`rounded-lg px-3 py-1.5 text-xs font-black cursor-pointer ${!activeReturn ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     Original bill
                   </button>
                   {previewReturns.map(r => (
@@ -4877,10 +4880,10 @@ export default function Dashboard() {
               {activeReturn?.exchange_order_id && (() => {
                 const newBill = orders.find(o => o.id === activeReturn.exchange_order_id)
                 return newBill ? (
-                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E7EB]/60 bg-accent-soft px-4 py-2 sm:px-6 print:hidden">
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E7EB]/60 bg-white px-4 py-2 sm:px-6 print:hidden">
                     <span className="text-xs font-bold text-[#111111]">Exchanged for a new bill: {formatInvoiceNo(newBill.invoice_no)} · {formatCurrency(newBill.total)}</span>
                     <button type="button" onClick={() => { setInvoiceView('original'); setInvoicePreviewOrder(newBill) }}
-                      className="rounded-lg bg-[#0A0A0A] px-3 py-1.5 text-xs font-black text-accent cursor-pointer">View the new bill</button>
+                      className="rounded-lg bg-accent-dark px-3 py-1.5 text-xs font-black text-white cursor-pointer">View the new bill</button>
                   </div>
                 ) : null
               })()}

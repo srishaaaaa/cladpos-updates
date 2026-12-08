@@ -54,7 +54,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
       <div className="mt-3"><Cap>By category</Cap>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {d.categories.map((cat) => (
-            <button key={cat} type="button" onClick={() => onCats(toggle(cats, cat))} className={cx("rounded-full border px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer", cats.includes(cat) ? "border-accent bg-accent-soft text-accent-dark" : "border-black/15 bg-white text-slate-700")}>{cat}</button>
+            <button key={cat} type="button" onClick={() => onCats(toggle(cats, cat))} className={cx("rounded-full border px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer", cats.includes(cat) ? "border-accent bg-accent/10 text-accent-dark" : "border-black/15 bg-white text-slate-700")}>{cat}</button>
           ))}
           <span className="text-[11px] text-slate-400">{cats.length ? `${cats.length} categor${cats.length === 1 ? "y" : "ies"} excluded` : "No category is excluded"}</span>
         </div>
@@ -64,7 +64,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
           <option value="">Add an item…</option>
           {d.products.filter((p) => !ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.category} · {p.name}</option>)}
         </select>
-        <div className="mt-2 flex flex-wrap gap-2">{ids.map((id) => <button key={id} onClick={() => onIds(ids.filter((x) => x !== id))} className="rounded-full border border-accent bg-accent-soft px-3 py-1 text-[12px] text-accent-dark cursor-pointer">{d.products.find((p) => p.id === id)?.name ?? id} ✕</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{ids.map((id) => <button key={id} onClick={() => onIds(ids.filter((x) => x !== id))} className="rounded-full border border-accent bg-accent/10 px-3 py-1 text-[12px] text-accent-dark cursor-pointer">{d.products.find((p) => p.id === id)?.name ?? id} ✕</button>)}</div>
         {!ids.length && <p className="mt-1 text-[11px] text-slate-400">No single item is excluded</p>}
       </div>
     </div>
@@ -105,7 +105,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
           <p className="text-[13px] font-bold">How many points can be used on a bill?</p>
           <p className="text-[12px] text-slate-500">It depends on how big the bill is. Each row says: <i>for a bill from ₹A up to ₹B, the customer must use at least X points and at most Y points.</i> A bill that falls in no row can&apos;t use points.</p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-black/10">
-            <table className="w-full min-w-[640px] text-left"><thead className="bg-accent-soft"><tr>{["Bill is from (₹)", "…up to (₹)", "Must use at least (points)", "Can use at most (points)", ""].map((h) => <th key={h} className="p-2.5 text-[10px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
+            <table className="w-full min-w-[640px] text-left"><thead className="bg-white"><tr>{["Bill is from (₹)", "…up to (₹)", "Must use at least (points)", "Can use at most (points)", ""].map((h) => <th key={h} className="p-2.5 text-[10px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
               <tbody>{c.redeem.ranges.map((r, i) => (
                 <tr key={i} className="border-t border-black/5">
                   <td className="p-2"><input className={cx(numIn, "w-full")} type="number" value={r.from} onChange={(e) => set((x) => { x.redeem.ranges[i].from = n(e.target.value); })} /></td>
@@ -125,7 +125,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
         </div>
         <div className="rounded-2xl border border-black/10 p-4"><p className="text-[13px] font-bold">Can points be used on a bill that also has…</p><p className="text-[12px] text-slate-500">Switch off to stop customers combining points with another saving. If a bill has it, the points are not applied and Billing tells the cashier why.</p>
           <div className="mt-3 max-w-xl space-y-2">{([["withCoupon", "a coupon discount"], ["withManual", "a manual discount typed at billing"], ["withReward", "a free-gift reward being claimed"]] as const).map(([k, t]) => (
-            <div key={k} className="flex items-center justify-between rounded-lg bg-accent-soft px-3 py-2 text-[13px]"><span>{t}</span><span className="flex items-center gap-3"><b className={c.redeem[k] ? "text-emerald-700" : "text-slate-500"}>{c.redeem[k] ? "Points allowed" : "Points blocked"}</b><Switch on={c.redeem[k]} onChange={(v) => set((x) => { x.redeem[k] = v; })} /></span></div>))}</div></div>
+            <div key={k} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-[13px]"><span>{t}</span><span className="flex items-center gap-3"><b className={c.redeem[k] ? "text-emerald-700" : "text-slate-500"}>{c.redeem[k] ? "Points allowed" : "Points blocked"}</b><Switch on={c.redeem[k]} onChange={(v) => set((x) => { x.redeem[k] = v; })} /></span></div>))}</div></div>
         <Exclusion title="Things points can't be used to pay for" blurb="Leave empty if points can pay for anything." ids={c.redeem.excludedProductIds} cats={c.redeem.excludedCategories} onIds={(v) => set((x) => { x.redeem.excludedProductIds = v; })} onCats={(v) => set((x) => { x.redeem.excludedCategories = v; })} />
       </Card>
 

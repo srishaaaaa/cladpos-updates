@@ -97,12 +97,12 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
         style={{ height: typeof window !== 'undefined' && window.innerWidth < 640 ? (vvh ? `${vvh}px` : '100dvh') : undefined }}
       >
         {/* Header - fixed top */}
-        <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5 border-b border-gray-200 bg-[#0A0A0A] text-white shrink-0">
-          <h3 className="text-base font-black tracking-wide text-white">Create Custom Size</h3>
+        <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5 border-b border-black/10 bg-white text-black shrink-0">
+          <h3 className="text-base font-black tracking-wide text-black">Create Custom Size</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full border border-black/10 hover:bg-black/5 flex items-center justify-center text-black transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -137,7 +137,7 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                     placeholder="e.g. custom 50x38"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-gray-300 bg-accent-soft text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white"
+                    className="w-full h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent focus:bg-white"
                   />
                 </div>
 
@@ -148,7 +148,7 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                   <select
                     value={labelsPerRow}
                     onChange={(e) => setLabelsPerRow(Number(e.target.value))}
-                    className="w-full h-9 px-3 rounded-xl border border-gray-300 bg-accent-soft text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white"
+                    className="w-full h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent focus:bg-white"
                   >
                     <option value={1}>1</option>
                     <option value={2}>2</option>
@@ -167,7 +167,7 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                     placeholder="50"
                     value={widthMm}
                     onChange={(e) => setWidthMm(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-gray-300 bg-accent-soft text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white"
+                    className="w-full h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent focus:bg-white"
                   />
                 </div>
 
@@ -182,7 +182,7 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                     placeholder="38"
                     value={heightMm}
                     onChange={(e) => setHeightMm(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-gray-300 bg-accent-soft text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white"
+                    className="w-full h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent focus:bg-white"
                   />
                 </div>
 
@@ -196,7 +196,7 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                     placeholder="2"
                     value={horizontalGapMm}
                     onChange={(e) => setHorizontalGapMm(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl border border-gray-300 bg-accent-soft text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white"
+                    className="w-full h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent focus:bg-white"
                   />
                   <p className="mt-1 text-[10px] text-gray-500 font-medium">
                     ℹ Use 0 when label size is configured in printer settings
@@ -209,13 +209,13 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
                 <span className="text-[11px] font-black uppercase tracking-wider text-gray-600 mb-2">
                   Preview ({labelsPerRow})
                 </span>
-                <div className="w-full min-h-[190px] rounded-2xl bg-[#FFF9E6] border border-accent-light p-4 flex items-center justify-center relative shadow-inner overflow-hidden">
+                <div className="w-full min-h-[190px] rounded-2xl bg-[#FFF9E6] border border-black/10 p-4 flex items-center justify-center relative shadow-inner overflow-hidden">
                   {/* Labels Layout */}
                   <div className="flex items-center justify-center gap-3">
                     {Array.from({ length: labelsPerRow }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="bg-white rounded-xl border border-gray-300 p-2.5 shadow-md flex flex-col items-center justify-center text-center relative"
+                        className="bg-white rounded-xl border border-black/10 p-2.5 shadow-md flex flex-col items-center justify-center text-center relative"
                         style={{
                           width: labelsPerRow === 1 ? '150px' : labelsPerRow === 2 ? '105px' : '80px',
                           height: '120px',
@@ -265,19 +265,19 @@ export const CreateCustomSizeModal: React.FC<CreateCustomSizeModalProps> = ({
 
           {/* Footer Action - fixed at bottom of modal */}
           <div
-            className="flex items-center justify-between sm:justify-end gap-3 border-t border-gray-200 px-4 py-3 sm:px-6 sm:py-3.5 bg-gray-50/80 shrink-0 sticky bottom-0 z-20"
+            className="flex items-center justify-between sm:justify-end gap-3 border-t border-black/10 px-4 py-3 sm:px-6 sm:py-3.5 bg-gray-50/80 shrink-0 sticky bottom-0 z-20"
             style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-4 py-3 sm:py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
+              className="flex-1 sm:flex-none px-4 py-3 sm:py-2 rounded-xl border border-black/10 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 sm:flex-none px-5 sm:px-6 py-3 sm:py-2 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black uppercase tracking-wider hover:bg-[#1A1A1A] transition-all shadow-md cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
+              className="flex-1 sm:flex-none px-5 sm:px-6 py-3 sm:py-2 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-black uppercase tracking-wider hover:brightness-90 transition-all shadow-md cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
             >
               Save Custom Size
             </button>

@@ -229,7 +229,7 @@ function Dashboard({ s, onOpen, earned, redeemed }: { s: Shared; onOpen: (t: Tab
             <li>{unlocked ? <button onClick={() => onOpen("records")} className="font-semibold text-accent-dark underline cursor-pointer">{unlocked} unlocked gift{unlocked === 1 ? "" : "s"} waiting</button> : "✓ No unlocked gifts waiting"}</li>
             <li>✓ No points about to expire</li>
           </ul>
-          <p className="mt-4 rounded-xl bg-accent-soft px-3 py-3 text-[12.5px] text-slate-600">
+          <p className="mt-4 rounded-xl bg-white px-3 py-3 text-[12.5px] text-slate-600">
             Customers hold <b>{d.totals.outstanding.toLocaleString("en-IN")}</b> points, worth <b>{rupee(d.totals.outstanding * d.config.redeem.pointValue)}</b> if all were used. WhatsApp messages: {opened} opened, {pending} waiting.
           </p>
         </section>
@@ -309,7 +309,7 @@ function Customers({ s, admin }: { s: Shared; admin: boolean }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-accent-soft pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
+        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
         <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-[13px] font-semibold cursor-pointer">
           <option value="all">Active &amp; deactivated</option><option value="active">Active only</option><option value="inactive">Deactivated only</option>
         </select>
@@ -318,7 +318,7 @@ function Customers({ s, admin }: { s: Shared; admin: boolean }) {
       </div>
       <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
         <table className="w-full min-w-[760px] border-collapse text-left">
-          <thead className="bg-accent-soft"><tr>{["Customer", "Mobile", "Points", "Earned", "Redeemed", "Purchases", "Joined"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 5 && "text-right")}>{h}</th>)}</tr></thead>
+          <thead className="bg-white"><tr>{["Customer", "Mobile", "Points", "Earned", "Redeemed", "Purchases", "Joined"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 5 && "text-right")}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-black/5">
             {list.map((c) => (
               <tr key={c.id} onClick={() => setOpenId(c.id)} className="cursor-pointer hover:bg-gray-50">
@@ -362,7 +362,7 @@ function CustomerForm({ d, c, onClose, onSaved }: { d: LoyaltyData; c?: LoyaltyC
         <label className="block"><span className={labelCls}>Email</span><input className={field} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
         <label className="block"><span className={labelCls}>Birthday</span><input className={field} type="date" value={f.birthday} onChange={(e) => setF({ ...f, birthday: e.target.value })} /></label>
         <label className="block"><span className={labelCls}>WhatsApp number (if different)</span><input className={field} inputMode="numeric" value={f.whatsapp} maxLength={10} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 10) })} /></label>
-        <div className="flex items-center justify-between gap-4 rounded-xl bg-accent-soft px-4 py-3">
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3">
           <span className="text-[13px] font-bold text-slate-800">Customer agrees to WhatsApp messages</span>
           <Switch on={f.consent} onChange={(v) => setF({ ...f, consent: v })} label="WhatsApp consent" />
         </div>
@@ -396,7 +396,7 @@ function CustomerDetail({ c, s, admin, onClose }: { c: LoyaltyCustomer; s: Share
       <div className="space-y-5">
         <div className="space-y-1 text-[13px]">
           <p>Mobile <b>{c.phone}</b></p>
-          <p>WhatsApp <b>{c.whatsapp || c.phone}</b> {!c.consent && <span className="ml-1 rounded bg-accent-soft px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-500">No WhatsApp consent</span>}</p>
+          <p>WhatsApp <b>{c.whatsapp || c.phone}</b> {!c.consent && <span className="ml-1 rounded bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-500">No WhatsApp consent</span>}</p>
           <p>Joined {fmtDate(c.createdAt)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -469,7 +469,7 @@ function RewardRecords({ s }: { s: Shared }) {
         <Stat label="Expired" value={count("expired")} hint="ran out of time" />
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-accent-soft pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search customer, reward or bill…" /></div>
+        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search customer, reward or bill…" /></div>
         <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-[13px] font-semibold cursor-pointer">
           <option value="all">Every kind</option><option value="issued">Unlocked</option><option value="used">Claimed</option><option value="cancelled">Cancelled</option><option value="expired">Expired</option>
         </select>
@@ -480,7 +480,7 @@ function RewardRecords({ s }: { s: Shared }) {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
           <table className="w-full min-w-[700px] border-collapse text-left">
-            <thead className="bg-accent-soft"><tr>{["Date", "Customer", "Reward", "Status", "Bill", ""].map((h) => <th key={h} className="p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
+            <thead className="bg-white"><tr>{["Date", "Customer", "Reward", "Status", "Bill", ""].map((h) => <th key={h} className="p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-black/5">{rows.map((v) => (
               <tr key={v.id}>
                 <td className="p-3 text-xs text-slate-600">{fmtDateTime(v.issuedAt)}</td>
@@ -527,14 +527,14 @@ function Crm({ s }: { s: Shared }) {
     <div>
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         {SEGMENTS.map((x) => (
-          <button key={x.key} onClick={() => setSeg(seg === x.key ? null : x.key)} className={cx("rounded-xl border bg-white p-3 text-left cursor-pointer transition", seg === x.key ? "border-accent bg-accent-soft" : "border-black/10 hover:bg-slate-50")}>
+          <button key={x.key} onClick={() => setSeg(seg === x.key ? null : x.key)} className={cx("rounded-xl border bg-white p-3 text-left cursor-pointer transition", seg === x.key ? "border-accent bg-accent/10" : "border-black/10 hover:bg-slate-50")}>
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">{x.label}</div>
             <div className="mt-2 text-xl font-black">{all.filter((c) => segOf(c.id) === x.key).length}</div>
           </button>
         ))}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-accent-soft pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
+        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
         {seg && <Btn onClick={() => setSeg(null)}>Show everyone</Btn>}
         <ExcelBtn disabled={!rows.length} onClick={() => downloadCsv(`customer-crm${seg ? `-${seg}` : ""}`, [["Name", "Mobile", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points"], ...rows.map((c) => { const st = d.stats[c.id]; return [c.name, c.phone, SEGMENTS.find((x) => x.key === segOf(c.id))?.label ?? "No bills yet", st?.visits ?? 0, st?.spent ?? 0, st?.aov ?? 0, st?.last ? fmtDate(st.last) : "", c.available]; })])} />
       </div>
@@ -555,7 +555,7 @@ function Crm({ s }: { s: Shared }) {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
           <table className="w-full min-w-[820px] border-collapse text-left">
-            <thead className="bg-accent-soft"><tr>{["Customer", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points", "WhatsApp"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 6 && "text-right")}>{h}</th>)}</tr></thead>
+            <thead className="bg-white"><tr>{["Customer", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points", "WhatsApp"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 6 && "text-right")}>{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-black/5">{rows.map((c) => { const st = d.stats[c.id]; const sg = SEGMENTS.find((x) => x.key === segOf(c.id)); return (
               <tr key={c.id}>
                 <td className="p-3"><div className="text-sm font-bold">{c.name || "—"}</div><div className="text-xs text-slate-500">{c.phone}</div></td>

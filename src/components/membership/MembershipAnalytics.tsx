@@ -106,7 +106,7 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
               {m.breakdown.map(([name, n]) => (
                 <li key={name}>
                   <div className="flex justify-between text-[12px] font-semibold text-black"><span>{name}</span><span>{n} · {pct((n / total) * 100)}</span></div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-accent-soft"><div className="h-full rounded-full bg-[#0A0A0A]" style={{ width: `${(n / total) * 100}%` }} /></div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/5"><div className="h-full rounded-full bg-accent-dark" style={{ width: `${(n / total) * 100}%` }} /></div>
                 </li>
               ))}
             </ul>

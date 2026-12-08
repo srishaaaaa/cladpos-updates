@@ -126,11 +126,11 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-5xl flex min-h-0 flex-col shadow-2xl overflow-hidden border border-[#E5E7EB]/40 max-h-[calc(100dvh-1rem)] sm:max-h-[85vh]">
+      <div className="bg-white rounded-2xl sm:rounded-2xl w-full max-w-5xl flex min-h-0 flex-col shadow-2xl overflow-hidden border border-[#E5E7EB]/40 max-h-[calc(100dvh-1rem)] sm:max-h-[85vh]">
 
         {editingProduct ? (
           <>
-            <div className="flex items-center justify-between p-6 border-b border-[#E5E7EB]/40 bg-[#F9FAFB]">
+            <div className="flex items-center justify-between p-6 border-b border-[#E5E7EB]/40 bg-[#FCFCFC]">
               <h2 className="text-xl font-black text-[#111111]">Edit Product</h2>
               <button onClick={cancelEdit} className="p-2 rounded-xl hover:bg-black/5 text-[#374151]">
                 <X size={20} />
@@ -142,14 +142,14 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
                 <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1.5">Product Name</label>
                 <input type="text" value={editForm.name}
                   onChange={e => setEditForm({...editForm, name: e.target.value})}
-                  className="w-full px-4 py-3 bg-[#F9FAFB] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-[13px] font-bold" />
+                  className="w-full px-4 py-3 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-[13px] font-bold" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1.5">Category</label>
                   <select value={editForm.category}
                     onChange={e => setEditForm({...editForm, category: e.target.value})}
-                    className="w-full min-w-0 h-10 px-3 bg-[#F9FAFB] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold touch-manipulation cursor-pointer">
+                    className="w-full min-w-0 h-10 px-3 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold touch-manipulation cursor-pointer">
                     <option value="">Select category</option>
                     {allCategoryOptions.map(category => <option key={category.id} value={category.name_en}>{category.name_en}</option>)}
                     {!allCategoryOptions.some(category => category.name_en === editForm.category) && editForm.category && (
@@ -161,7 +161,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
                   <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1.5">Price (₹)</label>
                   <input type="number" value={editForm.price}
                     onChange={e => setEditForm({...editForm, price: e.target.value})}
-                    className="w-full h-10 px-3.5 bg-[#F9FAFB] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold text-right placeholder:text-gray-400 placeholder:font-normal" placeholder="0.00" />
+                    className="w-full h-10 px-3.5 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold text-right placeholder:text-gray-400 placeholder:font-normal" placeholder="0.00" />
                 </div>
               </div>
               <button type="submit" disabled={editLoading}
@@ -172,7 +172,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]/40 bg-[#F9FAFB]">
+            <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]/40 bg-[#FCFCFC]">
               <h2 className="text-[16px] sm:text-[18px] font-black text-[#111111] flex items-center gap-2">
                 <Search size={18} className="text-accent" />
                 Search Catalog
@@ -187,18 +187,18 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
                 <input type="text" value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search by product name, Tamil name, or category..."
-                  className="w-full h-10 pl-10 pr-3.5 bg-[#FAFAFA] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal" />
+                  className="w-full h-10 pl-10 pr-3.5 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal" />
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                 {categories.map(cat => (
                   <button key={cat} onClick={() => setActiveCategory(cat)}
-                    className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-accent text-white' : 'bg-[#FAFAFA] text-[#374151] hover:bg-[#F9FAFB] border border-[#E5E7EB]/60'}`}>
+                    className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-accent text-white' : 'bg-[#FCFCFC] text-[#374151] hover:bg-black/[0.03] border border-[#E5E7EB]/60'}`}>
                     {cat}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 bg-[#FAFAFA]">
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 bg-[#FCFCFC]">
               {loading ? (
                 <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-[#374151]/70">
                   <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#E5E7EB] border-t-accent" />
@@ -232,7 +232,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
                         <div onClick={() => onAdd(product)} className="cursor-pointer flex flex-col min-w-0 flex-1">
                           <span className="text-[14px] font-black text-[#111111] tabular-nums">₹{product.price}</span>
                           {product.category && (
-                            <span className="text-[9px] font-bold text-[#374151] uppercase tracking-wider bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-[#E5E7EB]/40 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] w-fit max-w-full leading-tight mt-0.5">
+                            <span className="text-[9px] font-bold text-[#374151] uppercase tracking-wider bg-[#FCFCFC] px-1.5 py-0.5 rounded border border-[#E5E7EB]/40 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] w-fit max-w-full leading-tight mt-0.5">
                               {product.category}
                             </span>
                           )}

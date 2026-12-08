@@ -101,13 +101,13 @@ export default function MembershipBillingBox({
     }
     const label = (o.kind === "activate" ? "Activate" : o.kind === "upgrade" ? "Upgrade" : "Renew") + (o.plan.fee > 0 ? ` · add ${rupee(o.plan.fee)} fee to bill` : " (free)");
     return (
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-light bg-accent-soft px-4 py-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white px-4 py-3">
         <p className="min-w-0 text-[12.5px] font-bold text-[#0A0A0A]">🎉 {text}</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => whatsapp(o)} title="Send them a WhatsApp message about it" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 hover:bg-slate-50">
             <MessageCircle className="h-4 w-4 text-emerald-600" /> WhatsApp
           </button>
-          <button type="button" onClick={() => pick(o)} className="inline-flex h-9 cursor-pointer items-center rounded-lg bg-[#0A0A0A] px-4 text-[11px] font-extrabold uppercase tracking-wider text-white hover:bg-[#1A1A1A]">{label}</button>
+          <button type="button" onClick={() => pick(o)} className="inline-flex h-9 cursor-pointer items-center rounded-lg bg-accent-dark px-4 text-[11px] font-extrabold uppercase tracking-wider text-white hover:brightness-90">{label}</button>
         </div>
       </div>
     );
@@ -125,7 +125,7 @@ export default function MembershipBillingBox({
               <p className="text-[12px] font-extrabold uppercase tracking-wider text-slate-700">Not a member yet</p>
               <p className="text-[12px] text-slate-500">Add this customer to the membership to give them member discounts.</p>
             </div>
-            <button type="button" onClick={() => setAdding(true)} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#0A0A0A] px-4 text-[11px] font-extrabold uppercase tracking-wider text-white hover:bg-[#1A1A1A]">
+            <button type="button" onClick={() => setAdding(true)} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-accent-dark px-4 text-[11px] font-extrabold uppercase tracking-wider text-white hover:brightness-90">
               <UserPlus className="h-4 w-4" /> Add to membership
             </button>
           </div>

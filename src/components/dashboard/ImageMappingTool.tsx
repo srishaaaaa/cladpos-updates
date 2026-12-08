@@ -344,7 +344,7 @@ export default function ImageMappingTool() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/50 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-[#F9FAFB] transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/50 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-black/[0.03] transition-colors"
           >
             <FileJson size={13} /> Import JSON
           </button>
@@ -355,7 +355,7 @@ export default function ImageMappingTool() {
             type="button"
             onClick={handleExport}
             disabled={Object.keys(mappings).length === 0}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/50 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-[#F9FAFB] transition-colors disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E5E7EB]/50 rounded-xl text-[12px] font-bold text-[#374151] hover:bg-black/[0.03] transition-colors disabled:opacity-40"
           >
             <Download size={13} /> Export JSON
           </button>
@@ -376,7 +376,7 @@ export default function ImageMappingTool() {
             type="button"
             disabled={Object.keys(mappings).length === 0 || uploading}
             onClick={() => setConfirmUpload(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#111111] text-white rounded-xl text-[12px] font-black hover:bg-[#1e2817] transition-colors disabled:opacity-40"
+            className="flex items-center gap-1.5 px-4 py-2 bg-accent-dark text-white rounded-xl text-[12px] font-black hover:brightness-90 transition-colors disabled:opacity-40"
           >
             <Upload size={13} />
             {uploading ? 'Uploading…' : 'Upload & Apply'}
@@ -412,7 +412,7 @@ export default function ImageMappingTool() {
       </div>
 
       {/* View tabs */}
-      <div className="flex gap-1 bg-[#F9FAFB] p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-[#FCFCFC] p-1 rounded-xl w-fit">
         {(['map', 'review'] as const).map(v => (
           <button
             key={v}
@@ -436,7 +436,7 @@ export default function ImageMappingTool() {
               <h3 className="text-[13px] font-black text-[#111111]">
                 Images_V2 <span className="text-[#374151] font-bold">({filteredImages.length})</span>
               </h3>
-              <div className="flex gap-1 bg-[#F9FAFB] p-0.5 rounded-lg">
+              <div className="flex gap-1 bg-[#FCFCFC] p-0.5 rounded-lg">
                 {(['all', 'unmapped', 'mapped'] as const).map(f => (
                   <button
                     key={f}
@@ -584,7 +584,7 @@ export default function ImageMappingTool() {
                         placeholder="Type product name…"
                         value={productSearch}
                         onChange={e => setProductSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2.5 bg-[#F9FAFB] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors"
+                        className="w-full pl-8 pr-3 py-2.5 bg-[#FCFCFC] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors"
                       />
                     </div>
                   </div>
@@ -600,7 +600,7 @@ export default function ImageMappingTool() {
                           setSelectedProductId(e.target.value)
                           setSelectedVariantId('')
                         }}
-                        className="w-full appearance-none px-3 py-2.5 bg-[#F9FAFB] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors pr-8"
+                        className="w-full appearance-none px-3 py-2.5 bg-[#FCFCFC] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors pr-8"
                       >
                         <option value="">— Select product —</option>
                         {filteredProducts.map(p => (
@@ -623,7 +623,7 @@ export default function ImageMappingTool() {
                         <select
                           value={selectedVariantId}
                           onChange={e => setSelectedVariantId(e.target.value)}
-                          className="w-full appearance-none px-3 py-2.5 bg-[#F9FAFB] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors pr-8"
+                          className="w-full appearance-none px-3 py-2.5 bg-[#FCFCFC] rounded-xl text-[13px] font-bold border border-[#E5E7EB]/40 outline-none focus:border-accent transition-colors pr-8"
                         >
                           <option value="">— Map to product (all variants) —</option>
                           {selectedProductVariants.map(v => (
@@ -664,7 +664,7 @@ export default function ImageMappingTool() {
                     type="button"
                     disabled={!selectedProductId}
                     onClick={handleSaveMapping}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#111111] text-white text-[13px] font-black hover:bg-[#1e2817] disabled:opacity-40 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-accent-dark text-white text-[13px] font-black hover:brightness-90 disabled:opacity-40 transition-colors"
                   >
                     <Check size={15} strokeWidth={3} />
                     {mappedFiles.has(selectedImage) ? 'Update Mapping' : 'Save Mapping'}
@@ -921,14 +921,14 @@ export default function ImageMappingTool() {
               <button
                 type="button"
                 onClick={() => setConfirmUpload(false)}
-                className="flex-1 py-2.5 rounded-xl border border-[#E5E7EB]/60 text-[13px] font-black text-[#374151] hover:bg-[#F9FAFB] transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-[#E5E7EB]/60 text-[13px] font-black text-[#374151] hover:bg-black/[0.03] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => void handleUpload()}
-                className="flex-1 py-2.5 rounded-xl bg-[#111111] text-white text-[13px] font-black hover:bg-[#1e2817] transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-accent-dark text-white text-[13px] font-black hover:brightness-90 transition-colors"
               >
                 Upload & Apply
               </button>

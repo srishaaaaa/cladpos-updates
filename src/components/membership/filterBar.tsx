@@ -19,7 +19,7 @@ export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value
         {(Object.keys(LABEL) as (keyof typeof LABEL)[]).map((p) => (
           <button key={p} onClick={() => onChange({ period: p, from: "", to: "" })}
             className={cx("cursor-pointer rounded-xl px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
-              value.period === p ? "bg-[#0A0A0A] text-accent shadow-sm" : "text-black hover:bg-black/5")}>
+              value.period === p ? "bg-accent-dark text-white shadow-sm" : "text-black hover:bg-black/5")}>
             {LABEL[p]}
           </button>
         ))}
@@ -38,7 +38,7 @@ export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value
       </div>
       {onExport && (
         <button onClick={onExport} disabled={exportDisabled}
-          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark shadow-sm transition-all duration-200 hover:bg-[#0A0A0A] hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent-dark">
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark shadow-sm transition-all duration-200 hover:bg-accent-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent-dark">
           <Download className="h-3.5 w-3.5" /> Export CSV
         </button>
       )}

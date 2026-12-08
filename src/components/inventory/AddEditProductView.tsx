@@ -657,13 +657,13 @@ export const AddEditProductView: React.FC<{
   return (
     <div className="flex flex-col gap-3">
       {/* Mobile Switch: Product List vs Add/Edit Form */}
-      <div className="lg:hidden flex items-center p-1 bg-white border border-accent-light rounded-2xl shadow-xs shrink-0">
+      <div className="lg:hidden flex items-center p-1 bg-white border border-black/10 rounded-2xl shadow-xs shrink-0">
         <button
           type="button"
           onClick={() => setMobileView('list')}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
             mobileView === 'list'
-              ? 'bg-[#0A0A0A] text-accent shadow-sm'
+              ? 'bg-accent-dark text-white shadow-sm'
               : 'text-gray-600 hover:text-black'
           }`}
         >
@@ -679,7 +679,7 @@ export const AddEditProductView: React.FC<{
           }}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
             mobileView === 'form'
-              ? 'bg-[#0A0A0A] text-accent shadow-sm'
+              ? 'bg-accent-dark text-white shadow-sm'
               : 'text-gray-600 hover:text-black'
           }`}
         >
@@ -689,10 +689,10 @@ export const AddEditProductView: React.FC<{
 
       <div className="h-[calc(100vh-250px)] sm:h-[calc(100vh-220px)] min-h-[480px] flex flex-col lg:flex-row gap-5 overflow-hidden">
         {/* LEFT COLUMN: Products Browser List */}
-        <div className={`w-full lg:w-80 xl:w-96 flex-col bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm shrink-0 h-full min-h-0 ${
+        <div className={`w-full lg:w-80 xl:w-96 flex-col bg-white border border-black/10 rounded-2xl overflow-hidden shadow-sm shrink-0 h-full min-h-0 ${
           mobileView === 'list' ? 'flex' : 'hidden lg:flex'
         }`}>
-          <div className="p-3.5 border-b border-gray-200 bg-[#FAFAFA] shrink-0">
+          <div className="p-3.5 border-b border-black/10 bg-[#FCFCFC] shrink-0">
             <h4 className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
               <Package size={14} className="text-accent" />
               Product Catalog ({activeProducts.length})
@@ -702,7 +702,7 @@ export const AddEditProductView: React.FC<{
             </p>
           </div>
 
-          <div className="p-3 border-b border-gray-100 bg-accent-soft shrink-0">
+          <div className="p-3 border-b border-black/5 bg-white shrink-0">
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -710,7 +710,7 @@ export const AddEditProductView: React.FC<{
                 placeholder="Search products, SKUs, barcode..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -730,7 +730,7 @@ export const AddEditProductView: React.FC<{
                     className={`group p-3 sm:p-3.5 cursor-pointer flex items-center justify-between gap-2.5 transition-all ${
                       isSelected
                         ? 'bg-[#FFF9E6] border-l-4 border-accent ring-1 ring-accent/40 shadow-xs'
-                        : 'hover:bg-accent-soft border-l-4 border-transparent hover:border-l-gray-300'
+                        : 'hover:bg-black/5 border-l-4 border-transparent hover:border-l-gray-300'
                     }`}
                   >
                     <div className="flex-1 min-w-0 pr-1">
@@ -739,7 +739,7 @@ export const AddEditProductView: React.FC<{
                           {p.name}
                         </span>
                         {isSelected && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#0A0A0A] text-accent shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-accent-dark text-white shrink-0">
                             Editing
                           </span>
                         )}
@@ -766,8 +766,8 @@ export const AddEditProductView: React.FC<{
                           }}
                           className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-[#0A0A0A] text-accent border-accent shadow-xs'
-                              : 'border-gray-200 bg-white text-gray-600 hover:bg-[#0A0A0A] hover:text-accent hover:border-black'
+                              ? 'bg-accent-dark text-white border-accent-dark shadow-xs'
+                              : 'border-black/10 bg-white text-gray-600 hover:bg-accent-dark hover:text-white hover:border-accent-dark'
                           }`}
                           title={`Edit "${p.name}"`}
                           aria-label={`Edit ${p.name}`}
@@ -796,11 +796,11 @@ export const AddEditProductView: React.FC<{
         </div>
 
         {/* RIGHT COLUMN: Product Authoring Form Workspace */}
-        <div className={`flex-1 flex-col bg-accent-soft border border-gray-200 rounded-2xl shadow-sm overflow-hidden h-full min-h-0 ${
+        <div className={`flex-1 flex-col bg-white border border-black/10 rounded-2xl shadow-sm overflow-hidden h-full min-h-0 ${
           mobileView === 'form' ? 'flex' : 'hidden lg:flex'
         }`}>
           {/* Pinned Form Header */}
-          <div className="px-4 py-3 sm:px-6 sm:py-4 bg-white border-b border-gray-200 flex items-center justify-between shrink-0 gap-2">
+          <div className="px-4 py-3 sm:px-6 sm:py-4 bg-white border-b border-black/10 flex items-center justify-between shrink-0 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -830,7 +830,7 @@ export const AddEditProductView: React.FC<{
                     resetForm()
                     setMobileView('form')
                   }}
-                  className="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-black/10 bg-white text-gray-700 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                   title="Exit edit mode and add a new product"
                 >
                   <Plus size={13} /> <span className="hidden sm:inline">Add New Product</span><span className="sm:hidden">New</span>
@@ -884,7 +884,7 @@ export const AddEditProductView: React.FC<{
                   placeholder="e.g. Linen Cotton Shirt"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                 />
               </div>
 
@@ -897,7 +897,7 @@ export const AddEditProductView: React.FC<{
                   placeholder="e.g. காட்டன் சட்டை"
                   value={nameTa}
                   onChange={(e) => setNameTa(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                 />
               </div>
             </div>
@@ -911,7 +911,7 @@ export const AddEditProductView: React.FC<{
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                 >
                   <option value="">-- Select Category --</option>
                   {categories.map((c) => (
@@ -932,7 +932,7 @@ export const AddEditProductView: React.FC<{
                   placeholder={hasVariants ? 'Defined at variant level' : 'e.g. 8901234567'}
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A] disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent disabled:bg-gray-100 disabled:text-gray-400"
                 />
               </div>
 
@@ -946,14 +946,14 @@ export const AddEditProductView: React.FC<{
                   placeholder="5"
                   value={lowStockAlert}
                   onChange={(e) => setLowStockAlert(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                 />
               </div>
             </div>
 
             {/* Base Pricing & Received Stock (only if no variants) */}
             {!hasVariants && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-white border border-gray-200 rounded-xl items-start">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-white border border-black/10 rounded-xl items-start">
                 <div>
                   <label className="block text-[11px] font-bold text-gray-700 mb-1.5 h-4 flex items-center">
                     Selling Price (₹) <span className="text-red-500 ml-0.5">*</span>
@@ -966,7 +966,7 @@ export const AddEditProductView: React.FC<{
                     placeholder="0.00"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                    className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                   />
                 </div>
 
@@ -981,7 +981,7 @@ export const AddEditProductView: React.FC<{
                     placeholder="0.00"
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                    className="w-full h-10 px-3.5 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                   />
                 </div>
 
@@ -1012,12 +1012,12 @@ export const AddEditProductView: React.FC<{
                 placeholder="Product material, care instructions, or rack location notes..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full p-3 rounded-xl border border-gray-300 bg-white text-xs font-medium text-gray-900 outline-none focus:border-[#0A0A0A] resize-none"
+                className="w-full p-3 rounded-xl border border-black/10 bg-white text-xs font-medium text-gray-900 outline-none focus:border-accent resize-none"
               />
             </div>
 
             {/* Variant Switch & Matrix */}
-            <div className="border border-gray-200 rounded-2xl p-4 bg-white space-y-4">
+            <div className="border border-black/10 rounded-2xl p-4 bg-white space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-xs font-black text-black flex items-center gap-1.5">
@@ -1036,22 +1036,22 @@ export const AddEditProductView: React.FC<{
                     }}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0A0A0A]" />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black/10 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent-dark" />
                 </label>
               </div>
 
               {hasVariants && (
-                <div className="space-y-4 pt-3 border-t border-gray-100">
+                <div className="space-y-4 pt-3 border-t border-black/5">
                   {/* Standardized Partitioned Size Selector & Custom Variant Bar */}
-                  <div className="bg-accent-soft border border-accent-light rounded-xl p-3 space-y-3">
+                  <div className="bg-white border border-black/10 rounded-xl p-3 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 p-0.5 bg-white border border-gray-200 rounded-lg">
+                      <div className="flex items-center gap-1 p-0.5 bg-white border border-black/10 rounded-lg">
                         <button
                           type="button"
                           onClick={() => setSizePartition('alpha')}
                           className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                             sizePartition === 'alpha'
-                              ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                              ? 'bg-accent-dark text-white shadow-xs'
                               : 'text-gray-600 hover:text-black'
                           }`}
                         >
@@ -1062,7 +1062,7 @@ export const AddEditProductView: React.FC<{
                           onClick={() => setSizePartition('numeric')}
                           className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                             sizePartition === 'numeric'
-                              ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                              ? 'bg-accent-dark text-white shadow-xs'
                               : 'text-gray-600 hover:text-black'
                           }`}
                         >
@@ -1073,7 +1073,7 @@ export const AddEditProductView: React.FC<{
                           onClick={() => setSizePartition('custom')}
                           className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
                             sizePartition === 'custom'
-                              ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                              ? 'bg-accent-dark text-white shadow-xs'
                               : 'text-gray-600 hover:text-black'
                           }`}
                         >
@@ -1113,7 +1113,7 @@ export const AddEditProductView: React.FC<{
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border ${
                               isSelected
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300 opacity-60 cursor-default'
-                                : 'bg-white text-gray-800 border-gray-300 hover:border-accent hover:bg-[#FFF9E6] cursor-pointer'
+                                : 'bg-white text-gray-800 border-black/10 hover:border-accent hover:bg-[#FFF9E6] cursor-pointer'
                             }`}
                           >
                             {isSelected ? `✓ ${sz}` : `+ ${sz}`}
@@ -1123,7 +1123,7 @@ export const AddEditProductView: React.FC<{
                     </div>
 
                     {/* Flexible Custom Variant Input Bar */}
-                    <div className="pt-2 border-t border-accent-light/60 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="pt-2 border-t border-black/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <div className="flex-1 relative">
                         <input
                           type="text"
@@ -1136,14 +1136,14 @@ export const AddEditProductView: React.FC<{
                               handleAddCustomNamedVariant(customVariantInput)
                             }
                           }}
-                          className="w-full h-8 px-3 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 focus:border-[#0A0A0A] outline-none"
+                          className="w-full h-8 px-3 rounded-lg border border-black/10 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 focus:border-accent outline-none"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => handleAddCustomNamedVariant(customVariantInput)}
                         disabled={!customVariantInput.trim()}
-                        className="h-8 px-3.5 rounded-lg bg-[#0A0A0A] text-accent text-xs font-bold hover:bg-[#1A1A1A] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center justify-center gap-1.5 shrink-0"
+                        className="h-8 px-3.5 rounded-lg bg-accent-dark text-white text-xs font-bold hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center justify-center gap-1.5 shrink-0"
                       >
                         <Plus size={13} /> Add Custom
                       </button>
@@ -1176,14 +1176,14 @@ export const AddEditProductView: React.FC<{
                     <button
                       type="button"
                       onClick={handleAddVariantRow}
-                      className="px-3 py-1 rounded-lg bg-[#0A0A0A] text-accent text-xs font-black flex items-center gap-1 hover:bg-[#1A1A1A] cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-accent-dark text-white text-xs font-black flex items-center gap-1 hover:brightness-90 cursor-pointer"
                     >
                       <Plus size={12} /> Add Blank Variant Row
                     </button>
                   </div>
 
                   {variantRows.length === 0 ? (
-                    <div className="p-6 border-2 border-dashed border-gray-200 rounded-xl text-center bg-[#FAFAF8] space-y-1.5">
+                    <div className="p-6 border-2 border-dashed border-black/10 rounded-xl text-center bg-[#FCFCFC] space-y-1.5">
                       <Boxes size={26} className="mx-auto text-gray-400" />
                       <p className="text-xs font-bold text-gray-700">No Variant SKUs Added Yet</p>
                       <p className="text-[11px] text-gray-500 max-w-md mx-auto">
@@ -1195,7 +1195,7 @@ export const AddEditProductView: React.FC<{
                     {variantRows.map((v) => (
                       <div
                         key={v.id}
-                        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-xl bg-accent-soft border border-gray-200 items-center"
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-xl bg-white border border-black/10 items-center"
                       >
                         <div className="sm:col-span-3">
                           <label className="block text-[10px] font-bold text-gray-600 mb-0.5">
@@ -1208,7 +1208,7 @@ export const AddEditProductView: React.FC<{
                             placeholder="e.g. M, L, 32, 34"
                             value={v.variantName}
                             onChange={(e) => handleUpdateVariantRow(v.id, 'variantName', e.target.value)}
-                            className="w-full h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                            className="w-full h-8 px-2.5 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                           />
                         </div>
 
@@ -1224,7 +1224,7 @@ export const AddEditProductView: React.FC<{
                             placeholder="0.00"
                             value={v.price || ''}
                             onChange={(e) => handleUpdateVariantRow(v.id, 'price', parseFloat(e.target.value) || 0)}
-                            className="w-full h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                            className="w-full h-8 px-2.5 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                           />
                         </div>
 
@@ -1239,7 +1239,7 @@ export const AddEditProductView: React.FC<{
                             placeholder="0.00"
                             value={v.costPrice || ''}
                             onChange={(e) => handleUpdateVariantRow(v.id, 'costPrice', parseFloat(e.target.value) || 0)}
-                            className="w-full h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                            className="w-full h-8 px-2.5 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                           />
                         </div>
 
@@ -1266,7 +1266,7 @@ export const AddEditProductView: React.FC<{
                             placeholder="Optional"
                             value={v.customBarcode || ''}
                             onChange={(e) => handleUpdateVariantRow(v.id, 'customBarcode', e.target.value)}
-                            className="w-full h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                            className="w-full h-8 px-2.5 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                           />
                         </div>
 
@@ -1290,18 +1290,18 @@ export const AddEditProductView: React.FC<{
           </div>
 
           {/* Pinned Bottom Actions */}
-          <div className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 border-t border-gray-200 bg-white flex items-center justify-end gap-3">
+          <div className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 border-t border-black/10 bg-white flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={resetForm}
-              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl border border-black/10 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black uppercase tracking-wider hover:bg-[#1A1A1A] transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-black uppercase tracking-wider hover:brightness-90 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <>

@@ -73,7 +73,7 @@ export default function LoyaltyRewards({ d, reload }: { d: LoyaltyData; reload: 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <p className="flex-1 rounded-xl bg-accent-soft px-4 py-3 text-[13px] text-slate-700">
+        <p className="flex-1 rounded-xl bg-white px-4 py-3 text-[13px] text-slate-700">
           A free gift is always an item from your menu. When it is given, it shows on the bill as a <b>FREE GIFT ₹0</b> line and comes off the normal stock — and shows in the Stock movement log.
         </p>
         <div className="flex shrink-0 justify-end"><ExcelBtn onClick={excel} /></div>
@@ -128,7 +128,7 @@ function RewardForm({ r, products, onClose, onSaved }: { r: Partial<Reward> & { 
           )}
           <label className="block"><span className={labelCls}>Quantity given</span><input className={field} type="number" min={1} value={f.giftQty} onChange={(e) => setF({ ...f, giftQty: e.target.value })} /></label>
         </div>
-        <div className="flex items-center justify-between rounded-xl bg-accent-soft px-4 py-3"><span className="text-[13px] font-bold">Active</span><Switch on={f.active} onChange={(v) => setF({ ...f, active: v })} /></div>
+        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3"><span className="text-[13px] font-bold">Active</span><Switch on={f.active} onChange={(v) => setF({ ...f, active: v })} /></div>
       </div>
     </Modal>
   );
@@ -150,7 +150,7 @@ function OfferForm({ o, products, onClose, onSaved }: { o: Partial<GiftOffer>; p
         <label className="block"><span className={labelCls}>Name *</span><input className={field} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Spend ₹500 get a free item" /></label>
         <div className="grid grid-cols-2 gap-2">
           {([{ v: "spend", t: "Spend an amount" }, { v: "buy", t: "Buy an item" }] as const).map((x) => (
-            <button key={x.v} type="button" onClick={() => setF({ ...f, type: x.v })} className={cx("rounded-xl border px-3 py-2.5 text-[13px] font-bold cursor-pointer", f.type === x.v ? "border-accent bg-accent-soft" : "border-black/10 bg-white")}>{x.t}</button>
+            <button key={x.v} type="button" onClick={() => setF({ ...f, type: x.v })} className={cx("rounded-xl border px-3 py-2.5 text-[13px] font-bold cursor-pointer", f.type === x.v ? "border-accent bg-accent/10" : "border-black/10 bg-white")}>{x.t}</button>
           ))}
         </div>
         {f.type === "spend" ? (
@@ -165,9 +165,9 @@ function OfferForm({ o, products, onClose, onSaved }: { o: Partial<GiftOffer>; p
           <label className="block"><span className={labelCls}>Free item *</span><ProductSelect gift value={f.giftProductId} onChange={(v) => setF({ ...f, giftProductId: v })} products={products} /></label>
           <label className="block"><span className={labelCls}>Qty</span><input className={field} type="number" min={1} value={f.giftQty} onChange={(e) => setF({ ...f, giftQty: e.target.value })} /></label>
         </div>
-        <div className="flex items-center justify-between rounded-xl bg-accent-soft px-4 py-3"><span className="text-[13px] font-bold">Repeats on bigger bills</span><Switch on={f.repeatable} onChange={(v) => setF({ ...f, repeatable: v })} /></div>
-        <div className="flex items-center justify-between rounded-xl bg-accent-soft px-4 py-3"><span className="text-[13px] font-bold">Loyalty members only</span><Switch on={f.audience === "members"} onChange={(v) => setF({ ...f, audience: v ? "members" : "all" })} /></div>
-        <div className="flex items-center justify-between rounded-xl bg-accent-soft px-4 py-3"><span className="text-[13px] font-bold">Active</span><Switch on={f.active} onChange={(v) => setF({ ...f, active: v })} /></div>
+        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3"><span className="text-[13px] font-bold">Repeats on bigger bills</span><Switch on={f.repeatable} onChange={(v) => setF({ ...f, repeatable: v })} /></div>
+        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3"><span className="text-[13px] font-bold">Loyalty members only</span><Switch on={f.audience === "members"} onChange={(v) => setF({ ...f, audience: v ? "members" : "all" })} /></div>
+        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3"><span className="text-[13px] font-bold">Active</span><Switch on={f.active} onChange={(v) => setF({ ...f, active: v })} /></div>
       </div>
     </Modal>
   );

@@ -73,9 +73,9 @@ const applyFilter = (customers: BirthdayCustomer[], range: MonthDayRange | null)
     .sort((a, b) => offset(a) - offset(b) || a.name.localeCompare(b.name))
 }
 
-const cardCls = 'bg-white rounded-2xl border border-gray-200 shadow-sm'
+const cardCls = 'bg-white rounded-2xl border border-black/10 shadow-sm'
 const selectCls =
-  'h-10 w-full px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]'
+  'h-10 w-full px-3 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent'
 const labelCls = 'block text-[10px] font-black tracking-wider text-gray-500 uppercase mb-1'
 
 // ───────────────────────── Step 1: date / range picker ─────────────────────────
@@ -114,7 +114,7 @@ const RangeFilter: React.FC<{ filter: Filter; onChange: (f: Filter) => void }> =
             type="button"
             onClick={() => onChange({ ...ALL_FILTER, preset: chip.id })}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-              filter.preset === chip.id ? 'bg-[#0A0A0A] text-accent' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              filter.preset === chip.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}
           >
             {chip.label}
@@ -160,7 +160,7 @@ const MonthGrid: React.FC<{
     <div className={`${cardCls} p-4`}>
       <div className="flex items-center justify-between gap-2 mb-3">
         <select
-          className="h-9 px-3 rounded-xl border border-gray-200 bg-white text-xs font-black text-gray-900 outline-none"
+          className="h-9 px-3 rounded-xl border border-black/10 bg-white text-xs font-black text-gray-900 outline-none"
           value={month}
           onChange={(e) => onMonth(Number(e.target.value))}
         >
@@ -169,13 +169,13 @@ const MonthGrid: React.FC<{
           ))}
         </select>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
             <ChevronLeft size={15} />
           </button>
-          <button type="button" onClick={onToday} className="h-9 px-3 rounded-xl border border-gray-200 text-xs font-bold hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={onToday} className="h-9 px-3 rounded-xl border border-black/10 text-xs font-bold hover:bg-gray-50 cursor-pointer">
             Today
           </button>
-          <button type="button" onClick={() => shift(1)} aria-label="Next month" className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={() => shift(1)} aria-label="Next month" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center hover:bg-gray-50 cursor-pointer">
             <ChevronRight size={15} />
           </button>
         </div>
@@ -192,10 +192,10 @@ const MonthGrid: React.FC<{
               onClick={() => onPickDay(month, d)}
               className={`relative h-9 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                 inRange
-                  ? 'bg-[#0A0A0A] border-[#0A0A0A] text-accent'
+                  ? 'bg-accent-dark border-accent-dark text-white'
                   : isToday
-                    ? 'bg-accent-soft border-accent text-gray-900'
-                    : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
+                    ? 'bg-accent/10 border-accent text-gray-900'
+                    : 'bg-white border-black/10 text-gray-800 hover:bg-gray-50'
               }`}
             >
               {d}
@@ -220,9 +220,9 @@ const CustomerRow: React.FC<{
 }> = ({ customer, onSend, onEdit, onDelete }) => {
   const days = daysUntilBirthday(customer)
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 border-t border-gray-100 first:border-t-0">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 border-t border-black/5 first:border-t-0">
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="w-10 h-10 shrink-0 rounded-full bg-accent-soft border border-accent-light flex items-center justify-center">
+        <div className="w-10 h-10 shrink-0 rounded-full bg-white border border-black/10 flex items-center justify-center">
           <Cake size={17} className="text-accent-dark" />
         </div>
         <div className="min-w-0">
@@ -240,7 +240,7 @@ const CustomerRow: React.FC<{
         >
           <MessageCircle size={14} /> Send Offer
         </button>
-        <button type="button" onClick={() => onEdit(customer)} aria-label="Edit" className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
+        <button type="button" onClick={() => onEdit(customer)} aria-label="Edit" className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
           <Pencil size={14} />
         </button>
         <button type="button" onClick={() => onDelete(customer)} aria-label="Delete" className="w-9 h-9 rounded-xl border border-rose-100 flex items-center justify-center text-rose-500 hover:bg-rose-50 cursor-pointer">
@@ -399,7 +399,7 @@ export const BirthdayPanel: React.FC = () => {
           <p className="text-xs text-black/70 font-semibold mt-1">Never miss a birthday. Send a personal offer on WhatsApp in one tap.</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setLoading(true); void load() }} aria-label="Refresh" className="w-10 h-10 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={() => { setLoading(true); void load() }} aria-label="Refresh" className="w-10 h-10 rounded-xl border border-black/10 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
@@ -455,7 +455,7 @@ export const BirthdayPanel: React.FC = () => {
 
       {error && <div className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-3 rounded-xl">{error}</div>}
       {notice && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[9998] bg-[#0A0A0A] text-accent text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[9998] bg-accent-dark text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl">
           {notice}
         </div>
       )}
@@ -515,7 +515,7 @@ export const BirthdayPanel: React.FC = () => {
                   type="button"
                   onClick={() => void saveSettings()}
                   disabled={!dirty || savingSettings}
-                  className="h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer bg-[#0A0A0A] text-accent disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
+                  className="h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer bg-accent-dark text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
                   <Save size={14} /> {savingSettings ? 'Saving…' : 'Save'}
                 </button>
@@ -542,7 +542,7 @@ export const BirthdayPanel: React.FC = () => {
                     disabled={!selectedOffer}
                     onClick={() => selectedOffer && setOfferEditor({ mode: 'edit', text: selectedOffer.title })}
                     aria-label="Edit offer"
-                    className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                    className="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
                   >
                     <Pencil size={14} />
                   </button>
@@ -565,12 +565,12 @@ export const BirthdayPanel: React.FC = () => {
                       onChange={(e) => setOfferEditor({ ...offerEditor, text: e.target.value })}
                       onKeyDown={(e) => e.key === 'Enter' && void submitOffer()}
                       placeholder="e.g. Flat 20% off on your birthday week"
-                      className="h-10 flex-1 px-3 rounded-xl border border-gray-300 text-xs font-semibold outline-none focus:border-[#0A0A0A]"
+                      className="h-10 flex-1 px-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
                     />
-                    <button type="button" onClick={() => void submitOffer()} className="h-10 px-4 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold cursor-pointer">
+                    <button type="button" onClick={() => void submitOffer()} className="h-10 px-4 rounded-xl bg-accent-dark text-white text-xs font-bold cursor-pointer">
                       {offerEditor.mode === 'add' ? 'Add' : 'Update'}
                     </button>
-                    <button type="button" onClick={() => setOfferEditor(null)} aria-label="Cancel" className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center cursor-pointer">
+                    <button type="button" onClick={() => setOfferEditor(null)} aria-label="Cancel" className="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center cursor-pointer">
                       <X size={14} />
                     </button>
                   </div>
@@ -578,7 +578,7 @@ export const BirthdayPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOfferEditor({ mode: 'add', text: '' })}
-                    className="mt-2 w-full h-10 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-800 inline-flex items-center justify-center gap-1.5 hover:bg-gray-50 cursor-pointer"
+                    className="mt-2 w-full h-10 rounded-xl border border-dashed border-black/10 text-xs font-bold text-gray-800 inline-flex items-center justify-center gap-1.5 hover:bg-gray-50 cursor-pointer"
                   >
                     <Plus size={14} /> Add Offer
                   </button>
@@ -591,7 +591,7 @@ export const BirthdayPanel: React.FC = () => {
                   value={template}
                   onChange={(e) => setTemplate(e.target.value)}
                   rows={8}
-                  className="w-full p-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900 outline-none focus:border-[#0A0A0A] resize-y"
+                  className="w-full p-3 rounded-xl border border-black/10 text-sm font-medium text-gray-900 outline-none focus:border-accent resize-y"
                 />
                 <div className="mt-1 flex items-center justify-between gap-2 flex-wrap">
                   <p className="text-[11px] text-gray-500 font-semibold">
@@ -622,7 +622,7 @@ export const BirthdayPanel: React.FC = () => {
                 type="button"
                 disabled={listList.length === 0}
                 onClick={() => exportBirthdaysToCSV(listList)}
-                className="h-9 px-3.5 rounded-xl border border-gray-200 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                className="h-9 px-3.5 rounded-xl border border-black/10 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
               >
                 <Download size={14} /> Export CSV
               </button>
@@ -631,13 +631,13 @@ export const BirthdayPanel: React.FC = () => {
           </div>
 
           <div className={cardCls}>
-            <div className="p-3 border-b border-gray-100 relative">
+            <div className="p-3 border-b border-black/5 relative">
               <Search size={14} className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name or number"
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-xs font-semibold outline-none focus:border-[#0A0A0A]"
+                className="w-full h-10 pl-9 pr-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
               />
             </div>
             {listList.length === 0 ? (
@@ -652,7 +652,7 @@ export const BirthdayPanel: React.FC = () => {
       {/* ───── No birthday ───── */}
       {subTab === 'none' && (
         <div className={cardCls}>
-          <div className="p-4 sm:p-5 border-b border-gray-100">
+          <div className="p-4 sm:p-5 border-b border-black/5">
             <h3 className="text-sm font-black text-[#0A0A0A]">Customers without a birthday ({withoutBirthdayTotal})</h3>
             <p className="text-xs text-gray-500 font-semibold mt-0.5">People who bought from you but have no birthday saved yet. Ask them and add it.</p>
             {withoutBirthdayTotal > 0 && (
@@ -662,7 +662,7 @@ export const BirthdayPanel: React.FC = () => {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name or number"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-xs font-semibold outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-black/10 text-xs font-semibold outline-none focus:border-accent"
                 />
               </div>
             )}
@@ -673,7 +673,7 @@ export const BirthdayPanel: React.FC = () => {
             <p className="p-5 text-sm text-gray-500 font-semibold">No customers match your search.</p>
           ) : (
             withoutBirthday.slice(0, 300).map((c) => (
-              <div key={c.phone} className="flex items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 first:border-t-0">
+              <div key={c.phone} className="flex items-center justify-between gap-3 px-4 py-3 border-t border-black/5 first:border-t-0">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#0A0A0A] truncate">{c.name || 'Unnamed customer'}</p>
                   <p className="text-[11px] font-semibold text-gray-500">{formatPhone(c.phone)}</p>
@@ -681,7 +681,7 @@ export const BirthdayPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openAdd({ name: c.name, phone: c.phone })}
-                  className="h-9 px-3.5 rounded-xl border border-gray-200 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 shrink-0 cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl border border-black/10 text-xs font-bold inline-flex items-center gap-1.5 text-gray-800 hover:bg-gray-50 shrink-0 cursor-pointer"
                 >
                   <Cake size={14} /> Add birthday
                 </button>
@@ -689,7 +689,7 @@ export const BirthdayPanel: React.FC = () => {
             ))
           )}
           {withoutBirthday.length > 300 && (
-            <p className="px-4 py-3 text-[11px] font-semibold text-gray-500 border-t border-gray-100">Showing the 300 most recent. Search to find others.</p>
+            <p className="px-4 py-3 text-[11px] font-semibold text-gray-500 border-t border-black/5">Showing the 300 most recent. Search to find others.</p>
           )}
         </div>
       )}

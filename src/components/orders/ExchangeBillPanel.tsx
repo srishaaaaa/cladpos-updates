@@ -6,8 +6,8 @@ import { couponShareService } from '../../services/couponShareService'
 import { computeBill, type ExchangeBillState } from '../../lib/exchangeBill'
 
 const labelCls = 'mb-1 flex h-5 items-center text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase'
-const inputCls = 'w-full min-w-0 h-8 px-2.5 bg-white border border-gray-300 rounded-lg text-xs font-bold text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
-const selectCls = 'appearance-none h-8 bg-white border border-gray-300 rounded-lg pl-2.5 pr-7 text-xs font-black text-[#111111] focus:outline-none focus:border-[#0A0A0A]'
+const inputCls = 'w-full min-w-0 h-8 px-2.5 bg-white border border-black/10 rounded-lg text-xs font-bold text-[#111111] focus:outline-none focus:border-accent'
+const selectCls = 'appearance-none h-8 bg-white border border-black/10 rounded-lg pl-2.5 pr-7 text-xs font-black text-[#111111] focus:outline-none focus:border-accent'
 
 /** Compact coupon, manual discount, GST and delivery fields for the new bill of an exchange (or to adjust a refund). */
 export const ExchangeBillPanel: React.FC<{
@@ -67,7 +67,7 @@ export const ExchangeBillPanel: React.FC<{
             <button type="button" onClick={removeCoupon} className="h-8 px-2.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-[11px] font-black shrink-0 cursor-pointer">Remove</button>
           ) : (
             <button type="button" onClick={() => void applyCoupon()} disabled={couponLoading || !couponInput.trim()}
-              className="h-8 px-2.5 bg-[#0A0A0A] text-accent rounded-lg text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
+              className="h-8 px-2.5 bg-accent-dark text-white rounded-lg text-[11px] font-black disabled:opacity-50 shrink-0 cursor-pointer">Apply</button>
           )}
         </div>
         {couponError && <p className="text-[10px] font-bold text-red-500 mt-0.5">{couponError}</p>}
@@ -99,7 +99,7 @@ export const ExchangeBillPanel: React.FC<{
         <div className="mb-1 flex h-5 items-center justify-between">
           <span className="text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase">GST on bill</span>
           <button type="button" aria-label="Enable GST on bill" onClick={() => set({ gstOn: !state.gstOn })}
-            className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${state.gstOn ? 'bg-[#0A0A0A]' : 'bg-gray-200'}`}>
+            className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${state.gstOn ? 'bg-accent-dark' : 'bg-gray-200'}`}>
             <div className={`w-4 h-4 rounded-full bg-white transition-transform ${state.gstOn ? 'translate-x-4' : 'translate-x-0'}`} />
           </button>
         </div>

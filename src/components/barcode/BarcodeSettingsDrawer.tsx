@@ -124,16 +124,16 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
         >
           <div className="absolute inset-0" onClick={onClose} />
           <div
-            className="relative z-10 w-full max-w-sm bg-white shadow-2xl flex flex-col border-l border-gray-200 animate-in slide-in-from-right duration-200"
+            className="relative z-10 w-full max-w-sm bg-white shadow-2xl flex flex-col border-l border-black/10 animate-in slide-in-from-right duration-200"
             style={{ height: vvh ? `${vvh}px` : '100dvh' }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-[#0A0A0A] text-white shrink-0">
-            <h3 className="text-sm font-black tracking-wide text-white">Barcode Settings</h3>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-black/10 bg-white text-black shrink-0">
+            <h3 className="text-sm font-black tracking-wide text-black">Barcode Settings</h3>
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-full border border-black/10 hover:bg-black/5 flex items-center justify-center text-black transition-colors cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -151,7 +151,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                   Select any 1 option
                 </span>
               </div>
-              <div className="space-y-2 bg-accent-soft p-3 rounded-xl border border-gray-200">
+              <div className="space-y-2 bg-white p-3 rounded-xl border border-black/10">
                 <label className="flex items-center gap-2.5 text-xs font-bold text-gray-700 cursor-pointer">
                   <input
                     type="radio"
@@ -185,7 +185,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                   Select any 1 option
                 </span>
               </div>
-              <div className="space-y-1.5 bg-accent-soft p-3 rounded-xl border border-gray-200">
+              <div className="space-y-1.5 bg-white p-3 rounded-xl border border-black/10">
                 {allSizes.map((size) => (
                   <div
                     key={size.id}
@@ -203,7 +203,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                     </label>
                     {size.isCustom && (
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[9px] font-black uppercase tracking-wider bg-[#0A0A0A] text-accent px-1.5 py-0.5 rounded">
+                        <span className="text-[9px] font-black uppercase tracking-wider bg-accent-dark text-white px-1.5 py-0.5 rounded">
                           Custom
                         </span>
                         <button
@@ -226,7 +226,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCustomModal(true)}
-                  className="mt-2 flex items-center gap-1.5 text-xs font-black text-blue-600 hover:text-blue-800 hover:underline pt-2 border-t border-gray-200 w-full cursor-pointer"
+                  className="mt-2 flex items-center gap-1.5 text-xs font-black text-blue-600 hover:text-blue-800 hover:underline pt-2 border-t border-black/10 w-full cursor-pointer"
                 >
                   <Plus size={13} />
                   Create Custom Size <Info size={12} className="text-gray-400" />
@@ -242,7 +242,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                     Roll Alignment (Fine-tune)
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 bg-accent-soft p-3 rounded-xl border border-gray-200">
+                <div className="grid grid-cols-3 gap-2 bg-white p-3 rounded-xl border border-black/10">
                   {([
                     ['rowGapMm', 'Row gap (mm)'],
                     ['offsetXMm', 'Shift → (mm)'],
@@ -255,7 +255,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                         step="0.1"
                         value={settings[field]}
                         onChange={(e) => handleCalibrationChange(field, e.target.value)}
-                        className="mt-1 w-full h-9 px-2 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                        className="mt-1 w-full h-9 px-2 rounded-lg border border-black/10 bg-white text-xs font-bold text-gray-900 outline-none focus:border-accent"
                       />
                     </label>
                   ))}
@@ -283,7 +283,7 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
                   Additional Fields
                 </span>
               </div>
-              <div className="space-y-2.5 bg-accent-soft p-3 rounded-xl border border-gray-200">
+              <div className="space-y-2.5 bg-white p-3 rounded-xl border border-black/10">
                 <label className="flex items-center gap-2.5 text-xs font-bold text-gray-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -326,13 +326,13 @@ export const BarcodeSettingsDrawer: React.FC<BarcodeSettingsDrawerProps> = ({
 
           {/* Drawer Footer */}
           <div
-            className="p-4 border-t border-gray-200 bg-white shrink-0 sticky bottom-0 z-20"
+            className="p-4 border-t border-black/10 bg-white shrink-0 sticky bottom-0 z-20"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-3 sm:py-2.5 rounded-xl bg-[#0A0A0A] text-accent border border-accent font-black text-xs uppercase tracking-wider hover:bg-[#1A1A1A] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md min-h-[48px] sm:min-h-0"
+              className="w-full py-3 sm:py-2.5 rounded-xl bg-accent-dark text-white border border-accent-dark font-black text-xs uppercase tracking-wider hover:brightness-90 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md min-h-[48px] sm:min-h-0"
             >
               <Check size={14} /> Done
             </button>

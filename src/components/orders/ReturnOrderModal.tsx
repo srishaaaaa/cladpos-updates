@@ -170,7 +170,7 @@ export const ReturnOrderModal: React.FC<{
             <div className="flex gap-2">
               <input type="password" className={fieldCls} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
-              <button type="button" onClick={() => void unlockAdmin()} className="h-8 shrink-0 px-4 rounded-lg bg-[#0A0A0A] text-accent text-xs font-black cursor-pointer">Verify</button>
+              <button type="button" onClick={() => void unlockAdmin()} className="h-8 shrink-0 px-4 rounded-lg bg-accent-dark text-white text-xs font-black cursor-pointer">Verify</button>
             </div>
           </>
         )}
@@ -193,10 +193,10 @@ export const ReturnOrderModal: React.FC<{
     >
       {error && <ErrorBanner text={error} />}
 
-      <div className="inline-flex rounded-lg border border-gray-200 p-0.5 gap-0.5">
+      <div className="inline-flex rounded-lg border border-black/10 p-0.5 gap-0.5">
         {([['return', 'Return / refund'], ['exchange', 'Exchange']] as const).map(([id, text]) => (
           <button key={id} type="button" onClick={() => { setMode(id); setError(''); setBillState(emptyBillState) }}
-            className={`h-8 px-4 rounded-md text-[10px] font-black tracking-wider uppercase cursor-pointer ${mode === id ? 'bg-[#0A0A0A] text-accent' : 'text-gray-700 hover:bg-gray-50'}`}>
+            className={`h-8 px-4 rounded-md text-[10px] font-black tracking-wider uppercase cursor-pointer ${mode === id ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-50'}`}>
             {text}
           </button>
         ))}
@@ -216,12 +216,12 @@ export const ReturnOrderModal: React.FC<{
           <p className="text-sm font-bold text-gray-600">Everything on this bill has already been returned.</p>
         ) : (
           <>
-            <div className="rounded-lg border border-gray-200 overflow-hidden">
+            <div className="rounded-lg border border-black/10 overflow-hidden">
               <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_104px_132px] gap-2 px-2.5 h-7 items-center bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-600">
                 <span>Item</span><span>Return</span><span>Stock</span>
               </div>
               {lines.map((l) => (
-                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_104px_132px] gap-x-2 gap-y-1 items-center px-2.5 py-1.5 border-t border-gray-100 first:border-t-0 sm:first:border-t">
+                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_104px_132px] gap-x-2 gap-y-1 items-center px-2.5 py-1.5 border-t border-black/5 first:border-t-0 sm:first:border-t">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#0A0A0A] truncate" title={l.name}>{l.name}</p>
                     <p className="text-[10px] font-semibold text-gray-500">
@@ -284,7 +284,7 @@ export const ReturnOrderModal: React.FC<{
                   {billCalc.totalGst > 0 && <SumRow label="GST" value={`+ ${formatCurrency(billCalc.totalGst)}`} />}
                   {billCalc.delivery > 0 && <SumRow label="Delivery" value={`+ ${formatCurrency(billCalc.delivery)}`} />}
                   <SumRow strong label="New bill total" value={formatCurrency(newTotal)} />
-                  <div className={`mt-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 h-8 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white border border-gray-200 text-gray-700'}`}>
+                  <div className={`mt-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 h-8 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white border border-black/10 text-gray-700'}`}>
                     <span>{refund.lines.length === 0 || newRows.length === 0 ? 'Pick the items to see the difference' : settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
                     <span className="tabular-nums">{formatCurrency(settle.pay > 0 ? settle.pay : settle.back)}</span>
                   </div>

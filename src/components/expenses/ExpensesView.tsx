@@ -218,8 +218,8 @@ export const ExpensesView: React.FC = () => {
           </div>
 
           {/* Expenses Table */}
-          <div className="bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-xs">
-            <div className="p-5 border-b border-gray-100 bg-[#FAFAFA] flex items-center justify-between">
+          <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-5 border-b border-black/5 bg-[#FCFCFC] flex items-center justify-between">
               <h4 className="text-xs font-bold text-gray-800">
                 Expense Records ({filteredExpenses.length})
               </h4>
@@ -236,7 +236,7 @@ export const ExpensesView: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-accent-soft">
+                  <tr className="border-b border-black/10 bg-white">
                     <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600">
                       Date
                     </th>
@@ -276,7 +276,7 @@ export const ExpensesView: React.FC = () => {
                           {exp.expense_date}
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-accent-soft text-[#0A0A0A] border border-accent-light">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#0A0A0A] border border-black/10">
                             {exp.category_name}
                           </span>
                         </td>

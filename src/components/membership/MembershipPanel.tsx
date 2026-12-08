@@ -336,7 +336,7 @@ export default function MembershipPanel({
 
       {pros.length > 0 && (
         <div className={cx(card, "mb-4 overflow-hidden")}>
-          <div className="flex items-center gap-2 border-b border-black/10 bg-accent-soft px-5 py-3">
+          <div className="flex items-center gap-2 border-b border-black/10 bg-white px-5 py-3">
             <TrendingUp className="h-4 w-4 text-accent-dark" />
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">Customers who qualify or are close to qualifying</p>
           </div>
@@ -397,7 +397,7 @@ export default function MembershipPanel({
           )
         ) : (
           <>
-            <div className="hidden grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr] gap-3 border-b border-black/10 bg-accent-soft px-5 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-600 lg:grid">
+            <div className="hidden grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr] gap-3 border-b border-black/10 bg-white px-5 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-600 lg:grid">
               <span>Customer</span><span>Phone</span><span>Member ID</span><span>Plan</span><span>Joined</span><span>Expires</span><span>Purchases</span><span>Status</span>
             </div>
             <ul className="divide-y divide-black/5">
@@ -483,7 +483,7 @@ export default function MembershipPanel({
               }
             />
           </dl>
-          {plans.find((p) => p.id === open.planId)?.description && <p className="mt-4 rounded-xl bg-accent-soft px-4 py-3 text-[12.5px] text-slate-700">{plans.find((p) => p.id === open.planId)?.description}</p>}
+          {plans.find((p) => p.id === open.planId)?.description && <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">{plans.find((p) => p.id === open.planId)?.description}</p>}
 
           <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Membership history</p>
           <ul className="mt-1 divide-y divide-black/5 text-[12.5px]">
@@ -676,7 +676,7 @@ export function RegisterModal({
             <input className={field} type="date" value={birthday} max={todayIST()} onChange={(e) => setBirthday(e.target.value)} />
           </div>
           {plan && (
-            <p className="rounded-xl bg-accent-soft px-4 py-3 text-[12.5px] text-slate-700">
+            <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">
               Joins today · valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b> · <b>{plan.discountPct}%</b> member discount. A Membership ID is created automatically.{payment === "pending" && due ? <> Fee to be paid by <b>{fmtYmd(due)}</b>; you&apos;ll get an alert on that day.</> : null}
             </p>
           )}
@@ -729,7 +729,7 @@ function RenewModal({ m, plans, onClose, onDone, dueDays }: { m: Member; plans: 
             </select>
           </div>
           <FeeFields payment={payment} setPayment={setPayment} due={due} setDue={setDue} fee={plan?.fee} />
-          {plan && <p className="rounded-xl bg-accent-soft px-4 py-3 text-[12.5px] text-slate-700">New expiry: <b>{fmtYmd(addMonths(base, plan.months))}</b>{base !== today ? " (added to the current expiry)" : ""}</p>}
+          {plan && <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">New expiry: <b>{fmtYmd(addMonths(base, plan.months))}</b>{base !== today ? " (added to the current expiry)" : ""}</p>}
           {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-[12.5px] font-bold text-red-700">{err}</p>}
           <div className="flex justify-end gap-2">
             <Btn onClick={onClose}>Cancel</Btn>
@@ -778,7 +778,7 @@ function UpgradeModal({ m, plans, onClose, onDone, dueDays }: { m: Member; plans
             </select>
           </div>
           <FeeFields payment={payment} setPayment={setPayment} due={due} setDue={setDue} fee={plan?.fee} />
-          {plan && <p className="rounded-xl bg-accent-soft px-4 py-3 text-[12.5px] text-slate-700">The new plan starts today and is valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b>, with <b>{plan.discountPct}%</b> member discount.</p>}
+          {plan && <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">The new plan starts today and is valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b>, with <b>{plan.discountPct}%</b> member discount.</p>}
           {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-[12.5px] font-bold text-red-700">{err}</p>}
           <div className="flex justify-end gap-2">
             <Btn onClick={onClose}>Cancel</Btn>
@@ -885,7 +885,7 @@ function PlansModal({ plans, categories, productNames, onClose, onChange }: { pl
               <label className={labelCls}>Discount applies on bills of at least (₹)</label>
               <input className={field} type="number" min={0} step="0.01" value={f.minBill} onChange={(e) => setF({ ...f, minBill: e.target.value })} />
             </div>
-            <div className="sm:col-span-2 space-y-3 rounded-xl bg-accent-soft p-4">
+            <div className="sm:col-span-2 space-y-3 rounded-xl bg-white p-4">
               <p className="text-[11.5px] font-bold text-slate-700">Discount applies to (leave both empty = every item)</p>
               <ChipPicker label="Only these categories" options={categories} value={f.onlyCategories} onChange={(v) => setF({ ...f, onlyCategories: v })} />
               <ChipPicker label="Only these products" options={productNames} value={f.onlyProducts} onChange={(v) => setF({ ...f, onlyProducts: v })} />
@@ -894,8 +894,8 @@ function PlansModal({ plans, categories, productNames, onClose, onChange }: { pl
               <label className={labelCls}>Benefits (short description)</label>
               <input className={field} maxLength={200} placeholder="e.g. Better discounts and early access to special offers" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </div>
-            <fieldset className="sm:col-span-2 rounded-2xl border-2 border-dashed border-accent-light bg-accent-soft p-4">
-              <legend className="rounded-full bg-[#0A0A0A] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white">Extra offer · optional</legend>
+            <fieldset className="sm:col-span-2 rounded-2xl border-2 border-dashed border-black/10 bg-white p-4">
+              <legend className="rounded-full bg-accent-dark px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white">Extra offer · optional</legend>
               <p className="mb-3 text-[12px] text-slate-600">A limited-time bonus on top of the member discount above. It is added to it while the offer is valid, and appears as its own “Additional member offer” line on the bill. Leave it empty or 0 for no extra offer.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -960,7 +960,7 @@ function ChipPicker({ label, options, value, onChange }: { label: string; option
       {value.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {value.map((v) => (
-            <button key={v} type="button" onClick={() => onChange(value.filter((x) => x !== v))} title="Remove" className="cursor-pointer rounded-full border border-accent-light bg-accent-soft px-2.5 py-1 text-[11.5px] font-bold text-accent-dark">{v} ✕</button>
+            <button key={v} type="button" onClick={() => onChange(value.filter((x) => x !== v))} title="Remove" className="cursor-pointer rounded-full border border-black/10 bg-accent/10 px-2.5 py-1 text-[11.5px] font-bold text-accent-dark">{v} ✕</button>
           ))}
         </div>
       )}
@@ -1024,7 +1024,7 @@ function SettingsModal({ settings, onClose, onSaved }: { settings: MemberSetting
           </div>
           <p className="mt-1.5 text-[11.5px] text-slate-500">Messages are prepared automatically when the event happens and wait in the WhatsApp list for one tap to send. Switched-off kinds are not prepared.</p>
         </div>
-        <p className="rounded-xl bg-accent-soft px-4 py-3 text-[12px] text-slate-600">Fee-due alerts, their sound, WhatsApp fee reminders and the default time to pay are under <b>Settings → Membership fee alert</b>.</p>
+        <p className="rounded-xl bg-white px-4 py-3 text-[12px] text-slate-600">Fee-due alerts, their sound, WhatsApp fee reminders and the default time to pay are under <b>Settings → Membership fee alert</b>.</p>
         <div>
           <p className={labelCls}>Remind before expiry</p>
           <div className="flex flex-wrap gap-2">
@@ -1032,7 +1032,7 @@ function SettingsModal({ settings, onClose, onSaved }: { settings: MemberSetting
               const on = s.reminderDays.includes(d);
               return (
                 <button key={d} type="button" onClick={() => setS({ ...s, reminderDays: on ? s.reminderDays.filter((x) => x !== d) : [...s.reminderDays, d].sort((a, b) => b - a) })}
-                  className={cx("cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-bold", on ? "border-accent bg-accent-soft text-accent-dark" : "border-black/10 bg-white text-slate-600")}>
+                  className={cx("cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-bold", on ? "border-accent bg-accent/10 text-accent-dark" : "border-black/10 bg-white text-slate-600")}>
                   {d === 0 ? "On the day" : `${d} day${d === 1 ? "" : "s"} before`}
                 </button>
               );

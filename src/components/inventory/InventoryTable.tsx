@@ -265,7 +265,7 @@ export const InventoryTable: React.FC = () => {
               <div key={c.label} className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
-                  <p className="mt-1.5 truncate text-xl font-black text-black">{c.value}</p>
+                  <p className="mt-1.5 break-all text-base font-black text-black sm:text-xl">{c.value}</p>
                   <p className="text-[10px] font-semibold text-black/50">{c.sub}</p>
                 </div>
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black/5 ${c.tile}`}><c.Icon size={18} /></div>
@@ -372,7 +372,7 @@ export const InventoryTable: React.FC = () => {
                           ok: { label: 'In Stock', cls: 'bg-green-100 text-green-800 border-green-600/40', dot: 'bg-green-600' },
                         }[state]
                         return (
-                        <tr key={item.id} className="hover:bg-accent-soft transition-colors">
+                        <tr key={item.id} className="hover:bg-black/5 transition-colors">
                           <td className="px-4 py-3.5 text-left align-middle">
                             <p className="text-sm font-black text-black">{item.name}</p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
@@ -420,7 +420,7 @@ export const InventoryTable: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setAdjustModalItem(item)}
-                                className="px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                                className="px-2.5 py-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-gray-100 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
                                 title="Adjust Stock"
                               >
                                 <SlidersHorizontal size={13} className="inline mr-1" />
@@ -431,7 +431,7 @@ export const InventoryTable: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setHistoryDrawerItem(item)}
-                                className="p-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                                className="p-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                                 title="Stock History"
                               >
                                 <History size={14} />
@@ -444,7 +444,7 @@ export const InventoryTable: React.FC = () => {
                                 onClick={() => item.barcode && setPrintModalItem(item)}
                                 className={`p-1.5 rounded-lg border transition-colors shrink-0 ${
                                   item.barcode
-                                    ? 'bg-[#0A0A0A] text-accent border-accent hover:bg-[#1A1A1A] cursor-pointer'
+                                    ? 'bg-accent-dark text-white border-accent-dark hover:brightness-90 cursor-pointer'
                                     : 'invisible pointer-events-none border-transparent'
                                 }`}
                                 title={item.barcode ? 'Print Barcode Labels' : undefined}
@@ -460,7 +460,7 @@ export const InventoryTable: React.FC = () => {
                                   setEditProductId(item.product_id)
                                   setActiveTab('products')
                                 }}
-                                className="p-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-[#0A0A0A] hover:text-accent hover:border-black transition-colors cursor-pointer shrink-0"
+                                className="p-1.5 rounded-lg border border-black/10 text-gray-700 hover:bg-accent-dark hover:text-white hover:border-accent-dark transition-colors cursor-pointer shrink-0"
                                 title={`Edit "${item.name}" in Catalog`}
                               >
                                 <Edit2 size={14} />

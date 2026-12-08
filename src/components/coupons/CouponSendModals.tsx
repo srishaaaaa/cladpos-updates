@@ -11,7 +11,7 @@ export interface ShareableCoupon extends CouponForMessage {
 }
 
 const inputCls =
-  'w-full h-11 px-3.5 rounded-xl border border-gray-300 bg-[#FAFAFA] text-sm font-semibold text-gray-900 outline-none focus:border-[#0A0A0A] focus:bg-white'
+  'w-full h-11 px-3.5 rounded-xl border border-black/10 bg-[#FCFCFC] text-sm font-semibold text-gray-900 outline-none focus:border-accent focus:bg-white'
 
 const openWhatsApp = (phone: string, message: string) => {
   window.open(toWhatsAppUrl(phone, message), '_blank', 'noopener')
@@ -40,10 +40,10 @@ const ModalShell: React.FC<{ title: React.ReactNode; onClose: () => void; childr
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-sm max-h-[92dvh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-accent-light">
-        <div className="shrink-0 bg-[#0A0A0A] text-white px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="relative z-10 w-full max-w-sm max-h-[92dvh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-black/10">
+        <div className="shrink-0 bg-white text-black px-4 py-2.5 flex items-center justify-between gap-3 border-b border-black/10">
           <h3 className="text-sm font-black tracking-tight min-w-0">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-7 h-7 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close" className="w-7 h-7 shrink-0 rounded-full border border-black/10 hover:bg-black/5 flex items-center justify-center cursor-pointer">
             <X size={14} />
           </button>
         </div>
@@ -56,7 +56,7 @@ const ModalShell: React.FC<{ title: React.ReactNode; onClose: () => void; childr
 
 const CouponPreviewImage: React.FC<{ url?: string | null }> = ({ url }) =>
   url ? (
-    <img src={url} alt="Coupon" className="w-20 h-20 shrink-0 object-contain rounded-lg border border-gray-200 bg-gray-50" />
+    <img src={url} alt="Coupon" className="w-20 h-20 shrink-0 object-contain rounded-lg border border-black/10 bg-gray-50" />
   ) : null
 
 // ───────────────────────── Send to one customer ─────────────────────────
@@ -142,7 +142,7 @@ export const SendCouponModal: React.FC<{
         {error && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{error}</p>}
 
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-lg border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-lg border border-black/10 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer">
             Cancel
           </button>
           <button type="button" onClick={sendLink} className="h-9 px-3.5 flex-1 justify-center rounded-lg bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95">
@@ -154,7 +154,7 @@ export const SendCouponModal: React.FC<{
             type="button"
             disabled={busy}
             onClick={() => void sendImage()}
-            className="w-full h-9 rounded-lg border border-gray-300 text-xs font-bold text-gray-800 inline-flex items-center justify-center gap-1.5 hover:bg-gray-50 disabled:opacity-60 cursor-pointer"
+            className="w-full h-9 rounded-lg border border-black/10 text-xs font-bold text-gray-800 inline-flex items-center justify-center gap-1.5 hover:bg-gray-50 disabled:opacity-60 cursor-pointer"
           >
             <ImageIcon size={14} /> {busy ? 'Preparing…' : 'Share the coupon image'}
           </button>
@@ -207,7 +207,7 @@ export const SendCouponToEveryoneModal: React.FC<{
           <input className={`${inputCls} pl-9 !h-9 !text-xs`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or number" />
         </div>
 
-        <div className="rounded-2xl border border-gray-200 overflow-hidden max-h-[46dvh] overflow-y-auto">
+        <div className="rounded-2xl border border-black/10 overflow-hidden max-h-[46dvh] overflow-y-auto">
           {recipients === null ? (
             <p className="p-5 text-sm font-semibold text-gray-500">Loading customers…</p>
           ) : visible.length === 0 ? (
@@ -217,7 +217,7 @@ export const SendCouponToEveryoneModal: React.FC<{
               const done = sentNow.has(r.phone)
               const before = alreadySent.has(r.phone)
               return (
-                <div key={r.phone} className="flex items-center justify-between gap-3 px-3 py-2 border-t border-gray-100 first:border-t-0">
+                <div key={r.phone} className="flex items-center justify-between gap-3 px-3 py-2 border-t border-black/5 first:border-t-0">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#0A0A0A] truncate">{r.name || 'Customer'}</p>
                     <p className="text-[11px] font-semibold italic text-gray-500">{formatPhone(r.phone)}</p>
@@ -237,7 +237,7 @@ export const SendCouponToEveryoneModal: React.FC<{
 
         <div className="flex items-center justify-between gap-3 pt-1">
           <span className="text-xs font-semibold text-gray-500">{sentNow.size} sent</span>
-          <button type="button" onClick={onClose} className="h-9 px-5 rounded-lg bg-[#0A0A0A] text-accent text-[11px] font-black tracking-wider cursor-pointer">
+          <button type="button" onClick={onClose} className="h-9 px-5 rounded-lg bg-accent-dark text-white text-[11px] font-black tracking-wider cursor-pointer">
             DONE · {sentNow.size} SENT
           </button>
         </div>

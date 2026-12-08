@@ -199,7 +199,7 @@ export default function ProductCard({ product }: { product: Product }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.14 }}
-                  className="flex items-center justify-between rounded-xl bg-[#111111] px-1.5 py-1"
+                  className="flex items-center justify-between rounded-xl bg-accent-dark px-1.5 py-1"
                 >
                   <button
                     type="button"

@@ -84,7 +84,7 @@ export function CollectFeeModal({ m, amount, onClose, onDone }: {
     <Modal title={`Collect fee · ${m.name}`} onClose={onClose}
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn kind="red" disabled={busy} onClick={collect}><IndianRupee className="h-4 w-4" /> {busy ? "Saving…" : `Mark ${amount ? rupee(amount) : "fee"} as paid`}</Btn></>}>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3">
           <div>
             <p className="text-[12px] text-slate-600">{m.memberNo} · {m.planName || "Membership"} · +91 {m.phone}</p>
             <p className="mt-0.5 text-[22px] font-black text-black">{amount ? rupee(amount) : "Fee"}</p>
@@ -102,7 +102,7 @@ export function CollectFeeModal({ m, amount, onClose, onDone }: {
             {(Object.keys(PAY_METHOD_LABEL) as PayMethod[]).map((k) => (
               <button key={k} type="button" onClick={() => setMethod(k)}
                 className={cx("cursor-pointer rounded-xl border px-3 py-2.5 text-[12px] font-extrabold uppercase tracking-wide transition",
-                  method === k ? "border-accent bg-[#0A0A0A] text-white" : "border-black/10 bg-white text-slate-700 hover:bg-accent-soft")}>
+                  method === k ? "border-accent-dark bg-accent-dark text-white" : "border-black/10 bg-white text-slate-700 hover:bg-black/5")}>
                 {PAY_METHOD_LABEL[k]}
               </button>
             ))}
@@ -179,7 +179,7 @@ export function FeeDuePopup({ data, setData, upi, shop, onOpenMembership }: {
     <>
       {!seen && (
         <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-in fade-in duration-200">
-          <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-amber-300 bg-white shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-2xl">
             <div className="flex items-center gap-3 bg-gradient-to-r from-[#0A0A0A] to-amber-600 px-5 py-4 text-white">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><AlertTriangle className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
@@ -199,7 +199,7 @@ export function FeeDuePopup({ data, setData, upi, shop, onOpenMembership }: {
                         <p className="text-[11.5px] text-slate-600">{m.memberNo} · {m.planName || "Membership"} · +91 {m.phone}</p>
                       </div>
                       <div className="text-right">
-                        <span className="rounded-full bg-[#0A0A0A] px-2.5 py-0.5 text-[11px] font-black text-white">{amt ? rupee(amt) : "Fee"}</span>
+                        <span className="rounded-full bg-accent-dark px-2.5 py-0.5 text-[11px] font-black text-white">{amt ? rupee(amt) : "Fee"}</span>
                         <p className="mt-1 text-[10.5px] font-bold text-red-700">{fmtYmd(m.feeDueDate)} · {dueLabel(m.feeDueDate, today)}</p>
                       </div>
                     </div>

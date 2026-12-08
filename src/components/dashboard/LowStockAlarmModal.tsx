@@ -32,7 +32,7 @@ export const LowStockAlarmModal: React.FC = () => {
           e.stopPropagation()
           handleWakeAudio()
         }}
-        className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border-2 border-red-500 animate-in zoom-in-95 flex flex-col max-h-[90vh]"
+        className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border-2 border-red-500 animate-in zoom-in-95 flex flex-col max-h-[90vh]"
       >
         {/* Pulsing Alarm Header */}
         <div className="bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white px-5 py-4 flex items-center justify-between shrink-0 shadow-sm">
@@ -70,7 +70,7 @@ export const LowStockAlarmModal: React.FC = () => {
         </div>
 
         {/* Scrollable Itemized Depleted Products List */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1 min-h-0 bg-[#FAFAFA]">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1 min-h-0 bg-[#FCFCFC]">
           {lowStockItems.map((item) => {
             const isOutOfStock = item.stock <= 0
             return (
@@ -128,7 +128,7 @@ export const LowStockAlarmModal: React.FC = () => {
         </div>
 
         {/* Footer with Silence & Acknowledge CTA */}
-        <div className="p-4 sm:p-5 border-t border-gray-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:p-5 border-t border-black/10 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-gray-500 text-[11px] font-semibold">
             <VolumeX className="w-4 h-4 text-red-500" />
             <span>Silences sound until next new low-stock item</span>

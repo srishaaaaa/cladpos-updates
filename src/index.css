@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Same text font as the Mr.Black POS screens: the device's own system font. */
+    --font-app: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Noto Sans Tamil", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --brand-black: #0A0A0A;
     --brand-black-surface: #141414;
     /* Theme colour (Settings > Appearance). space-separated RGB so Tailwind can add opacity. */
@@ -28,7 +30,7 @@
 
   *, *::before, *::after {
     box-sizing: border-box;
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -47,38 +49,14 @@
     -webkit-overflow-scrolling: touch;
     width: 100%;
     max-width: 100vw;
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
   }
 
-  /* Fluid Typography for Desktops/Laptops (>= 1024px) */
-  @media (min-width: 1024px) {
-    html {
-      font-size: clamp(13px, 0.35vw + 10.5px, 16px);
-    }
-  }
-
-  /* Tablet & Standard Mobile Baseline (361px - 1023px) */
-  @media (min-width: 361px) and (max-width: 1023px) {
-    html {
-      font-size: 13.5px;
-    }
-  }
-
-  /* Ultra-compact Mobile Screen Optimization (<= 360px down to 320px) */
-  @media (max-width: 360px) {
-    html {
-      font-size: 12px;
-    }
-    .admin-shell {
-      font-size: 12px;
-    }
-  }
-
   /* Ensure inputs and selects respect compact typography utility classes */
   input, select, textarea {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-app);
   }
 
   body {
@@ -86,12 +64,9 @@
     padding: 0;
     height: auto;
     min-height: 100%;
-    background-color: rgb(var(--accent-soft-rgb));
-    background-image:
-      radial-gradient(circle at top left, rgba(212, 175, 55, 0.06), transparent 34%),
-      radial-gradient(circle at top right, rgba(10, 10, 10, 0.04), transparent 28%);
+    background-color: #FFFFFF;
     color: #111111;
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
     -webkit-font-smoothing: antialiased;
@@ -104,7 +79,7 @@
   }
 
   button, a, input, textarea, select, option, optgroup, label {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
     -webkit-tap-highlight-color: transparent;
@@ -153,7 +128,7 @@
   }
 
   table, thead, tbody, tr, th, td {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
+    font-family: var(--font-app) !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -164,10 +139,9 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
-    letter-spacing: -0.01em;
   }
 
   .brand-font, .font-brand {
@@ -175,19 +149,19 @@
   }
 
   .font-headline {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
+    font-family: var(--font-app);
     font-optical-sizing: auto;
     font-style: normal;
   }
 
   .font-sans {
-    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
+    font-family: var(--font-app) !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
 
   .dm-sans, .dmsans, .font-dm-sans, .font-dmsans {
-    font-family: 'Poppins', 'DM Sans', sans-serif !important;
+    font-family: var(--font-app) !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -234,8 +208,8 @@
     position: sticky;
     bottom: 0;
     z-index: 20;
-    background-color: rgb(var(--accent-soft-rgb));
-    border-top: 1px solid rgb(var(--accent-light-rgb));
+    background-color: #FFFFFF;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
@@ -250,11 +224,11 @@
   }
 
   .surface-panel {
-    @apply rounded-2xl border border-accent-light/40 bg-white shadow-soft;
+    @apply rounded-2xl border border-black/10 bg-white shadow-soft;
   }
 
   .surface-panel-compact {
-    @apply rounded-xl border border-accent-light/40 bg-white shadow-soft;
+    @apply rounded-xl border border-black/10 bg-white shadow-soft;
   }
 
   .mobile-chip {
@@ -262,7 +236,7 @@
   }
 
   .mobile-cta-bar {
-    @apply border-t border-accent-light/50 bg-white/95 backdrop-blur pb-[calc(env(safe-area-inset-bottom)+0.75rem)];
+    @apply border-t border-black/10 bg-white/95 backdrop-blur pb-[calc(env(safe-area-inset-bottom)+0.75rem)];
   }
 
   .mobile-section-title {
@@ -270,15 +244,15 @@
   }
 
   .mobile-page-shell {
-    @apply bg-accent-soft min-h-screen;
+    @apply bg-white min-h-screen;
   }
 
   .btn-primary {
-    @apply px-6 py-3 rounded-xl bg-[#0A0A0A] text-accent border border-accent font-bold hover:bg-[#1A1A1A] transition-all;
+    @apply px-6 py-3 rounded-xl bg-accent-dark text-white border border-accent-dark font-bold hover:brightness-90 transition-all;
   }
 
   .btn-secondary {
-    @apply px-6 py-3 rounded-xl border border-accent-light bg-white text-[#111111] font-bold hover:bg-gray-50 transition-colors;
+    @apply px-6 py-3 rounded-xl border border-black/10 bg-white text-[#111111] font-bold hover:bg-gray-50 transition-colors;
   }
 
   .btn-small {
@@ -296,7 +270,7 @@
     -webkit-backdrop-filter: blur(16px);
   }
 
-  .bg-bgMain { background-color: rgb(var(--accent-soft-rgb)) !important; }
+  .bg-bgMain { background-color: #FFFFFF !important; }
   .bg-cardBg  { background-color: #FFFFFF !important; }
 
   /* Invoice & Billing Table Mobile Column Protection */
@@ -349,9 +323,7 @@
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at top left, rgba(212, 175, 55, 0.05), transparent 30%),
-    rgb(var(--accent-soft-rgb));
+  background: #FFFFFF;
 }
 
 /* ── PRINT STYLES — Single-page A4 / Letter invoice ─────────────────────────── */
@@ -495,8 +467,6 @@
    Shared look (matched to the Mr.Black POS layout): white page, gold selected / main buttons with
    white text, plain bold table headings and no number spinners. The gold follows the theme colour.
    ------------------------------------------------------------------------------------------------ */
-body { background-color: #FFFFFF; }
-
 .bg-\[\#0A0A0A\].text-accent {
   background-color: rgb(var(--accent-dark-rgb));
   border-color: rgb(var(--accent-dark-rgb));
@@ -524,3 +494,9 @@ input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Thin black scrollbars, as on the reference. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #0B0B0B; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #1F1F1F; }

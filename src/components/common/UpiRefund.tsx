@@ -16,17 +16,17 @@ export function UpiRefund({ amount, name, phone }: { amount: number; name: strin
   const digits = (phone || '').replace(/\D/g, '').slice(-10)
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-3 grid gap-3 lg:grid-cols-2 items-start">
+    <div className="rounded-xl border border-black/10 bg-white p-3 grid gap-3 lg:grid-cols-2 items-start">
       <div className="min-w-0 space-y-2.5">
       <p className="text-xs text-gray-700">Send <b>{formatCurrency(amount)}</b> to the customer by UPI, then confirm.</p>
       <label className="block">
         <span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#374151]">Customer's UPI ID</span>
         <input value={vpa} onChange={(e) => setVpa(e.target.value)} placeholder="e.g. 9876543210@okaxis" autoComplete="off"
-          className="h-8 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-xs font-bold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]" />
+          className="h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-bold text-[#0A0A0A] outline-none focus:border-accent" />
       </label>
       </div>
       {ready && qr.ready ? (
-        <div className="flex items-center gap-3 rounded-xl border border-accent-light bg-accent-soft p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-white p-3">
           <div className="w-[110px] shrink-0 rounded-lg border border-black/10 bg-white p-1.5">
             <Qr text={qr.link} className="block h-auto w-full" />
           </div>

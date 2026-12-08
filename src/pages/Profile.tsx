@@ -365,7 +365,7 @@ export default function Profile() {
                         <span className="ml-1 font-normal normal-case text-[10px] text-gray-400">10-digit Indian mobile</span>
                       </label>
                       <div className="flex gap-2">
-                        <span className="flex items-center px-3 py-3 bg-[#F9FAFB] border-2 border-sand rounded-xl text-[13px] font-bold text-textMuted shrink-0 select-none">
+                        <span className="flex items-center px-3 py-3 bg-[#FCFCFC] border-2 border-sand rounded-xl text-[13px] font-bold text-textMuted shrink-0 select-none">
                           🇮🇳 +60
                         </span>
                         <input
@@ -379,7 +379,7 @@ export default function Profile() {
                       </div>
                     </div>
 
-                    <div className="p-3 bg-[#F9FAFB] rounded-xl text-[12px] text-textMuted">
+                    <div className="p-3 bg-[#FCFCFC] rounded-xl text-[12px] text-textMuted">
                       <strong>Email:</strong> {user.email || '—'}
                       <span className="ml-2 text-[11px] text-gray-400">(cannot be changed here)</span>
                     </div>

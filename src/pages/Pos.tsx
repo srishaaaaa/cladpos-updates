@@ -897,20 +897,20 @@ export default function Pos(props: PosProps = {}) {
 
   const suggestionList = (field: 'name' | 'phone') =>
     suggestField === field && suggestions.length > 0 ? (
-      <div className="absolute z-30 left-0 right-0 top-full mt-1 rounded-xl border border-gray-200 bg-white shadow-xl max-h-64 overflow-y-auto">
+      <div className="absolute z-30 left-0 right-0 top-full mt-1 rounded-xl border border-black/10 bg-white shadow-xl max-h-64 overflow-y-auto">
         <p className="px-3 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-gray-400">Pick a customer</p>
         {suggestions.map(c => (
           <button
             key={c.phone}
             type="button"
             onMouseDown={e => { e.preventDefault(); pickSuggestion(c) }}
-            className="w-full text-left px-3 py-2 border-t border-gray-100 hover:bg-accent-soft cursor-pointer"
+            className="w-full text-left px-3 py-2 border-t border-black/5 hover:bg-black/5 cursor-pointer"
           >
             <span className="flex items-center justify-between gap-2">
               <span className="block text-xs font-black text-[#0A0A0A] truncate">{c.name || 'Customer'}</span>
               <span className="flex shrink-0 gap-1">
                 {c.memberNo && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-black uppercase text-emerald-700">{c.memberPlan || 'Member'}</span>}
-                {c.loyaltyPoints !== undefined && <span className="rounded border border-accent-light bg-accent-soft px-1.5 py-0.5 text-[9px] font-black text-[#0A0A0A]">★ {c.loyaltyPoints} pts</span>}
+                {c.loyaltyPoints !== undefined && <span className="rounded border border-black/10 bg-white px-1.5 py-0.5 text-[9px] font-black text-[#0A0A0A]">★ {c.loyaltyPoints} pts</span>}
               </span>
             </span>
             <span className="block text-[11px] font-semibold text-gray-600">{formatPhone(c.phone)}</span>
@@ -1403,17 +1403,17 @@ export default function Pos(props: PosProps = {}) {
               <p className="text-xs text-textMuted mt-0.5">Transaction recorded and inventory updated</p>
             </div>
             <button onClick={clearAll}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#111111] hover:bg-[#3d4f3a] text-white font-bold text-sm shadow-sm cursor-pointer">
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-dark hover:brightness-90 text-white font-bold text-sm shadow-sm cursor-pointer">
               <Plus size={15} /> New Sale
             </button>
           </div>
 
           {/* Bill Details Section */}
-          <div className="rounded-2xl border border-accent-light bg-accent-soft p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-200">
+          <div className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/10">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Bill Number:</span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#0A0A0A] text-accent font-black text-xs font-mono">
+                <span className="px-2.5 py-0.5 rounded-lg bg-accent-dark text-white font-black text-xs font-mono">
                   #{formatInvoiceNo(invoice.invoiceNo)}
                 </span>
               </div>
@@ -1440,10 +1440,10 @@ export default function Pos(props: PosProps = {}) {
           </div>
 
           {/* Payment receipt */}
-          <div className="surface-panel p-5 rounded-xl border border-gray-100 bg-white shadow-sm mb-4">
+          <div className="surface-panel p-5 rounded-xl border border-black/5 bg-white shadow-sm mb-4">
             <p className="text-xs font-black uppercase tracking-widest text-textMuted mb-3">{l('Financial Summary', 'நிதி சுருக்கம்')}</p>
             <div className="space-y-2.5">
-              <div className="flex justify-between items-center pb-2.5 border-b border-gray-100">
+              <div className="flex justify-between items-center pb-2.5 border-b border-black/5">
                 <p className="text-sm font-bold text-textMuted">{l('Grand Total', 'மொத்த தொகை')}</p>
                 <p className="text-2xl font-black text-textMain tabular-nums">{formatCurrency(invoice.total)}</p>
               </div>
@@ -1467,7 +1467,7 @@ export default function Pos(props: PosProps = {}) {
           {/* Actions */}
           <div className="grid grid-cols-3 gap-3">
             <button onClick={() => printReceipt(invoice)}
-              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl border-2 border-gray-200 hover:border-[#111111] text-textMain font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
+              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl border-2 border-black/10 hover:border-[#111111] text-textMain font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
               <Printer size={16} className="shrink-0" /> {l('Print Receipt', 'ரசீது அச்சிடு')}
             </button>
             <button onClick={() => sendPosWhatsApp(invoice)}
@@ -1475,7 +1475,7 @@ export default function Pos(props: PosProps = {}) {
               <MessageCircle size={16} className="shrink-0" /> WhatsApp Invoice
             </button>
             <button onClick={clearAll}
-              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl bg-[#111111] hover:bg-[#3d4f3a] text-white font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
+              className="flex flex-col md:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl bg-accent-dark hover:brightness-90 text-white font-bold text-[12px] md:text-sm transition-colors text-center leading-tight">
               <RefreshCw size={16} className="shrink-0" /> New Sale
             </button>
           </div>
@@ -1503,7 +1503,7 @@ export default function Pos(props: PosProps = {}) {
           )}
 
           {/* Items summary */}
-          <div className="surface-panel p-4 rounded-xl border border-gray-100 bg-white shadow-sm mt-4">
+          <div className="surface-panel p-4 rounded-xl border border-black/5 bg-white shadow-sm mt-4">
             <p className="text-xs font-bold text-textMuted uppercase tracking-wide mb-3">{l('Items Sold', 'விற்ற பொருட்கள்')}</p>
             <div className="space-y-1.5">
               {invoice.items.map(item => (
@@ -1557,16 +1557,16 @@ export default function Pos(props: PosProps = {}) {
 
         {/* Online/Offline Toggle & Logout */}
         <div className="flex gap-2 w-full min-[480px]:w-auto">
-          <div className="grid grid-cols-2 bg-white rounded-xl border border-gray-200 p-1 shadow-sm flex-1 min-[480px]:flex-none">
+          <div className="grid grid-cols-2 bg-white rounded-xl border border-black/10 p-1 shadow-sm flex-1 min-[480px]:flex-none">
             <button
               onClick={() => setOrdermode('offline')}
-              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'offline' ? 'bg-[#0A0A0A] text-accent shadow-sm' : 'text-[#374151] hover:bg-[#F9FAFB]'}`}
+              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'offline' ? 'bg-accent-dark text-white shadow-sm' : 'text-[#374151] hover:bg-black/[0.03]'}`}
             >
               Offline
             </button>
             <button
               onClick={() => setOrdermode('online')}
-              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'online' ? 'bg-[#0A0A0A] text-accent shadow-sm' : 'text-[#374151] hover:bg-[#F9FAFB]'}`}
+              className={`min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-black tracking-wider uppercase transition-colors ${ordermode === 'online' ? 'bg-accent-dark text-white shadow-sm' : 'text-[#374151] hover:bg-black/[0.03]'}`}
             >
               Online
             </button>
@@ -1575,7 +1575,7 @@ export default function Pos(props: PosProps = {}) {
             <>
               <button
                 onClick={() => navigate('/dashboard')}
-                className="flex items-center justify-center min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-[#111111] text-white hover:bg-[#3d4f3a] transition-colors text-[11px] font-black tracking-wider uppercase"
+                className="flex items-center justify-center min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-accent-dark text-white hover:brightness-90 transition-colors text-[11px] font-black tracking-wider uppercase"
               >
                 Dashboard
               </button>
@@ -1778,7 +1778,7 @@ export default function Pos(props: PosProps = {}) {
 
               {items.map(item => (
                 <div key={item.id}>
-                  <div className="md:hidden bg-white border border-gray-200/90 rounded-2xl p-3.5 shadow-sm hover:border-accent/50 transition-all space-y-3">
+                  <div className="md:hidden bg-white border border-black/10 rounded-2xl p-3.5 shadow-sm hover:border-accent/50 transition-all space-y-3">
                     {/* Header Row: Product Name + Trash Delete */}
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1">
@@ -1788,7 +1788,7 @@ export default function Pos(props: PosProps = {}) {
                             value={item.name}
                             onChange={e => updateItem(item.id, 'name', e.target.value)}
                             placeholder="Enter item name..."
-                            className="w-full px-3 py-1.5 bg-[#FAFAFA] border border-gray-200 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
+                            className="w-full px-3 py-1.5 bg-[#FCFCFC] border border-black/10 rounded-xl text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
                           />
                         ) : (
                           <div>
@@ -1796,7 +1796,7 @@ export default function Pos(props: PosProps = {}) {
                               {item.name}
                             </h4>
                             {item.variantName && (
-                              <span className="inline-block mt-0.5 text-[10.5px] font-semibold text-accent-dark bg-accent-soft border border-accent-light/60 px-1.5 py-0.5 rounded">
+                              <span className="inline-block mt-0.5 text-[10.5px] font-semibold text-accent-dark bg-accent/10 border border-black/10 px-1.5 py-0.5 rounded">
                                 {item.variantName}
                               </span>
                             )}
@@ -1807,7 +1807,7 @@ export default function Pos(props: PosProps = {}) {
                           <button
                             type="button"
                             onClick={() => handleOpenPriceEdit(item)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FBF9F4] hover:bg-[#F5EEDB] border border-accent-light/70 hover:border-accent text-[12px] text-[#374151] transition-all cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FBF9F4] hover:bg-[#F5EEDB] border border-black/10 hover:border-accent text-[12px] text-[#374151] transition-all cursor-pointer active:scale-95"
                             title="Tap to change unit price"
                           >
                             <span className="text-gray-500 font-medium">Rate:</span>
@@ -1823,7 +1823,7 @@ export default function Pos(props: PosProps = {}) {
                       <button
                         type="button"
                         onClick={() => removeItem(item.id)}
-                        className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200/80 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-200 transition-colors shrink-0 active:scale-95"
+                        className="w-9 h-9 flex items-center justify-center rounded-xl border border-black/10 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-200 transition-colors shrink-0 active:scale-95"
                         aria-label={`Delete ${item.name}`}
                       >
                         <Trash2 size={15} />
@@ -1831,13 +1831,13 @@ export default function Pos(props: PosProps = {}) {
                     </div>
 
                     {/* Bottom Row: Quantity Stepper & Line Total */}
-                    <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-gray-100">
+                    <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/5">
                       {/* Quantity Stepper */}
-                      <div className="inline-flex items-center bg-[#F9FAFB] border border-gray-200 rounded-xl p-1">
+                      <div className="inline-flex items-center bg-[#FCFCFC] border border-black/10 rounded-xl p-1">
                         <button
                           type="button"
                           onClick={() => bumpQty(item.id, -1)}
-                          className="w-8 h-8 rounded-lg bg-white border border-gray-200/80 hover:bg-gray-100 text-gray-700 font-bold flex items-center justify-center text-[18px] shadow-sm active:scale-90 transition-all cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-white border border-black/10 hover:bg-gray-100 text-gray-700 font-bold flex items-center justify-center text-[18px] shadow-sm active:scale-90 transition-all cursor-pointer"
                           aria-label="Decrease quantity"
                         >
                           −
@@ -1848,7 +1848,7 @@ export default function Pos(props: PosProps = {}) {
                         <button
                           type="button"
                           onClick={() => bumpQty(item.id, 1)}
-                          className="w-8 h-8 rounded-lg bg-white border border-gray-200/80 hover:bg-gray-100 text-gray-700 font-bold flex items-center justify-center text-[18px] shadow-sm active:scale-90 transition-all cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-white border border-black/10 hover:bg-gray-100 text-gray-700 font-bold flex items-center justify-center text-[18px] shadow-sm active:scale-90 transition-all cursor-pointer"
                           aria-label="Increase quantity"
                         >
                           +
@@ -1865,7 +1865,7 @@ export default function Pos(props: PosProps = {}) {
                     </div>
                   </div>
 
-                  <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] items-center gap-3 p-2 bg-white border border-gray-200 rounded-xl hover:border-accent/50 transition-colors">
+                  <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] items-center gap-3 p-2 bg-white border border-black/10 rounded-xl hover:border-accent/50 transition-colors">
                     {/* Item Name */}
                     <div className="min-w-0 flex items-center gap-2">
                       {item.source === 'manual' ? (
@@ -1874,7 +1874,7 @@ export default function Pos(props: PosProps = {}) {
                           value={item.name}
                           onChange={e => updateItem(item.id, 'name', e.target.value)}
                           placeholder="Enter item name..."
-                          className="w-full px-3 py-2 bg-[#FAFAFA] border border-gray-200 rounded-lg text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
+                          className="w-full px-3 py-2 bg-[#FCFCFC] border border-black/10 rounded-lg text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
                         />
                       ) : (
                         <div className="px-3 py-2 w-full border border-transparent flex items-center gap-2 min-w-0">
@@ -1904,22 +1904,22 @@ export default function Pos(props: PosProps = {}) {
                     </div>
 
                     {/* Quantity Controls */}
-                    <div className="flex items-center justify-between border border-gray-200 rounded-lg px-2 py-1 bg-white">
+                    <div className="flex items-center justify-between border border-black/10 rounded-lg px-2 py-1 bg-white">
                       <button
                         onClick={() => bumpQty(item.id, -1)}
-                        className="w-6 h-6 rounded-md hover:bg-[#FAFAFA] flex items-center justify-center text-[#374151] font-bold"
+                        className="w-6 h-6 rounded-md hover:bg-black/[0.03] flex items-center justify-center text-[#374151] font-bold"
                       >-</button>
                       <span className="text-[13px] font-black text-[#111111] min-w-[20px] text-center">{item.qty}</span>
                       <button
                         onClick={() => bumpQty(item.id, 1)}
-                        className="w-6 h-6 rounded-md hover:bg-[#FAFAFA] flex items-center justify-center text-[#374151] font-bold"
+                        className="w-6 h-6 rounded-md hover:bg-black/[0.03] flex items-center justify-center text-[#374151] font-bold"
                       >+</button>
                     </div>
 
                     {/* Delete */}
                     <button
                       onClick={() => removeItem(item.id)}
-                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 text-[#374151] hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-black/10 text-[#374151] hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -1987,7 +1987,7 @@ export default function Pos(props: PosProps = {}) {
                     <select
                       value={manualDiscountType}
                       onChange={e => setManualDiscountType(e.target.value as 'flat'|'percent')}
-                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
+                      className="appearance-none h-9 bg-white border border-black/10 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
                     >
                       <option value="flat">₹</option>
                       <option value="percent">%</option>
@@ -1999,7 +1999,7 @@ export default function Pos(props: PosProps = {}) {
                     value={manualDiscountValue}
                     onChange={e => setManualDiscountValue(e.target.value)}
                     placeholder="0"
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
+                    className="w-full h-9 px-3 bg-white border border-black/10 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
                   />
                 </div>
               </div>
@@ -2021,7 +2021,7 @@ export default function Pos(props: PosProps = {}) {
                     placeholder="Enter code"
                     disabled={appliedCoupon !== null}
                     list="pos-coupons"
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent uppercase disabled:bg-gray-100"
+                    className="w-full h-9 px-3 bg-white border border-black/10 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent uppercase disabled:bg-gray-100"
                   />
                   <datalist id="pos-coupons">
                     {availableCoupons.map(c => (
@@ -2039,7 +2039,7 @@ export default function Pos(props: PosProps = {}) {
                     <button
                       onClick={() => void applyCoupon()}
                       disabled={couponLoading || !couponInput.trim()}
-                      className="h-9 px-3 bg-[#0A0A0A] text-accent border border-accent hover:bg-[#1A1A1A] rounded-xl text-[11px] font-black transition-colors disabled:opacity-50 shrink-0"
+                      className="h-9 px-3 bg-accent-dark text-white border border-accent-dark hover:brightness-90 rounded-xl text-[11px] font-black transition-colors disabled:opacity-50 shrink-0"
                     >
                       Apply
                     </button>
@@ -2058,7 +2058,7 @@ export default function Pos(props: PosProps = {}) {
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold text-emerald-900">Not in the loyalty programme yet.</span>
                       <button type="button" onClick={() => void enrolLoyalty()} disabled={enrollingLoyalty}
-                        className="px-3 py-1.5 rounded-lg bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-60 cursor-pointer">
+                        className="px-3 py-1.5 rounded-lg bg-accent-dark text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-60 cursor-pointer">
                         {enrollingLoyalty ? 'Adding…' : 'Add to loyalty'}
                       </button>
                     </div>
@@ -2090,7 +2090,7 @@ export default function Pos(props: PosProps = {}) {
                                 <button type="button" disabled={added || (v.pointsCost || 0) > left}
                                   title={(v.pointsCost || 0) > left && !added ? 'Not enough points left for this gift while points are used on the bill' : undefined}
                                   onClick={() => { void addGiftLine(v.productId, v.giftQty).then(ok => { if (ok) setClaimedVouchers(c => [...c, v.id]) }) }}
-                                  className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
+                                  className="px-2.5 py-1 rounded bg-accent-dark text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
                                   {added ? 'Added' : 'Add to bill'}
                                 </button>
                               </div>
@@ -2115,7 +2115,7 @@ export default function Pos(props: PosProps = {}) {
                         <span className="font-semibold text-amber-950">{e.name}: free {e.qty} × {giftName ?? 'item'}</span>
                         <button type="button" disabled={added || !giftName}
                           onClick={() => { void addGiftLine(e.productId, e.qty).then(ok => { if (ok) setAddedOffers(a => [...a, e.key]) }) }}
-                          className="px-2.5 py-1 rounded bg-[#0A0A0A] text-accent text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
+                          className="px-2.5 py-1 rounded bg-accent-dark text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer">
                           {added ? 'Added' : 'Add free gift'}
                         </button>
                       </div>
@@ -2128,13 +2128,13 @@ export default function Pos(props: PosProps = {}) {
               <div className="border-t border-black/10 pt-3 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black text-[#374151]">Subtotal ({items.length} items)</span>
-                  <span className="text-[12px] font-black text-[#111111]">{formatCurrency(subtotal)}</span>
+                  <span className="text-[12px] font-black font-mono text-[#111111]">{formatCurrency(subtotal)}</span>
                 </div>
 
                 {billGstEnabled && totalGst > 0 && (
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-[#374151]">GST Amount</span>
-                    <span className="text-[12px] font-black text-[#111111]">{formatCurrency(totalGst)}</span>
+                    <span className="text-[12px] font-black font-mono text-[#111111]">{formatCurrency(totalGst)}</span>
                   </div>
                 )}
 
@@ -2157,7 +2157,7 @@ export default function Pos(props: PosProps = {}) {
                     type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     value={shipping}
                     onChange={e => setShipping(e.target.value)}
-                    className="w-20 h-8 px-2 bg-white border border-gray-200 rounded-lg text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
+                    className="w-20 h-8 px-2 bg-white border border-black/10 rounded-lg text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
                   />
                 </div>
               </div>
@@ -2178,7 +2178,7 @@ export default function Pos(props: PosProps = {}) {
                     <select
                       value={gstType}
                       onChange={e => setGstType(e.target.value as 'flat'|'percent')}
-                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
+                      className="appearance-none h-9 bg-white border border-black/10 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
                     >
                       <option value="percent">%</option>
                       <option value="flat">₹</option>
@@ -2190,7 +2190,7 @@ export default function Pos(props: PosProps = {}) {
                     value={gstInput}
                     onChange={e => setGstInput(e.target.value)}
                     placeholder={gstType === 'percent' ? "e.g. 6" : "0"}
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
+                    className="w-full h-9 px-3 bg-white border border-black/10 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
                   />
                 </div>
               )}
@@ -2219,7 +2219,7 @@ export default function Pos(props: PosProps = {}) {
               {/* Grand Total */}
               <div className="flex items-center justify-between pt-4 border-t border-black/10">
                 <span className="text-sm font-bold text-black uppercase tracking-wider">Grand Total</span>
-                <span className="text-xl font-black text-accent-dark">{formatCurrency(total)}</span>
+                <span className="text-xl font-black font-mono text-accent-dark">{formatCurrency(total)}</span>
               </div>
 
               {/* UPI: how it came through, the scan-to-pay QR and the WhatsApp payment link */}
@@ -2237,7 +2237,7 @@ export default function Pos(props: PosProps = {}) {
 
               {/* Amount Received (shown for all payment modes) */}
               {ordermode !== 'online' && paymentType === 'split' && (
-              <div className="border border-gray-200 rounded-xl p-2.5 bg-white space-y-2">
+              <div className="border border-black/10 rounded-xl p-2.5 bg-white space-y-2">
                 <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase">Split: amount in each mode (₹)</label>
                 <div className="grid grid-cols-3 gap-2">
                   {SPLIT_PARTS.map(part => (
@@ -2249,7 +2249,7 @@ export default function Pos(props: PosProps = {}) {
                         value={splitInputs[part.id]}
                         onChange={e => setSplitInputs({ ...splitInputs, [part.id]: e.target.value })}
                         placeholder="0.00"
-                        className="w-full h-9 px-2 bg-[#FAFAFA] border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
+                        className="w-full h-9 px-2 bg-[#FCFCFC] border border-black/10 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
                       />
                     </div>
                   ))}
@@ -2278,7 +2278,7 @@ export default function Pos(props: PosProps = {}) {
 
               {ordermode !== 'online' && paymentType !== 'split' && paymentType !== 'qr' && (
               <div>
-                <div className="border border-gray-200 rounded-xl p-2.5 bg-white">
+                <div className="border border-black/10 rounded-xl p-2.5 bg-white">
                   <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-0.5">
                     {paymentModeLabel(paymentType)} — Amount Received (₹)
                   </label>
@@ -2287,10 +2287,10 @@ export default function Pos(props: PosProps = {}) {
                     value={cashReceived}
                     onChange={e => setCashReceived(e.target.value)}
                     placeholder="0.00"
-                    className="w-full h-9 px-3 bg-[#FAFAFA] border border-gray-200 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
+                    className="w-full h-9 px-3 bg-[#FCFCFC] border border-black/10 rounded-xl text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
                   />
                   {cashReceivedNum > 0 && (
-                    <div className="mt-2 flex justify-between items-center bg-[#F9FAFB] px-3 py-1.5 rounded-lg border border-gray-200">
+                    <div className="mt-2 flex justify-between items-center bg-[#FCFCFC] px-3 py-1.5 rounded-lg border border-black/10">
                       <span className="text-[10px] font-bold text-[#374151]">Return Balance:</span>
                       <span className="text-[12px] font-black text-[#111111]">{formatCurrency(balanceToReturn)}</span>
                     </div>
@@ -2331,44 +2331,44 @@ export default function Pos(props: PosProps = {}) {
 
       {depositOpen && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-4">
-          <form onSubmit={saveDepositOrder} className="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+          <form onSubmit={saveDepositOrder} className="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[.16em] text-violet-600">Advance payment only</p>
+                <p className="text-[11px] font-black uppercase tracking-[.16em] text-accent-dark">Advance payment only</p>
                 <h3 className="text-xl font-black text-[#111111]">Save as Advance Order</h3>
                 <p className="mt-1 text-xs font-semibold text-amber-700">No sale or tax invoice will be created now.</p>
               </div>
               <button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="rounded-lg p-1 text-gray-500 hover:bg-gray-100"><X size={20}/></button>
             </div>
-            <div className="mb-4 rounded-2xl bg-violet-50 p-4">
-              <div className="flex justify-between text-sm"><span className="font-bold text-violet-700">Order total</span><span className="font-black text-violet-900">{formatCurrency(total)}</span></div>
-              <div className="mt-2 max-h-24 space-y-1 overflow-y-auto border-t border-violet-200 pt-2">{items.map(item => <div key={item.id} className="flex justify-between gap-3 text-xs"><span className="truncate">{item.qty}× {item.name}</span><span className="font-bold">{formatCurrency(item.lineTotal)}</span></div>)}</div>
+            <div className="mb-4 rounded-2xl bg-accent/10 p-4">
+              <div className="flex justify-between text-sm"><span className="font-bold text-accent-dark">Order total</span><span className="font-black text-accent-dark">{formatCurrency(total)}</span></div>
+              <div className="mt-2 max-h-24 space-y-1 overflow-y-auto border-t border-accent/30 pt-2">{items.map(item => <div key={item.id} className="flex justify-between gap-3 text-xs"><span className="truncate">{item.qty}× {item.name}</span><span className="font-bold">{formatCurrency(item.lineTotal)}</span></div>)}</div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Deposit received *</span><input required autoFocus type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} min="0.01" max={Math.max(0, total - 0.01)} step="0.01" value={depositForm.amount} onChange={e => setDepositForm({...depositForm, amount:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-violet-600"/></label>
+              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Deposit received *</span><input required autoFocus type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} min="0.01" max={Math.max(0, total - 0.01)} step="0.01" value={depositForm.amount} onChange={e => setDepositForm({...depositForm, amount:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent"/></label>
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remaining balance</span><div className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-black text-red-700">{formatCurrency(Math.max(0,total-Number(depositForm.amount||0)))}</div></label>
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Expected delivery *</span><input required type="date" value={depositForm.expectedDeliveryDate} onChange={e => setDepositForm({...depositForm, expectedDeliveryDate:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-violet-600"/></label>
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Payment method *</span><select value={depositForm.paymentMethod} onChange={e => setDepositForm({...depositForm,paymentMethod:e.target.value as AdvancePaymentMethod})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-violet-600">{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Expected delivery *</span><input required type="date" value={depositForm.expectedDeliveryDate} onChange={e => setDepositForm({...depositForm, expectedDeliveryDate:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent"/></label>
+              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Payment method *</span><select value={depositForm.paymentMethod} onChange={e => setDepositForm({...depositForm,paymentMethod:e.target.value as AdvancePaymentMethod})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent">{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
               {depositForm.paymentMethod === 'upi' && <div className="sm:col-span-2"><UpiCollect amount={Number(depositForm.amount) || 0} name={customer.name} phone={customer.phone} heading="Collect the deposit," /></div>}
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Delivery address</span><textarea value={depositForm.address} onChange={e => setDepositForm({...depositForm,address:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-violet-600" rows={2}/></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Reference Number</span><input value={depositForm.referenceNumber} onChange={e => setDepositForm({...depositForm,referenceNumber:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-violet-600" placeholder="e.g. PO-001, booking ref (optional)"/></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remarks</span><textarea value={depositForm.remarks} onChange={e => setDepositForm({...depositForm,remarks:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-violet-600" rows={2}/></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Delivery address</span><textarea value={depositForm.address} onChange={e => setDepositForm({...depositForm,address:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" rows={2}/></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Reference Number</span><input value={depositForm.referenceNumber} onChange={e => setDepositForm({...depositForm,referenceNumber:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" placeholder="e.g. PO-001, booking ref (optional)"/></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remarks</span><textarea value={depositForm.remarks} onChange={e => setDepositForm({...depositForm,remarks:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" rows={2}/></label>
             </div>
             {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-600">{error}</div>}
-            <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-violet-700 py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Advance Order'}</button></div>
+            <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-accent-dark py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Advance Order'}</button></div>
           </form>
         </div>
       )}
 
       {depositCreated && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl">✓</div>
-            <p className="mt-4 text-[11px] font-black uppercase tracking-[.16em] text-violet-600">Deposit order saved</p>
+            <p className="mt-4 text-[11px] font-black uppercase tracking-[.16em] text-accent-dark">Deposit order saved</p>
             <h3 className="mt-1 text-2xl font-black text-[#111111]">{depositCreated.deposit_id}</h3>
             <p className="mt-2 text-sm text-[#6B7280]">Deposit {formatCurrency(depositCreated.deposit_amount)} · Balance {formatCurrency(depositCreated.remaining_balance)}</p>
-            <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={() => printAdvanceReceipt(depositCreated)} className="rounded-xl border border-violet-200 py-3 text-sm font-black text-violet-700"><Printer size={16} className="mr-1 inline"/>Print Receipt</button><button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="rounded-xl bg-[#25D366] py-3 text-sm font-black text-white"><MessageCircle size={16} className="mr-1 inline -mt-0.5"/>WhatsApp</button></div>
-            <button onClick={() => { setDepositCreated(null); searchRef.current?.focus() }} className="mt-3 w-full rounded-xl bg-[#111111] py-3 text-sm font-black text-white">Start New Order</button>
+            <div className="mt-5 grid grid-cols-2 gap-2"><button onClick={() => printAdvanceReceipt(depositCreated)} className="rounded-xl border border-accent/30 py-3 text-sm font-black text-accent-dark"><Printer size={16} className="mr-1 inline"/>Print Receipt</button><button onClick={() => { const msg = buildAdvanceDepositWhatsAppMessage({ customerName: depositCreated.customer_name, depositId: depositCreated.deposit_id, productName: depositCreated.product_name, totalAmount: depositCreated.total_amount, depositAmount: depositCreated.deposit_amount, remainingBalance: depositCreated.remaining_balance, expectedDeliveryDate: depositCreated.expected_delivery_date }); forceUnlockScroll(); window.location.href = toWhatsAppUrl(depositCreated.phone, msg) }} className="rounded-xl bg-[#25D366] py-3 text-sm font-black text-white"><MessageCircle size={16} className="mr-1 inline -mt-0.5"/>WhatsApp</button></div>
+            <button onClick={() => { setDepositCreated(null); searchRef.current?.focus() }} className="mt-3 w-full rounded-xl bg-accent-dark py-3 text-sm font-black text-white">Start New Order</button>
           </div>
         </div>
       )}
@@ -2395,8 +2395,8 @@ export default function Pos(props: PosProps = {}) {
       {/* Variant Picker Modal for Multi-Variant Products */}
       {variantPickerProduct && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-accent-light shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-accent-soft">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-black/10 shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
+            <div className="p-4 border-b border-black/5 flex items-center justify-between bg-white">
               <div>
                 <h3 className="text-sm font-black uppercase tracking-wider text-[#0A0A0A]">
                   Select Variant / Size
@@ -2430,13 +2430,13 @@ export default function Pos(props: PosProps = {}) {
                       className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                         selectedVariant?.id === v.id
                           ? 'border-[#0A0A0A] bg-[#FFF9E6] shadow-xs'
-                          : 'border-gray-200 bg-white hover:border-gray-300'
+                          : 'border-black/10 bg-white hover:border-black/10'
                       }`}
                     >
                       <div className="font-black text-xs text-gray-900">
                         {v.variantName}
                       </div>
-                      <div className="flex items-center justify-between mt-2 pt-1 border-t border-gray-100 text-[11px]">
+                      <div className="flex items-center justify-between mt-2 pt-1 border-t border-black/5 text-[11px]">
                         <span className="font-black text-black">₹{v.price}</span>
                         <span className="text-[10px] text-emerald-700 font-bold">Stock: {v.stock}</span>
                       </div>
@@ -2446,13 +2446,13 @@ export default function Pos(props: PosProps = {}) {
               </div>
 
               {/* Quantity Stepper */}
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-accent-soft border border-gray-200">
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-white border border-black/10">
                 <span className="text-xs font-black uppercase tracking-wider text-gray-700">Quantity</span>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setVariantPickerQty((q) => Math.max(1, q - 1))}
-                    className="w-8 h-8 rounded-xl border border-gray-300 bg-white font-black text-sm flex items-center justify-center hover:bg-gray-100 cursor-pointer"
+                    className="w-8 h-8 rounded-xl border border-black/10 bg-white font-black text-sm flex items-center justify-center hover:bg-gray-100 cursor-pointer"
                   >
                     -
                   </button>
@@ -2462,7 +2462,7 @@ export default function Pos(props: PosProps = {}) {
                   <button
                     type="button"
                     onClick={() => setVariantPickerQty((q) => q + 1)}
-                    className="w-8 h-8 rounded-xl border border-gray-300 bg-white font-black text-sm flex items-center justify-center hover:bg-gray-100 cursor-pointer"
+                    className="w-8 h-8 rounded-xl border border-black/10 bg-white font-black text-sm flex items-center justify-center hover:bg-gray-100 cursor-pointer"
                   >
                     +
                   </button>
@@ -2473,7 +2473,7 @@ export default function Pos(props: PosProps = {}) {
               <button
                 type="button"
                 onClick={addVariantToItems}
-                className="w-full py-3 rounded-2xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black uppercase tracking-wider hover:bg-[#1A1A1A] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-accent-dark border border-accent-dark text-white text-xs font-black uppercase tracking-wider hover:brightness-90 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 Add to Order (₹{((selectedVariant?.price || variantPickerProduct.price || 0) * variantPickerQty).toFixed(2)})
               </button>
@@ -2485,8 +2485,8 @@ export default function Pos(props: PosProps = {}) {
       {/* Price Edit & Inventory Confirmation Modal */}
       {priceEditModal.isOpen && priceEditModal.item && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-amber-50/50 to-white">
+          <div className="bg-white rounded-2xl shadow-2xl border border-black/10 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-5 py-4 border-b border-black/5 flex items-center justify-between bg-gradient-to-r from-amber-50/50 to-white">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center text-accent-dark">
                   <Edit2 size={16} />
@@ -2531,7 +2531,7 @@ export default function Pos(props: PosProps = {}) {
                         void handleSavePrice(false)
                       }
                     }}
-                    className="w-full h-12 pl-8 pr-4 bg-gray-50 border-2 border-gray-200 rounded-xl text-lg font-black text-gray-900 focus:outline-none focus:border-accent focus:bg-white transition-all"
+                    className="w-full h-12 pl-8 pr-4 bg-gray-50 border-2 border-black/10 rounded-xl text-lg font-black text-gray-900 focus:outline-none focus:border-accent focus:bg-white transition-all"
                   />
                 </div>
                 {priceEditModal.error && (
@@ -2554,7 +2554,7 @@ export default function Pos(props: PosProps = {}) {
                   type="button"
                   disabled={priceEditModal.isSubmitting}
                   onClick={() => void handleSavePrice(true)}
-                  className="h-11 px-3 bg-[#0A0A0A] hover:bg-[#1A1A1A] text-accent border border-accent font-bold text-xs rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="h-11 px-3 bg-accent-dark hover:brightness-90 text-white border border-accent-dark font-bold text-xs rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   {priceEditModal.isSubmitting ? (
                     <RefreshCw size={14} className="animate-spin" />

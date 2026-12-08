@@ -26,7 +26,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen h-[100dvh] bg-black/40 z-50 backdrop-blur-sm" />
           <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 290, damping: 28 }} className="fixed right-0 top-0 bottom-0 h-screen h-[100dvh] w-full max-w-sm bg-white z-50 flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-black/5">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="text-sageDark" size={20} />
                 <h2 className="font-bold text-lg text-textMain font-headline">{t('drawer.cart')} <span className="text-sm font-normal text-gray-400">({count()} {t('drawer.items')})</span></h2>
@@ -72,7 +72,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             </div>
 
             {items.length > 0 && (
-              <div className="px-4 py-4 border-t border-gray-100 space-y-3">
+              <div className="px-4 py-4 border-t border-black/5 space-y-3">
                 <div className="flex justify-between font-bold text-textMain text-base">
                   <span>Order Total</span><span>{formatCurrency(orderTotal)}</span>
                 </div>
@@ -99,7 +99,7 @@ export function FavoritesDrawer({ open, onClose }: { open: boolean; onClose: () 
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen h-[100dvh] bg-black/40 z-50 backdrop-blur-sm" />
           <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 290, damping: 28 }} className="fixed right-0 top-0 bottom-0 h-screen h-[100dvh] w-full max-w-sm bg-white z-50 flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-black/5">
               <h2 className="font-bold text-lg text-textMain font-headline flex items-center gap-2">
                 ❤️ {t('drawer.favs')} <span className="text-sm font-normal text-gray-400">({items.length})</span>
               </h2>

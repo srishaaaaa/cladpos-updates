@@ -125,9 +125,9 @@ export const CategoryManagerView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Search */}
-      <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0A0A0A] text-accent flex items-center justify-center font-black">
+          <div className="w-10 h-10 rounded-xl bg-accent-dark text-white flex items-center justify-center font-black">
             <Layers size={18} />
           </div>
           <div>
@@ -148,13 +148,13 @@ export const CategoryManagerView: React.FC = () => {
               placeholder="Search categories..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 rounded-xl border border-gray-300 bg-accent-soft text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A] focus:bg-white"
+              className="w-full pl-10 pr-3 py-2 rounded-xl border border-black/10 bg-white text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white"
             />
           </div>
           <button
             type="button"
             onClick={loadCategories}
-            className="w-9 h-9 rounded-xl border border-gray-300 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
             title="Refresh"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -186,8 +186,8 @@ export const CategoryManagerView: React.FC = () => {
       {/* Main 2-Column Grid: Left (Add/Edit Form) | Right (Category List) */}
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 items-start">
         {/* Form Card */}
-        <div className="bg-accent-soft border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+        <div className="bg-white border border-black/10 rounded-2xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-black/10 pb-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-black flex items-center gap-1.5">
               <Tag size={14} className="text-accent" />
               {editingId ? 'Edit Category' : 'Add New Category'}
@@ -214,7 +214,7 @@ export const CategoryManagerView: React.FC = () => {
                 placeholder="e.g. Linen Shirts, Sarees, Trousers"
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A]"
+                className="w-full h-10 px-3 rounded-xl border border-black/10 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent"
               />
             </div>
 
@@ -227,7 +227,7 @@ export const CategoryManagerView: React.FC = () => {
                 placeholder="e.g. சட்டை வகைகள்"
                 value={nameTa}
                 onChange={(e) => setNameTa(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A]"
+                className="w-full h-10 px-3 rounded-xl border border-black/10 bg-white text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent"
               />
             </div>
 
@@ -240,7 +240,7 @@ export const CategoryManagerView: React.FC = () => {
                   type="number"
                   value={sortOrder}
                   onChange={(e) => setSortOrder(parseInt(e.target.value) || 0)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-900 outline-none focus:border-[#0A0A0A]"
+                  className="w-full h-10 px-3 rounded-xl border border-black/10 bg-white text-xs font-semibold text-gray-900 outline-none focus:border-accent"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export const CategoryManagerView: React.FC = () => {
                 <label className="block text-[11px] font-black uppercase tracking-wider text-gray-700 mb-1">
                   Status
                 </label>
-                <label className="flex items-center gap-2 h-10 px-3 rounded-xl border border-gray-300 bg-white cursor-pointer">
+                <label className="flex items-center gap-2 h-10 px-3 rounded-xl border border-black/10 bg-white cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isActive}
@@ -264,7 +264,7 @@ export const CategoryManagerView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-2.5 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black uppercase tracking-wider hover:bg-[#1A1A1A] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-black uppercase tracking-wider hover:brightness-90 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {saving ? (
                   <>
@@ -286,8 +286,8 @@ export const CategoryManagerView: React.FC = () => {
         </div>
 
         {/* Categories List Table */}
-        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
-          <div className="p-4 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+        <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+          <div className="p-4 border-b border-black/10 bg-[#FCFCFC] flex items-center justify-between">
             <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">
               All Categories ({filtered.length})
             </h4>
@@ -300,7 +300,7 @@ export const CategoryManagerView: React.FC = () => {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-xs">
-                <thead className="bg-accent-soft border-b border-gray-200 text-[10px] font-black uppercase tracking-wider text-gray-600">
+                <thead className="bg-white border-b border-black/10 text-[10px] font-black uppercase tracking-wider text-gray-600">
                   <tr>
                     <th className="p-3 w-16 text-center">Order</th>
                     <th className="p-3">Category Name</th>
@@ -312,7 +312,7 @@ export const CategoryManagerView: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {filtered.map((cat) => (
-                    <tr key={cat.id} className="hover:bg-accent-soft transition-colors">
+                    <tr key={cat.id} className="hover:bg-black/5 transition-colors">
                       <td className="p-3 text-center font-mono font-bold text-gray-400">
                         {cat.sort_order ?? 0}
                       </td>
@@ -343,7 +343,7 @@ export const CategoryManagerView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => startEdit(cat)}
-                            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-black hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-black/10 text-gray-600 hover:text-black hover:bg-gray-100 transition-colors cursor-pointer"
                             title="Edit"
                           >
                             <Edit2 size={13} />
@@ -351,7 +351,7 @@ export const CategoryManagerView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDelete(cat)}
-                            className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-black/10 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                             title="Delete"
                           >
                             <Trash2 size={13} />

@@ -28,7 +28,7 @@ const STATUS_LABELS: Record<AdvanceStatus, string> = {
 }
 const STATUS_STYLES: Record<AdvanceStatus, string> = {
   pending_deposit: 'bg-amber-50 text-amber-700 border-amber-200', ready_for_delivery: 'bg-blue-50 text-blue-700 border-blue-200',
-  waiting_final_payment: 'bg-violet-50 text-violet-700 border-violet-200', completed: 'bg-emerald-50 text-emerald-700 border-emerald-200', cancelled: 'bg-red-50 text-red-700 border-red-200',
+  waiting_final_payment: 'bg-accent/10 text-accent-dark border-accent/30', completed: 'bg-emerald-50 text-emerald-700 border-emerald-200', cancelled: 'bg-red-50 text-red-700 border-red-200',
 }
 const initialForm = { customerName: '', phone: '', address: '', productName: '', category: '', description: '', totalAmount: '', depositAmount: '', expectedDeliveryDate: '', status: 'pending_deposit' as AdvanceStatus, remarks: '', reference_number: '', paymentMethod: 'cash' as AdvancePaymentMethod }
 const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -39,7 +39,7 @@ type AdvanceOrdersProps = {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block"><span className="mb-1.5 block text-[11px] font-black uppercase tracking-wide text-[#6B7280]">{label}</span>{children}</label> }
-const inputClass = 'w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#273126] outline-none transition focus:border-[#7e22ce] focus:ring-2 focus:ring-violet-100'
+const inputClass = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-black outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20'
 
 export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: AdvanceOrdersProps = {}) {
   const role = useAdminAuthStore(state => state.role)
@@ -320,7 +320,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     ['Completed Deposits', analytics.completed, CheckCircle2, 'text-emerald-600 bg-emerald-50'],
   ] as const
   const periods: [DateFilter, string][] = [['all', 'All Time'], ['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['year', 'This Year']]
-  const small = 'h-8 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none transition focus:border-[#0A0A0A]'
+  const small = 'h-8 w-full rounded-lg border border-black/10 bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] outline-none transition focus:border-accent'
   const th = 'px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#0A0A0A] whitespace-nowrap'
   const iconBtn = 'w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0'
 
@@ -331,21 +331,21 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         <p className="text-xs font-semibold text-gray-600">Manage deposits and collect balances</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 bg-white p-0.5">
+        <div className="flex items-center gap-0.5 rounded-full border border-black/10 bg-white p-0.5">
           <span className="px-2 text-[9px] font-black uppercase tracking-wider text-gray-500">Period:</span>
           {periods.map(([value, text]) => {
             const active = !customRange && dateFilter === value
             return <button key={value} type="button" onClick={() => { setDateFilter(value); setDateFrom(''); setDateTo('') }}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${active ? 'bg-[#0A0A0A] text-accent' : 'text-gray-700 hover:bg-gray-100'}`}>{text}</button>
+              className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide cursor-pointer transition-colors ${active ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-100'}`}>{text}</button>
           })}
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-1">
+        <div className="flex items-center gap-2 rounded-xl border border-black/10 bg-white px-2 py-1">
           <label className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-gray-500">From
             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
           <label className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-gray-500">To
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="h-6 rounded-md bg-transparent text-[11px] font-bold text-[#0A0A0A] outline-none" /></label>
         </div>
-        <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-accent-soft"><Download size={13} /> Export CSV</button>
+        <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent bg-white px-3 text-[11px] font-black uppercase tracking-wide text-accent-dark cursor-pointer hover:bg-black/5"><Download size={13} /> Export CSV</button>
       </div>
     </div>
 
@@ -354,7 +354,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
 
     <div className="grid gap-2.5 sm:grid-cols-3">
       {cards.map(([label, value, Icon, color]) => (
-        <div key={label} className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div key={label} className="flex items-center justify-between rounded-xl border border-black/10 bg-white px-4 py-3 shadow-sm">
           <div>
             <p className="text-[10px] font-black uppercase tracking-wide text-accent-dark">{label}</p>
             <p className="text-xl font-black leading-tight text-[#0A0A0A]">{value}</p>
@@ -364,7 +364,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
       ))}
     </div>
 
-    <div className="grid gap-2.5 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Search Deposit ID</span>
         <span className="relative block"><Search size={13} className="absolute left-2.5 top-2.5 text-gray-400" /><input className={`${small} pl-8`} value={depositSearch} onChange={e => setDepositSearch(e.target.value)} placeholder="e.g. DEP-..." /></span></label>
       <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Customer Name</span>
@@ -377,10 +377,10 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         </select></label>
     </div>
 
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[860px] text-left">
-          <thead className="border-b border-gray-200">
+          <thead className="border-b border-black/10">
             <tr>
               <th className={th}>Deposit ID</th><th className={th}>Date &amp; Time</th><th className={th}>Customer Name</th><th className={th}>Mobile Number</th>
               <th className={th}>Total Due</th><th className={th}>Delivery</th><th className={`${th} text-right`}>Status</th>
@@ -392,7 +392,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             ) : filtered.length === 0 ? (
               <tr><td colSpan={7} className="px-4 py-8 text-center text-xs font-semibold text-gray-500">No advance orders match these filters.</td></tr>
             ) : filtered.map(order => (
-              <tr key={order.id} className="hover:bg-accent-soft/40 transition-colors">
+              <tr key={order.id} className="hover:bg-black/5 transition-colors">
                 <td className="px-3 py-2.5 align-middle whitespace-nowrap text-xs font-semibold text-[#0A0A0A]">{order.deposit_id}</td>
                 <td className="px-3 py-2.5 align-middle whitespace-nowrap">
                   <p className="text-xs font-black text-[#0A0A0A]">{new Date(order.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
@@ -409,7 +409,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                   <input
                     key={`${order.id}-${order.expected_delivery_date}`} type="date" defaultValue={order.expected_delivery_date}
                     onChange={e => void changeDelivery(order, e.target.value)}
-                    className="h-7 rounded-lg border border-gray-200 bg-white px-2 text-[11px] font-semibold text-[#0A0A0A] outline-none focus:border-[#0A0A0A]"
+                    className="h-7 rounded-lg border border-black/10 bg-white px-2 text-[11px] font-semibold text-[#0A0A0A] outline-none focus:border-accent"
                   />
                 </td>
                 <td className="px-3 py-2.5 align-middle">
@@ -452,7 +452,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
         style={overlayStyle}
       >
-        <form onSubmit={create} className="max-h-[92dvh] w-full max-w-4xl overflow-hidden overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl border border-accent-light">
+        <form onSubmit={create} className="max-h-[92dvh] w-full max-w-4xl overflow-hidden overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-black/10">
           <div className="mb-5 flex items-center justify-between">
             <div>
               <h3 className="text-xl font-black text-[#0A0A0A]">Create Advance Order</h3>
@@ -471,7 +471,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <Field label="Description"><textarea className={inputClass} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></Field>
             <Field label="Total Order Amount *"><input required min="0.01" step="0.01" type="number" className={inputClass} value={form.totalAmount} onChange={e=>setForm({...form,totalAmount:e.target.value})}/></Field>
             <Field label="Deposit Amount Received *"><input required min="0" step="0.01" type="number" className={inputClass} value={form.depositAmount} onChange={e=>setForm({...form,depositAmount:e.target.value})}/></Field>
-            <Field label="Remaining Balance (automatic)"><div className="rounded-xl bg-violet-50 px-4 py-3 font-black text-violet-800">{formatCurrency(Math.max(0, Number(form.totalAmount||0)-Number(form.depositAmount||0)))}</div></Field>
+            <Field label="Remaining Balance (automatic)"><div className="rounded-xl bg-accent/10 px-4 py-3 font-black text-accent-dark">{formatCurrency(Math.max(0, Number(form.totalAmount||0)-Number(form.depositAmount||0)))}</div></Field>
             <Field label="Deposit Payment Method"><select className={inputClass} value={form.paymentMethod} onChange={e=>setForm({...form,paymentMethod:e.target.value as AdvancePaymentMethod})}>{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></Field>
             {form.paymentMethod === 'upi' && <div className="md:col-span-2"><UpiCollect amount={Number(form.depositAmount) || 0} name={form.customerName} phone={form.phone} heading="Collect the deposit," /></div>}
             <Field label="Expected Delivery Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
@@ -481,7 +481,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={()=>setCreateOpen(false)} className="rounded-xl border px-5 py-2.5 font-bold cursor-pointer hover:bg-gray-50 transition">Cancel</button>
-            <button disabled={saving} className="rounded-xl bg-[#7e22ce] px-5 py-2.5 font-black text-white shadow-md disabled:opacity-50 cursor-pointer hover:bg-[#6b1cb1] transition">{saving?'Creating...':'Create & Save Advance Receipt'}</button>
+            <button disabled={saving} className="rounded-xl bg-accent-dark px-5 py-2.5 font-black text-white shadow-md disabled:opacity-50 cursor-pointer hover:bg-[#6b1cb1] transition">{saving?'Creating...':'Create & Save Advance Receipt'}</button>
           </div>
         </form>
       </div>,
@@ -493,11 +493,11 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
         style={overlayStyle}
       >
-        <form onSubmit={receivePayment} className="w-full max-w-md max-h-[92dvh] overflow-hidden overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl border border-accent-light">
+        <form onSubmit={receivePayment} className="w-full max-w-md max-h-[92dvh] overflow-hidden overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-black/10">
           <div className="mb-5 flex items-start justify-between">
             <div>
               <p className="text-xs font-black uppercase tracking-wider text-emerald-600 font-mono">{paymentOrder.deposit_id}</p>
-              <h3 className="text-xl font-black text-[#273126]">Receive Remaining Payment</h3>
+              <h3 className="text-xl font-black text-black">Receive Remaining Payment</h3>
             </div>
             <button type="button" onClick={()=>setPaymentOrder(null)} className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition cursor-pointer">
               <X size={16}/>
@@ -530,7 +530,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <Field label="Coupon Code (Optional)">
               <div className="flex gap-2">
                 {appliedCoupon ? (
-                  <div className="flex flex-1 items-center justify-between rounded-xl bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-700">
+                  <div className="flex flex-1 items-center justify-between rounded-xl bg-accent/10 px-3 py-2.5 text-sm font-black text-accent-dark">
                     <span>{appliedCoupon.code} — {appliedCoupon.percentage}% OFF</span>
                     <button type="button" onClick={removeCoupon} className="ml-2 text-red-500 hover:text-red-700 cursor-pointer"><X size={14}/></button>
                   </div>
@@ -538,7 +538,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                   <>
                     <input list="adv-coupon-list" className={`${inputClass} flex-1`} value={couponInput} onChange={e=>{setCouponInput(e.target.value.toUpperCase());setCouponError('')}} placeholder="Enter code" />
                     <datalist id="adv-coupon-list">{availableCoupons.map(c=><option key={c.code} value={c.code}/>)}</datalist>
-                    <button type="button" onClick={applyCoupon} className="rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-black text-white hover:bg-violet-700 cursor-pointer transition">Apply</button>
+                    <button type="button" onClick={applyCoupon} className="rounded-xl bg-accent-dark px-4 py-2.5 text-sm font-black text-white hover:brightness-90 cursor-pointer transition">Apply</button>
                   </>
                 )}
               </div>
@@ -546,7 +546,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             </Field>
             <Field label="Manual Discount">
               <div className="flex gap-2 items-center">
-                <select value={manualDiscountType} onChange={e=>setManualDiscountType(e.target.value as 'rm'|'%')} className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5 text-sm font-black text-[#273126] outline-none focus:border-[#7e22ce] focus:ring-2 focus:ring-violet-100 cursor-pointer">
+                <select value={manualDiscountType} onChange={e=>setManualDiscountType(e.target.value as 'rm'|'%')} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-black text-black outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 cursor-pointer">
                   <option value="rm">₹</option>
                   <option value="%">%</option>
                 </select>
@@ -584,27 +584,27 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         <div className="absolute inset-0" onClick={() => setSelected(null)} />
 
         {/* Drawer Panel covering full view height */}
-        <div className="relative z-10 w-full max-w-xl bg-white shadow-2xl flex flex-col border-l border-accent-light animate-in slide-in-from-right duration-200" style={{ height: vvh ? `${vvh}px` : '100dvh' }}>
+        <div className="relative z-10 w-full max-w-xl bg-white shadow-2xl flex flex-col border-l border-black/10 animate-in slide-in-from-right duration-200" style={{ height: vvh ? `${vvh}px` : '100dvh' }}>
           {/* Sticky Drawer Header */}
-          <div className="shrink-0 px-6 py-4 border-b border-gray-200 bg-[#0A0A0A] text-white flex items-center justify-between">
+          <div className="shrink-0 px-6 py-4 border-b border-black/10 bg-white text-black flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#1A1A1A] border border-accent flex items-center justify-center text-accent shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-accent/10 border border-accent/30 flex items-center justify-center text-accent-dark shrink-0">
                 <FileText size={18} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-accent tracking-wider font-mono">{selected.deposit_id}</span>
+                  <span className="text-xs font-black text-accent-dark tracking-wider font-mono">{selected.deposit_id}</span>
                   <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${STATUS_STYLES[selected.status]}`}>
                     {STATUS_LABELS[selected.status]}
                   </span>
                 </div>
-                <h3 className="text-base font-black text-white tracking-wide">Order Details</h3>
+                <h3 className="text-base font-black text-black tracking-wide">Order Details</h3>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full border border-black/10 hover:bg-black/5 flex items-center justify-center text-black transition-colors cursor-pointer shrink-0"
               title="Close (Esc)"
             >
               <X size={16} />
@@ -631,22 +631,22 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                 ['Invoice Number', selected.invoice_number || 'Not generated'],
                 ['Reference No', selected.reference_number || '—'],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-[#F8F7F4] p-3 border border-gray-100">
+                <div key={k} className="rounded-xl bg-[#F8F7F4] p-3 border border-black/5">
                   <p className="text-[10px] font-black uppercase text-[#858C83]">{k}</p>
-                  <p className="mt-1 break-words text-sm font-bold text-[#273126]">{v}</p>
+                  <p className="mt-1 break-words text-sm font-bold text-black">{v}</p>
                 </div>
               ))}
             </div>
 
             {selected.remarks && (
-              <div className="rounded-xl border border-violet-200 bg-violet-50 p-3.5">
-                <p className="text-[10px] font-black uppercase text-violet-600">Remarks</p>
-                <p className="mt-1 text-sm text-[#273126] font-medium">{selected.remarks}</p>
+              <div className="rounded-xl border border-accent/30 bg-accent/10 p-3.5">
+                <p className="text-[10px] font-black uppercase text-accent-dark">Remarks</p>
+                <p className="mt-1 text-sm text-black font-medium">{selected.remarks}</p>
               </div>
             )}
 
             {selected.description && (
-              <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5">
+              <div className="rounded-xl border border-black/10 bg-gray-50 p-3.5">
                 <p className="text-[10px] font-black uppercase text-[#858C83]">Description</p>
                 <p className="mt-1 text-sm text-gray-800">{selected.description}</p>
               </div>
@@ -666,7 +666,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                     key={type}
                     type="button"
                     onClick={() => void addEvent(selected, type, label)}
-                    className="rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 px-3 py-2 text-xs font-black text-violet-700 transition cursor-pointer"
+                    className="rounded-lg border border-accent/30 bg-accent/10 hover:bg-accent/10 px-3 py-2 text-xs font-black text-accent-dark transition cursor-pointer"
                   >
                     + {label}
                   </button>
@@ -692,15 +692,15 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
 
             <div>
               <h4 className="text-sm font-black text-gray-900">Order Timeline</h4>
-              <div className="mt-3 border-l-2 border-violet-200 pl-4 space-y-4">
+              <div className="mt-3 border-l-2 border-accent/30 pl-4 space-y-4">
                 {timeline.length === 0 ? (
                   <p className="text-xs text-gray-400 italic">No timeline events recorded.</p>
                 ) : (
                   timeline.map((event) => (
-                    <div key={event.id} className="relative pb-2 before:absolute before:-left-[21px] before:top-1.5 before:h-2.5 before:w-2.5 before:rounded-full before:bg-violet-600">
+                    <div key={event.id} className="relative pb-2 before:absolute before:-left-[21px] before:top-1.5 before:h-2.5 before:w-2.5 before:rounded-full before:bg-accent-dark">
                       <p className="text-sm font-black text-gray-900">{event.label}</p>
                       <p className="text-xs text-[#81887F]">{new Date(event.created_at).toLocaleString('en-IN')}</p>
-                      {event.remarks && <p className="mt-1 text-xs text-gray-600 bg-white/70 p-2 rounded-lg border border-gray-100">{event.remarks}</p>}
+                      {event.remarks && <p className="mt-1 text-xs text-gray-600 bg-white/70 p-2 rounded-lg border border-black/5">{event.remarks}</p>}
                     </div>
                   ))
                 )}
@@ -710,14 +710,14 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
 
           {/* Sticky Drawer Footer */}
           <div
-            className="shrink-0 px-6 py-4 border-t border-gray-200 bg-accent-soft flex items-center justify-between gap-3 sticky bottom-0 z-20"
+            className="shrink-0 px-6 py-4 border-t border-black/10 bg-white flex items-center justify-between gap-3 sticky bottom-0 z-20"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => downloadFile(selected.status === 'completed' ? invoiceFile(selected) : advanceReceiptPdf(selected))}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
                 title={selected.status === 'completed' ? 'Download PDF Invoice' : 'Download PDF Receipt'}
               >
                 <Download size={14} /> PDF
@@ -743,7 +743,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="px-5 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-black hover:bg-gray-800 cursor-pointer transition"
+              className="px-5 py-2 rounded-xl bg-accent-dark text-white text-xs font-black hover:brightness-90 cursor-pointer transition"
             >
               Close
             </button>

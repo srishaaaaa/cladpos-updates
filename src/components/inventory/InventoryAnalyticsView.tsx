@@ -206,15 +206,15 @@ export const InventoryAnalyticsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Controls & Date Filters */}
-      <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Date Range Selector Pills */}
-        <div className="flex items-center gap-1.5 p-1 bg-accent-soft border border-gray-200 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-white border border-black/10 rounded-xl overflow-x-auto">
           <button
             type="button"
             onClick={() => setRange('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               range === 'all'
-                ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                ? 'bg-accent-dark text-white shadow-xs'
                 : 'text-gray-600 hover:text-black'
             }`}
           >
@@ -225,7 +225,7 @@ export const InventoryAnalyticsView: React.FC = () => {
             onClick={() => setRange('today')}
             className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               range === 'today'
-                ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                ? 'bg-accent-dark text-white shadow-xs'
                 : 'text-gray-600 hover:text-black'
             }`}
           >
@@ -236,7 +236,7 @@ export const InventoryAnalyticsView: React.FC = () => {
             onClick={() => setRange('week')}
             className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               range === 'week'
-                ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                ? 'bg-accent-dark text-white shadow-xs'
                 : 'text-gray-600 hover:text-black'
             }`}
           >
@@ -247,7 +247,7 @@ export const InventoryAnalyticsView: React.FC = () => {
             onClick={() => setRange('month')}
             className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               range === 'month'
-                ? 'bg-[#0A0A0A] text-accent shadow-xs'
+                ? 'bg-accent-dark text-white shadow-xs'
                 : 'text-gray-600 hover:text-black'
             }`}
           >
@@ -260,7 +260,7 @@ export const InventoryAnalyticsView: React.FC = () => {
           <button
             type="button"
             onClick={loadAnalytics}
-            className="w-9 h-9 rounded-xl border border-gray-300 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
             title="Refresh"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -287,7 +287,7 @@ export const InventoryAnalyticsView: React.FC = () => {
             type="button"
             onClick={exportCsv}
             disabled={filteredMovements.length === 0}
-            className="px-3.5 py-2 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black hover:bg-[#1A1A1A] transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-black hover:brightness-90 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
             title="Export audit movements log"
           >
             <Download size={13} />
@@ -299,7 +299,7 @@ export const InventoryAnalyticsView: React.FC = () => {
       {/* KPI Cards (Exact Stock Math) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {/* Incoming / Restocked Stock */}
-        <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
+        <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-black">
             <PackagePlus size={20} />
           </div>
@@ -314,7 +314,7 @@ export const InventoryAnalyticsView: React.FC = () => {
         </div>
 
         {/* Units Sold */}
-        <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
+        <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center font-black">
             <ShoppingCart size={20} />
           </div>
@@ -329,7 +329,7 @@ export const InventoryAnalyticsView: React.FC = () => {
         </div>
 
         {/* Units Damaged / Lost */}
-        <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
+        <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-red-50 text-red-700 border border-red-200 flex items-center justify-center font-black">
             <AlertOctagon size={20} />
           </div>
@@ -344,8 +344,8 @@ export const InventoryAnalyticsView: React.FC = () => {
         </div>
 
         {/* Net Movement Delta */}
-        <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#0A0A0A] text-accent flex items-center justify-center font-black">
+        <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-accent-dark text-white flex items-center justify-center font-black">
             {data.netDelta >= 0 ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
           </div>
           <div>
@@ -360,9 +360,9 @@ export const InventoryAnalyticsView: React.FC = () => {
       </div>
 
       {/* Movement Ledger Table Section */}
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+      <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-sm flex flex-col">
         {/* Table Filter Bar */}
-        <div className="p-4 border-b border-gray-200 bg-[#FAFAFA] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="p-4 border-b border-black/10 bg-[#FCFCFC] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">
               Movement Audit Ledger ({filteredMovements.length})
@@ -378,7 +378,7 @@ export const InventoryAnalyticsView: React.FC = () => {
                 placeholder="Search ledger..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-3 py-1.5 rounded-lg border border-gray-300 bg-white text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A]"
+                className="w-full pl-10 pr-3 py-1.5 rounded-lg border border-black/10 bg-white text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent"
               />
             </div>
 
@@ -386,7 +386,7 @@ export const InventoryAnalyticsView: React.FC = () => {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-[11px] sm:text-xs font-semibold text-gray-800 outline-none"
+              className="h-8 px-2.5 rounded-lg border border-black/10 bg-white text-[11px] sm:text-xs font-semibold text-gray-800 outline-none"
             >
               <option value="all">All Types</option>
               <option value="INITIAL_BARCODE_STOCK">Intake</option>
@@ -406,7 +406,7 @@ export const InventoryAnalyticsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-accent-soft border-b border-gray-200 text-[10px] font-black uppercase tracking-wider text-gray-600">
+              <thead className="bg-white border-b border-black/10 text-[10px] font-black uppercase tracking-wider text-gray-600">
                 <tr>
                   <th className="p-3">Date &amp; Time</th>
                   <th className="p-3">Type</th>
@@ -420,7 +420,7 @@ export const InventoryAnalyticsView: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredMovements.map((m) => (
-                  <tr key={m.id} className="hover:bg-accent-soft transition-colors">
+                  <tr key={m.id} className="hover:bg-black/5 transition-colors">
                     <td className="p-3 font-mono text-[11px] text-gray-500 whitespace-nowrap">
                       {new Date(m.created_at).toLocaleString('en-IN', {
                         day: '2-digit',

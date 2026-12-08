@@ -593,10 +593,10 @@ export default function BillingAnalytics() {
   if (!user || !isAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8F9FA] p-4">
-        <div className="max-w-sm rounded-3xl bg-white p-8 text-center shadow-xl">
+        <div className="max-w-sm rounded-2xl bg-white p-8 text-center shadow-xl">
           <h1 className="mb-2 text-2xl font-black text-[#111111]">Unauthorized</h1>
           <p className="mb-6 text-sm text-[#374151]">Admin access is required to view billing analytics.</p>
-          <Link to="/" className="inline-flex items-center gap-2 rounded-xl bg-[#111111] px-5 py-3 text-sm font-bold text-white">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-xl bg-accent-dark px-5 py-3 text-sm font-bold text-white">
             <LayoutDashboard size={16} />
             Go Home
           </Link>
@@ -622,7 +622,7 @@ export default function BillingAnalytics() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-white px-4 py-2 text-[13px] font-bold text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-white px-4 py-2 text-[13px] font-bold text-[#374151] hover:bg-black/[0.03]"
             >
               <LayoutDashboard size={14} />
               Dashboard
@@ -637,7 +637,7 @@ export default function BillingAnalytics() {
             <button
               type="button"
               onClick={() => void loadData()}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-white px-4 py-2 text-[13px] font-bold text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-white px-4 py-2 text-[13px] font-bold text-[#374151] hover:bg-black/[0.03]"
             >
               <RefreshCw size={14} />
               Refresh
@@ -655,8 +655,8 @@ export default function BillingAnalytics() {
                 onClick={() => applyAnalyticsPreset(preset)}
                 className={`rounded-xl px-3 py-1.5 text-[12px] font-black transition-colors ${
                   analyticsDatePreset === preset
-                    ? 'bg-[#111111] text-white'
-                    : 'bg-[#F9FAFB] text-[#374151] hover:bg-[#E5E7EB]/40'
+                    ? 'bg-accent-dark text-white'
+                    : 'bg-[#FCFCFC] text-[#374151] hover:bg-[#E5E7EB]/40'
                 }`}
               >
                 {preset === 'all'
@@ -678,14 +678,14 @@ export default function BillingAnalytics() {
                   type="date"
                   value={analyticsDateFrom}
                   onChange={(e) => setAnalyticsDateFrom(e.target.value)}
-                  className="rounded-xl bg-[#F9FAFB] px-3 py-1.5 text-[12px] font-semibold"
+                  className="rounded-xl bg-[#FCFCFC] px-3 py-1.5 text-[12px] font-semibold"
                 />
                 <span className="text-[12px] font-bold text-[#374151]">→</span>
                 <input
                   type="date"
                   value={analyticsDateTo}
                   onChange={(e) => setAnalyticsDateTo(e.target.value)}
-                  className="rounded-xl bg-[#F9FAFB] px-3 py-1.5 text-[12px] font-semibold"
+                  className="rounded-xl bg-[#FCFCFC] px-3 py-1.5 text-[12px] font-semibold"
                 />
               </>
             )}
@@ -721,7 +721,7 @@ export default function BillingAnalytics() {
                 type="button"
                 onClick={() => exportCSV(filteredBills)}
                 disabled={filteredBills.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-[#F9FAFB] px-3 py-2 text-[12px] font-bold text-[#374151] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB]/60 bg-[#FCFCFC] px-3 py-2 text-[12px] font-bold text-[#374151] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download size={13} />
                 Export CSV
@@ -741,8 +741,8 @@ export default function BillingAnalytics() {
                   onClick={() => setBillTypeFilter(v)}
                   className={`rounded-xl px-3 py-1.5 text-[12px] font-black transition-colors ${
                     billTypeFilter === v
-                      ? 'bg-[#111111] text-white'
-                      : 'bg-[#F9FAFB] text-[#374151] hover:bg-[#E5E7EB]/40'
+                      ? 'bg-accent-dark text-white'
+                      : 'bg-[#FCFCFC] text-[#374151] hover:bg-[#E5E7EB]/40'
                   }`}
                 >
                   {label}
@@ -755,19 +755,19 @@ export default function BillingAnalytics() {
                 value={billSearch.invoiceNo}
                 onChange={(e) => setBillSearch((state) => ({ ...state, invoiceNo: e.target.value }))}
                 placeholder={l('Invoice / Bill No', 'பில் எண்')}
-                className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px] font-semibold outline-none"
+                className="rounded-xl bg-[#FCFCFC] px-3 py-2.5 text-[13px] font-semibold outline-none"
               />
               <input
                 value={billSearch.customerName}
                 onChange={(e) => setBillSearch((state) => ({ ...state, customerName: e.target.value }))}
                 placeholder={l('Customer Name', 'வாடிக்கையாளர் பெயர்')}
-                className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px] font-semibold outline-none"
+                className="rounded-xl bg-[#FCFCFC] px-3 py-2.5 text-[13px] font-semibold outline-none"
               />
               <input
                 value={billSearch.phone}
                 onChange={(e) => setBillSearch((state) => ({ ...state, phone: e.target.value }))}
                 placeholder={l('Phone Number', 'தொலைபேசி எண்')}
-                className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px] font-semibold outline-none"
+                className="rounded-xl bg-[#FCFCFC] px-3 py-2.5 text-[13px] font-semibold outline-none"
               />
               <div className="flex items-center gap-2">
                 <Search size={14} className="text-[#7A846F]" />
@@ -777,19 +777,19 @@ export default function BillingAnalytics() {
                 type="date"
                 value={billSearch.dateFrom}
                 onChange={(e) => setBillSearch((state) => ({ ...state, dateFrom: e.target.value }))}
-                className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px] font-semibold outline-none"
+                className="rounded-xl bg-[#FCFCFC] px-3 py-2.5 text-[13px] font-semibold outline-none"
               />
               <input
                 type="date"
                 value={billSearch.dateTo}
                 onChange={(e) => setBillSearch((state) => ({ ...state, dateTo: e.target.value }))}
-                className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px] font-semibold outline-none"
+                className="rounded-xl bg-[#FCFCFC] px-3 py-2.5 text-[13px] font-semibold outline-none"
               />
             </div>
 
             <div className="mt-4 overflow-x-auto rounded-xl border border-[#E5E7EB]/30">
               <table className="min-w-[980px] w-full text-left text-[13px]">
-                <thead className="bg-[#F9FAFB] text-[10px] uppercase tracking-wider text-[#374151]">
+                <thead className="bg-[#FCFCFC] text-[10px] uppercase tracking-wider text-[#374151]">
                   <tr>
                     <th className="px-3 py-3 font-black">Invoice</th>
                     <th className="px-3 py-3 font-black">Customer</th>
@@ -816,7 +816,7 @@ export default function BillingAnalytics() {
                         ? 'bg-blue-100 text-blue-700'
                         : 'bg-orange-100 text-orange-700'
                     return (
-                      <tr key={order.id} className="hover:bg-[#F9FAFB]/50">
+                      <tr key={order.id} className="hover:bg-black/[0.03]">
                         <td className="whitespace-nowrap px-3 py-3 font-bold text-[#10B981]">{order.invoice_no || '—'}</td>
                         <td className="max-w-[140px] truncate px-3 py-3 font-semibold text-[#111111]">{order.customer_name}</td>
                         <td className="whitespace-nowrap px-3 py-3 text-[#374151]">{formatPhone(order.phone)}</td>
@@ -854,7 +854,7 @@ export default function BillingAnalytics() {
               {analytics.topProducts.length > 0 ? (
                 <div className="space-y-3">
                   {analytics.topProducts.slice(0, 8).map((product, index) => (
-                    <div key={`${product.name}-${product.variant}-${index}`} className="rounded-xl bg-[#F9FAFB] p-3">
+                    <div key={`${product.name}-${product.variant}-${index}`} className="rounded-xl bg-[#FCFCFC] p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-black text-[#111111]">{product.name}</p>
@@ -879,7 +879,7 @@ export default function BillingAnalytics() {
               {analytics.topCategories.length > 0 ? (
                 <div className="space-y-3">
                   {analytics.topCategories.map((category, index) => (
-                    <div key={`${category.name}-${index}`} className="rounded-xl bg-[#F9FAFB] p-3">
+                    <div key={`${category.name}-${index}`} className="rounded-xl bg-[#FCFCFC] p-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-black text-[#111111]">{category.name}</p>
@@ -900,7 +900,7 @@ export default function BillingAnalytics() {
               {analytics.topCoupons.length > 0 ? (
                 <div className="space-y-3">
                   {analytics.topCoupons.map((coupon) => (
-                    <div key={coupon.code} className="flex items-center justify-between gap-3 rounded-xl bg-[#F9FAFB] p-3">
+                    <div key={coupon.code} className="flex items-center justify-between gap-3 rounded-xl bg-[#FCFCFC] p-3">
                       <div>
                         <p className="font-black text-[#111111]">{coupon.code}</p>
                         <p className="text-[11px] text-[#7A846F]">Used {coupon.usage} time(s)</p>

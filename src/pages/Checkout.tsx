@@ -238,7 +238,7 @@ export default function Checkout() {
             <p className="text-textMuted text-xs mb-4">{booked.itemCount} item(s)</p>
 
             {/* Summary */}
-            <div className="bg-[#F9FAFB] rounded-xl p-4 mb-4 text-sm text-left space-y-1.5">
+            <div className="bg-[#FCFCFC] rounded-xl p-4 mb-4 text-sm text-left space-y-1.5">
               <div className="flex justify-between text-textMuted">
                 <span>Subtotal</span><span>{formatCurrency(booked.subtotal)}</span>
               </div>
@@ -321,7 +321,7 @@ export default function Checkout() {
                   WhatsApp Number *
                 </label>
                 <div className="flex gap-2">
-                  <span className="flex items-center px-3 py-3 bg-[#F9FAFB] border-2 border-sand rounded-xl text-[13px] font-bold text-textMuted shrink-0">
+                  <span className="flex items-center px-3 py-3 bg-[#FCFCFC] border-2 border-sand rounded-xl text-[13px] font-bold text-textMuted shrink-0">
                     🇮🇳 +60
                   </span>
                   <input

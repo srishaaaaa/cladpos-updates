@@ -390,7 +390,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             disabled={disabled || loading}
-            className={`w-full pl-10 ${manualCode ? 'pr-24' : 'pr-12'} py-2.5 sm:py-3 rounded-2xl border-2 border-accent-light bg-accent-soft font-medium text-xs sm:text-xs text-black placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A] focus:bg-white shadow-xs transition-all`}
+            className={`w-full pl-10 ${manualCode ? 'pr-24' : 'pr-12'} py-2.5 sm:py-3 rounded-2xl border-2 border-black/10 bg-white font-medium text-xs sm:text-xs text-black placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white shadow-xs transition-all`}
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -398,7 +398,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-accent text-xs font-black hover:bg-[#1A1A1A] cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-accent-dark text-white text-xs font-black hover:brightness-90 cursor-pointer"
               >
                 {loading ? '...' : 'Add'}
               </button>
@@ -407,7 +407,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
               type="button"
               onClick={() => setIsCameraOpen(true)}
               title="Scan with Camera"
-              className="p-2 rounded-xl bg-white border border-accent-light text-gray-700 hover:text-black hover:border-black transition-all cursor-pointer shadow-xs"
+              className="p-2 rounded-xl bg-white border border-black/10 text-gray-700 hover:text-black hover:border-black transition-all cursor-pointer shadow-xs"
             >
               <Camera size={16} />
             </button>
@@ -439,7 +439,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
         >
-          <div className="bg-[#0A0A0A] rounded-3xl max-w-md w-full border border-accent shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 text-white">
+          <div className="bg-[#0A0A0A] rounded-2xl max-w-md w-full border border-accent shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 text-white">
             <div className="px-5 py-4 border-b border-accent/30 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Camera size={18} className="text-accent" />

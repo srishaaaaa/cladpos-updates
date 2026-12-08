@@ -126,7 +126,7 @@ export default function VariantSelectormodal({
             </div>
 
             {/* Header: product image + name + close */}
-            <div className="flex items-start gap-3 px-4 pt-2 pb-3 border-b border-gray-100 shrink-0">
+            <div className="flex items-start gap-3 px-4 pt-2 pb-3 border-b border-black/5 shrink-0">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#F0F2EE]">
                 <img
                   src={getProductImage(product.name, product.category, product.imageUrl, 'tile')}
@@ -203,8 +203,8 @@ export default function VariantSelectormodal({
                         className={[
                           'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2',
                           isSelected
-                            ? 'border-[#111111] bg-[#111111]'
-                            : 'border-gray-300 bg-white',
+                            ? 'border-accent-dark bg-accent-dark'
+                            : 'border-black/10 bg-white',
                         ].join(' ')}
                       >
                         {isSelected && <Check size={10} className="text-white" strokeWidth={3.5} />}
@@ -245,12 +245,12 @@ export default function VariantSelectormodal({
 
             {/* Sticky footer: qty stepper + add to cart */}
             <div
-              className="shrink-0 border-t border-gray-100 bg-white px-4 pt-3"
+              className="shrink-0 border-t border-black/5 bg-white px-4 pt-3"
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
             >
               <div className="flex items-center gap-3">
                 {/* Qty stepper */}
-                <div className="flex items-center overflow-hidden rounded-xl border border-[#D5DAD0] bg-[#F9FAFB]">
+                <div className="flex items-center overflow-hidden rounded-xl border border-[#D5DAD0] bg-[#FCFCFC]">
                   <button
                     type="button"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -286,7 +286,7 @@ export default function VariantSelectormodal({
                       ? 'bg-emerald-500 text-white'
                       : !haGSTock
                       ? 'cursor-not-allowed bg-gray-200 text-gray-400'
-                      : 'bg-[#111111] text-white hover:bg-[#1e2817]',
+                      : 'bg-accent-dark text-white hover:brightness-90',
                   ].join(' ')}
                 >
                   {added ? (

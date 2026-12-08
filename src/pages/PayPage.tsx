@@ -10,7 +10,7 @@ const rupee = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDi
 
 function Message({ text }: { text: string }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-accent-soft p-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-white p-6 text-center">
       <h1 className="mb-1 text-base font-black text-[#0A0A0A]">{BRAND_EN}</h1>
       <p className="max-w-sm text-sm text-gray-600">{text}</p>
     </div>
@@ -40,9 +40,9 @@ export default function PayPage() {
   const appBtn = 'inline-flex h-11 items-center justify-center rounded-xl px-1 text-sm font-bold text-white aria-disabled:opacity-50'
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-accent-soft px-4 py-10 text-gray-900">
-      <div className="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-xl">
-        <div className="bg-[#0A0A0A] p-6 text-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4 py-10 text-gray-900">
+      <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div className="bg-accent-dark p-6 text-center text-white">
           <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-accent">{BRAND_EN}</p>
           <p className="mt-1 text-sm text-white/80">{name ? `Hi ${name.split(' ')[0]}, your bill` : 'Your bill'}</p>
           <p className="mt-1 text-[44px] font-black leading-none">{rupee(amount)}</p>
@@ -54,22 +54,22 @@ export default function PayPage() {
             <a href={ready ? apps.phonepe : undefined} aria-disabled={!ready} className={`${appBtn} bg-[#5f259f]`}>PhonePe</a>
             <a href={ready ? apps.paytm : undefined} aria-disabled={!ready} className={`${appBtn} bg-[#00b9f1]`}>Paytm</a>
           </div>
-          <div className="mx-auto w-52 rounded-2xl border border-gray-200 bg-white p-2">
+          <div className="mx-auto w-52 rounded-2xl border border-black/10 bg-white p-2">
             {ready ? <Qr text={link} className="block h-auto w-full" /> : <div className="aspect-square w-full" aria-hidden="true" />}
           </div>
           <p className="text-xs text-gray-500">Tap your app: it opens with the amount ready. If it can't, scan the QR or enter the UPI ID in the app. New QR in <b>{ready ? mmss(left) : '…'}</b>.</p>
-          <dl className="space-y-2 rounded-2xl bg-accent-soft p-4 text-left text-[13px]">
+          <dl className="space-y-2 rounded-2xl bg-white p-4 text-left text-[13px]">
             <div className="flex items-center justify-between gap-3"><dt className="text-gray-500">Pay to</dt><dd className="font-bold">{upi.name || BRAND_EN}</dd></div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-gray-500">UPI ID</dt>
               <dd className="flex items-center gap-2 font-bold">{upi.id}
-                <button type="button" onClick={() => void copy('id', upi.id)} className="rounded-full border border-gray-300 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer">{copied === 'id' ? 'Copied ✓' : 'Copy'}</button></dd>
+                <button type="button" onClick={() => void copy('id', upi.id)} className="rounded-full border border-black/10 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer">{copied === 'id' ? 'Copied ✓' : 'Copy'}</button></dd>
             </div>
             {upi.phone && (
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-gray-500">GPay number</dt>
                 <dd className="flex items-center gap-2 font-bold">{spacedPhone(upi.phone)}
-                  <button type="button" onClick={() => void copy('phone', upi.phone)} className="rounded-full border border-gray-300 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer">{copied === 'phone' ? 'Copied ✓' : 'Copy'}</button></dd>
+                  <button type="button" onClick={() => void copy('phone', upi.phone)} className="rounded-full border border-black/10 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 cursor-pointer">{copied === 'phone' ? 'Copied ✓' : 'Copy'}</button></dd>
               </div>
             )}
             <div className="flex items-center justify-between gap-3"><dt className="text-gray-500">Amount</dt><dd className="font-bold">{rupee(amount)}</dd></div>

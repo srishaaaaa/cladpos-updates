@@ -102,11 +102,11 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
     >
       <div className="absolute inset-0" onClick={onClose} />
       <div
-        className="relative z-10 bg-white rounded-none sm:rounded-2xl w-full max-w-md sm:h-auto sm:max-h-[92dvh] shadow-2xl overflow-hidden border-0 sm:border border-accent-light/50 animate-in fade-in zoom-in-95 flex flex-col"
+        className="relative z-10 bg-white rounded-none sm:rounded-2xl w-full max-w-md sm:h-auto sm:max-h-[92dvh] shadow-2xl overflow-hidden border-0 sm:border border-black/10 animate-in fade-in zoom-in-95 flex flex-col"
         style={{ height: typeof window !== 'undefined' && window.innerWidth < 640 ? (vvh ? `${vvh}px` : '100dvh') : undefined }}
       >
         {/* Header */}
-        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-accent-soft shrink-0">
+        <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-black/5 flex items-center justify-between bg-white shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-700">
               <Tag className="w-4 h-4" />
@@ -129,7 +129,7 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
 
         {/* Item Summary Box */}
         <div className="px-5 pt-4">
-          <div className="p-3 bg-accent-soft border border-gray-200 rounded-xl space-y-1.5 text-xs">
+          <div className="p-3 bg-white border border-black/10 rounded-xl space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-gray-900 text-sm">{item.name}</span>
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
@@ -140,7 +140,7 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
               <p className="text-gray-600 font-medium">Variant: <span className="font-bold text-gray-900">{item.variant_name}</span></p>
             )}
             {item.barcode && (
-              <div className="flex items-center gap-1.5 text-gray-500 text-[11px] pt-1 border-t border-gray-200/60 font-mono">
+              <div className="flex items-center gap-1.5 text-gray-500 text-[11px] pt-1 border-t border-black/10 font-mono">
                 <Barcode className="w-3.5 h-3.5 text-gray-400" />
                 <span>Barcode: <strong className="text-gray-800">{item.barcode}</strong></span>
               </div>
@@ -175,7 +175,7 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
                 placeholder="0.00"
-                className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:border-[#0A0A0A] transition-colors"
+                className="w-full pl-9 pr-4 py-2.5 bg-white border border-black/10 rounded-xl text-sm font-black text-gray-900 focus:outline-none focus:border-accent transition-colors"
               />
             </div>
             <p className="text-[10px] text-gray-400 font-medium mt-1">
@@ -198,7 +198,7 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
                 value={costPrice}
                 onChange={(e) => setCostPrice(e.target.value)}
                 placeholder="0.00"
-                className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#0A0A0A] transition-colors"
+                className="w-full pl-9 pr-4 py-2.5 bg-white border border-black/10 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:border-accent transition-colors"
               />
             </div>
           </div>
@@ -206,20 +206,20 @@ export const QuickPriceModal: React.FC<Props> = ({ isOpen, item, onClose, onSucc
 
           {/* Sticky Footer Actions */}
           <div
-            className="shrink-0 sticky bottom-0 z-20 px-4 py-3 sm:px-5 sm:py-3 bg-accent-soft border-t border-accent-light flex items-center justify-between sm:justify-end gap-2"
+            className="shrink-0 sticky bottom-0 z-20 px-4 py-3 sm:px-5 sm:py-3 bg-white border-t border-black/10 flex items-center justify-between sm:justify-end gap-2"
             style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none h-11 sm:h-9 px-4 text-xs font-bold rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
+              className="flex-1 sm:flex-none h-11 sm:h-9 px-4 text-xs font-bold rounded-xl border border-black/10 text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[48px] sm:min-h-0 flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 sm:flex-none h-11 sm:h-9 px-4 text-xs font-bold rounded-xl bg-[#0A0A0A] text-accent border border-accent hover:bg-[#1A1A1A] transition-all shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer min-h-[48px] sm:min-h-0"
+              className="flex-1 sm:flex-none h-11 sm:h-9 px-4 text-xs font-bold rounded-xl bg-accent-dark text-white border border-accent-dark hover:brightness-90 transition-all shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer min-h-[48px] sm:min-h-0"
             >
               {loading ? (
                 <>
