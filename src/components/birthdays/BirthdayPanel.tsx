@@ -14,6 +14,7 @@ import {
   Trash2,
   UserPlus,
   X,
+  Users,
 } from 'lucide-react'
 import {
   birthdayService,
@@ -404,15 +405,34 @@ export const BirthdayPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => openAdd()}
-            className="h-10 px-4 rounded-xl bg-[#0A0A0A] text-accent text-xs font-bold tracking-wide inline-flex items-center gap-2 cursor-pointer"
+            className="h-10 px-5 rounded-xl border-2 border-accent-dark bg-accent-dark text-white text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
           >
             <UserPlus size={15} /> ADD CUSTOMER
           </button>
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[
+          { label: 'Today', value: customers.filter((c) => daysUntilBirthday(c) === 0).length, sub: 'Wish them now', Icon: Cake, tile: 'bg-accent/15 text-accent-dark' },
+          { label: 'Next 7 Days', value: customers.filter((c) => daysUntilBirthday(c) <= 7).length, sub: 'Coming up', Icon: Gift, tile: 'bg-amber-100 text-amber-700' },
+          { label: 'This Month', value: customers.filter((c) => c.birth_month === new Date().getMonth() + 1).length, sub: `${customers.length} birthdays saved`, Icon: Users, tile: 'bg-blue-100 text-blue-600' },
+          { label: 'No Birthday', value: withoutBirthdayTotal, sub: 'Customers to ask', Icon: UserPlus, tile: 'bg-red-100 text-red-600' },
+        ].map((c) => (
+          <div key={c.label} className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
+              <p className="mt-1.5 text-xl font-black text-black">{c.value}</p>
+              <p className="text-[10px] font-semibold text-black/50">{c.sub}</p>
+            </div>
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black/5 ${c.tile}`}><c.Icon size={18} /></div>
+          </div>
+        ))}
+      </div>
+
       {/* Sub tabs */}
-      <div className="flex items-center gap-6 border-b border-gray-200">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
+        <span className="px-2 text-[9px] font-black uppercase tracking-wider text-black">View:</span>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -421,8 +441,8 @@ export const BirthdayPanel: React.FC = () => {
               setSubTab(t.id)
               setSearch('')
             }}
-            className={`pb-2.5 -mb-px text-sm font-bold border-b-2 cursor-pointer transition-colors ${
-              subTab === t.id ? 'border-[#0A0A0A] text-[#0A0A0A]' : 'border-transparent text-gray-500 hover:text-gray-800'
+            className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all ${
+              subTab === t.id ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'
             }`}
           >
             {t.label}

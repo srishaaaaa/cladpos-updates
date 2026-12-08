@@ -1,7 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { formatCurrency } from '../lib/retail'
-
-const COUPON_COLUMNS = 'id, code, percentage, is_active, expiry_date, usage_limit, usage_count, min_order_value'
+import { couponShareService } from './couponShareService'
 
 export type AppliedCoupon = {
   code: string
@@ -12,6 +11,7 @@ export type AppliedCoupon = {
 export async function validateCoupon(
   rawCode: string,
   subtotal: number,
+  phone = '',
 ): Promise<{ data: AppliedCoupon | null; error: string | null }> {
   const code = rawCode.trim().toUpperCase()
 
@@ -22,7 +22,7 @@ export async function validateCoupon(
   try {
     const { data, error: dbErr } = await supabase
       .from('coupons')
-      .select(COUPON_COLUMNS)
+      .select('*')
       .eq('is_active', true)
       .ilike('code', code)
       .single()
@@ -45,6 +45,9 @@ export async function validateCoupon(
         error: `Minimum order of ${formatCurrency(Number(data.min_order_value))} required`,
       }
     }
+
+    const notAllowed = await couponShareService.sentOnlyError(data, phone)
+    if (notAllowed) return { data: null, error: notAllowed }
 
     const discount = Math.round((subtotal * Number(data.percentage) / 100) * 100) / 100
     return {

@@ -46,6 +46,7 @@ import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type
 import { waLink } from '../lib/membershipMessages'
 import { unwrap } from '../lib/actionResult'
 import { BRAND_EN } from '../lib/brand'
+import { couponShareService } from '../services/couponShareService'
 import { UpiPaymentPanel } from '../components/pos/UpiPaymentPanel'
 import { UpiCollect } from '../components/common/UpiCollect'
 import { upiChannelLabel } from '../lib/upiQr'
@@ -992,6 +993,16 @@ export default function Pos(props: PosProps = {}) {
     searchRef.current?.focus()
   }
 
+  // a "sent only" coupon is dropped if the mobile number on the bill changes
+  const [couponLockPhone, setCouponLockPhone] = useState('')
+  useEffect(() => {
+    if (appliedCoupon && couponLockPhone && normalizePhone(customer.phone || '') !== couponLockPhone) {
+      setAppliedCoupon(null)
+      setCouponLockPhone('')
+      setCouponError('Coupon removed: it belongs to a different mobile number')
+    }
+  }, [appliedCoupon, couponLockPhone, customer.phone])
+
   const applyCoupon = async (overrideCode?: string) => {
     const code = (typeof overrideCode === 'string' ? overrideCode : couponInput).trim().toUpperCase()
     if (!code) { setCouponError('Enter a coupon code'); return }
@@ -1032,6 +1043,13 @@ export default function Pos(props: PosProps = {}) {
         setCouponError(`Minimum order of ${formatCurrency(Number(data.min_order_value))} required`)
         return
       }
+
+      const notAllowed = await couponShareService.sentOnlyError(data, customer.phone)
+      if (notAllowed) {
+        setCouponError(notAllowed)
+        return
+      }
+      setCouponLockPhone(data.sent_only ? normalizePhone(customer.phone) || '' : '')
 
       setAppliedCoupon({ code: String(data.code), percentage: Number(data.percentage), minOrderValue: Number(data.min_order_value || 0), discount: Number(data.discount || 0) })
     } catch {

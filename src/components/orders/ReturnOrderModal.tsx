@@ -267,7 +267,7 @@ export const ReturnOrderModal: React.FC<{
       {!nothingLeft && (
         <>
           <Section title={isExchange ? 'New bill options' : 'Refund options'}>
-            <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} />
+            <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} phone={order.phone || ''} />
           </Section>
 
           <Section title="Summary" tone="soft">

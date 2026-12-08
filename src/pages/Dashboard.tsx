@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef, type FormEvent } from 'react'
 import {
-  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard,
-  Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown,
-  Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy,
-  MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt,
-  SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star,
+  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus,
 } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
@@ -107,6 +103,7 @@ type DashboardOrder = {
 }
 type DashboardOrderItem = { order_id: string; product_name: string; category?: string; quantity: number; line_total: number; is_manual?: boolean | null }
 type DashboardCoupon = {
+  sent_only?: boolean
   id: number
   code: string
   percentage: number
@@ -273,7 +270,9 @@ export default function Dashboard() {
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false)
   const [openCategoryMenuId, setOpenCategoryMenuId] = useState<string | number | null>(null)
   const [coupons, setCoupons] = useState<DashboardCoupon[]>([])
-  const [couponForm, setCouponForm] = useState({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '' })
+  const [couponListFilter, setCouponListFilter] = useState<'all' | 'everyone' | 'sent_only'>('all')
+  const [couponSearch, setCouponSearch] = useState('')
+  const [couponForm, setCouponForm] = useState({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
   const [couponSaveError, setCouponSaveError] = useState('')
   const [couponSaveSuccess, setCouponSaveSuccess] = useState('')
   const [editingCouponId, setEditingCouponId] = useState<number | null>(null)
@@ -1328,6 +1327,8 @@ export default function Dashboard() {
       expiry_date: couponForm.expiry_date || null,
       usage_limit: couponForm.usage_limit ? toNumber(couponForm.usage_limit, 0) : null,
       min_order_value: toNumber(couponForm.min_order_value, 0),
+      // left out until migration 0042 adds the column, unless it is switched on
+      ...(couponForm.sent_only || coupons.some(c => 'sent_only' in c) ? { sent_only: couponForm.sent_only } : {}),
       // only touch image_url when there is one (or we are clearing one), so saving still works before the migration is run
       ...(couponImageUrl || coupons.find(c => c.id === editingCouponId)?.image_url ? { image_url: couponImageUrl || null } : {}),
     }
@@ -1343,13 +1344,15 @@ export default function Dashboard() {
     }
     if (error) {
       const msg = (error as { message?: string }).message || 'Failed to save coupon'
-      if (msg.toLowerCase().includes('row-level security')) {
+      if (msg.includes('sent_only')) {
+        setCouponSaveError('Run the database update 0042 first, then "only for customers it is sent to" will work.')
+      } else if (msg.toLowerCase().includes('row-level security')) {
         setCouponSaveError('Coupon save was blocked by Supabase RLS. Confirm your user has the admin role.')
       } else {
         setCouponSaveError(msg.includes('unique') || msg.includes('duplicate') ? `Coupon code "${code}" already exists` : msg)
       }
     } else {
-      setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '' })
+      setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
       setCouponImageUrl('')
       setEditingCouponId(null)
       setCouponSaveSuccess(editingCouponId !== null ? 'Coupon updated!' : 'Coupon created!')
@@ -1365,6 +1368,7 @@ export default function Dashboard() {
       expiry_date: coupon.expiry_date ? coupon.expiry_date.slice(0, 10) : '',
       usage_limit: coupon.usage_limit !== null ? String(coupon.usage_limit) : '',
       min_order_value: coupon.min_order_value ? String(coupon.min_order_value) : '',
+      sent_only: !!coupon.sent_only,
     })
     setCouponImageUrl(coupon.image_url || '')
     setCouponSaveError('')
@@ -1374,7 +1378,7 @@ export default function Dashboard() {
   const cancelEditCoupon = () => {
     setEditingCouponId(null)
     setCouponImageUrl('')
-    setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '' })
+    setCouponForm({ code: '', percentage: 10, expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false })
     setCouponSaveError('')
     setCouponSaveSuccess('')
   }
@@ -3501,7 +3505,7 @@ export default function Dashboard() {
 
         {/* ── INVENTORY & BARCODES TAB ── */}
         {tab === 'inventory' && (
-          <div className="p-2 sm:p-4">
+          <div>
             <InventoryTable />
           </div>
         )}
@@ -4294,55 +4298,21 @@ export default function Dashboard() {
               </button>
             </div>
 
-            {/* Stat Cards matching POS Analytics */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {/* Card 1: Total Coupons */}
-              <div className="bg-white rounded-card border border-borderLight p-5 shadow-soft flex flex-col justify-between hover:shadow-md transition-shadow">
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <p className="text-[11px] font-bold text-[#111111] uppercase tracking-wider">Total Coupons</p>
-                    <div className="w-8 h-8 rounded-full bg-accent-soft border border-accent-light flex items-center justify-center text-accent-dark shrink-0">
-                      <Tag size={15} />
-                    </div>
+              {[
+                { label: 'Total Coupons', value: coupons.length, sub: 'Configured promotional codes', Icon: Tag, tile: 'bg-accent/15 text-accent-dark' },
+                { label: 'Active Coupons', value: coupons.filter(c => c.is_active).length, sub: 'Live & ready at POS checkout', Icon: CheckCircle2, tile: 'bg-green-100 text-green-600' },
+                { label: 'Total Redemptions', value: coupons.reduce((acc, c) => acc + (c.usage_count || 0), 0), sub: 'Total customer discount usages', Icon: Percent, tile: 'bg-blue-100 text-blue-600' },
+              ].map(c => (
+                <div key={c.label} className="flex items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
+                    <p className="mt-1.5 text-xl font-black text-black">{c.value}</p>
+                    <p className="text-[10px] font-semibold text-black/50">{c.sub}</p>
                   </div>
-                  <p className="text-[24px] font-black leading-tight text-[#111111] mb-1">
-                    {coupons.length}
-                  </p>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black/5 ${c.tile}`}><c.Icon size={18} /></div>
                 </div>
-                <p className="text-[12px] text-[#6B7280] leading-snug">Configured promotional codes</p>
-              </div>
-
-              {/* Card 2: Active Coupons */}
-              <div className="bg-white rounded-card border border-borderLight p-5 shadow-soft flex flex-col justify-between hover:shadow-md transition-shadow">
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <p className="text-[11px] font-bold text-[#111111] uppercase tracking-wider">Active Coupons</p>
-                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <CheckCircle2 size={15} />
-                    </div>
-                  </div>
-                  <p className="text-[24px] font-black leading-tight text-emerald-600 mb-1">
-                    {coupons.filter(c => c.is_active).length}
-                  </p>
-                </div>
-                <p className="text-[12px] text-[#6B7280] leading-snug">Live & ready at POS checkout</p>
-              </div>
-
-              {/* Card 3: Total Used */}
-              <div className="bg-white rounded-card border border-borderLight p-5 shadow-soft flex flex-col justify-between hover:shadow-md transition-shadow">
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <p className="text-[11px] font-bold text-[#111111] uppercase tracking-wider">Total Redemptions</p>
-                    <div className="w-8 h-8 rounded-full bg-[#0A0A0A] text-accent border border-accent/40 flex items-center justify-center shrink-0">
-                      <Percent size={15} />
-                    </div>
-                  </div>
-                  <p className="text-[24px] font-black leading-tight text-[#111111] mb-1">
-                    {coupons.reduce((acc, c) => acc + (c.usage_count || 0), 0)}
-                  </p>
-                </div>
-                <p className="text-[12px] text-[#6B7280] leading-snug">Total customer discount usages</p>
-              </div>
+              ))}
             </div>
 
             {/* Subtotal notice banner */}
@@ -4352,19 +4322,15 @@ export default function Dashboard() {
             </div>
 
             {/* Main Form & Catalog Columns */}
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
               {/* Form Card */}
-              <form onSubmit={saveCoupon} className="bg-white rounded-card border border-borderLight p-6 shadow-soft space-y-4 flex flex-col justify-between">
+              <form onSubmit={saveCoupon} className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-gray-100">
-                    <div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#0A0A0A] text-accent border border-accent/30 text-[10px] font-black uppercase tracking-wider">
-                        {editingCouponId !== null ? 'EDIT MODE' : 'NEW COUPON'}
-                      </span>
-                      <h3 className="mt-1.5 text-[18px] font-black text-[#111111]">
-                        {editingCouponId !== null ? l('Edit Coupon', 'கூப்பனை திருத்து') : l('Create Coupon', 'புதிய கூப்பன்')}
-                      </h3>
-                    </div>
+                    <h3 className="flex items-center gap-2 text-base font-black text-black">
+                      {editingCouponId !== null ? <Edit2 size={16} /> : <Plus size={17} />}
+                      {editingCouponId !== null ? l('Edit Coupon', 'கூப்பனை திருத்து') : l('New Coupon', 'புதிய கூப்பன்')}
+                    </h3>
                     {editingCouponId !== null && (
                       <button
                         type="button"
@@ -4496,6 +4462,22 @@ export default function Dashboard() {
                   )}
                 </div>
 
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={couponForm.sent_only}
+                  onClick={() => setCouponForm(f => ({ ...f, sent_only: !f.sent_only }))}
+                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-black/10 bg-white px-4 py-3 text-left cursor-pointer hover:bg-gray-50"
+                >
+                  <span>
+                    <span className="block text-xs font-black text-black">Only for customers it&apos;s sent to</span>
+                    <span className="mt-0.5 block text-[11px] font-medium text-black/60">Works only for the mobile numbers you send it to from this page.</span>
+                  </span>
+                  <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${couponForm.sent_only ? 'bg-accent-dark' : 'bg-gray-300'}`}>
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${couponForm.sent_only ? 'left-[22px]' : 'left-0.5'}`} />
+                  </span>
+                </button>
+
                 <div className="pt-2">
                   <button
                     type="submit"
@@ -4508,7 +4490,7 @@ export default function Dashboard() {
               </form>
 
               {/* Coupons List Card */}
-              <div className="bg-white rounded-card border border-borderLight p-6 shadow-soft flex flex-col">
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm flex flex-col">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-[18px] font-black text-[#111111]">
@@ -4518,13 +4500,24 @@ export default function Dashboard() {
                       {coupons.length}
                     </span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent-light text-accent-dark text-[10px] font-black uppercase tracking-wider">
-                    {l('Admin Only', 'அட்மின் மட்டும்')}
-                  </span>
+                </div>
+
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {([['all', 'All'], ['everyone', 'Everyone'], ['sent_only', 'Sent only']] as const).map(([key, label]) => (
+                    <button key={key} type="button" onClick={() => setCouponListFilter(key)}
+                      className={`rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${couponListFilter === key ? 'border-accent-dark bg-accent-dark text-white' : 'border-black/10 bg-white text-black hover:bg-black/5'}`}>
+                      {label} {key === 'all' ? coupons.length : coupons.filter(c => !!c.sent_only === (key === 'sent_only')).length}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative mb-4">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/50" />
+                  <input value={couponSearch} onChange={e => setCouponSearch(e.target.value)} placeholder="Search coupons by code..."
+                    className="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-xs font-semibold text-black outline-none focus:border-accent" />
                 </div>
 
                 <div className="space-y-3 max-h-[34rem] overflow-y-auto pr-1">
-                  {coupons.map((coupon) => {
+                  {coupons.filter(c => (couponListFilter === 'all' || !!c.sent_only === (couponListFilter === 'sent_only')) && c.code.toUpperCase().includes(couponSearch.trim().toUpperCase())).map((coupon) => {
                     const isExpired = coupon.expiry_date ? new Date(coupon.expiry_date) < new Date() : false
                     const isExhausted = coupon.usage_limit !== null && coupon.usage_count >= coupon.usage_limit
                     const isEditing = editingCouponId === coupon.id
@@ -4578,6 +4571,12 @@ export default function Dashboard() {
                           </div>
 
                           <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            {coupon.sent_only ? (
+                              <span title="Only works for numbers you send it to with the Send button"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-amber-700">
+                                <Lock size={13} /> Sent only
+                              </span>
+                            ) : (
                             <button
                               type="button"
                               onClick={() => setBulkCouponTarget(coupon)}
@@ -4586,6 +4585,7 @@ export default function Dashboard() {
                             >
                               <MessageCircle size={13} /> Everyone
                             </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setSendCouponTarget(coupon)}

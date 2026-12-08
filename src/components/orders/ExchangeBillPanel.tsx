@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/retail'
+import { couponShareService } from '../../services/couponShareService'
 import { computeBill, type ExchangeBillState } from '../../lib/exchangeBill'
 
 const labelCls = 'mb-1 flex h-5 items-center text-[10px] font-black text-[#0A0A0A] tracking-wider uppercase'
@@ -15,7 +16,9 @@ export const ExchangeBillPanel: React.FC<{
   onChange: (next: ExchangeBillState) => void
   /** refund mode: delivery is deducted from the refund */
   refund?: boolean
-}> = ({ subtotal, state, onChange, refund = false }) => {
+  /** customer's mobile number, for coupons limited to the people they were sent to */
+  phone?: string
+}> = ({ subtotal, state, onChange, refund = false, phone = '' }) => {
   const [couponInput, setCouponInput] = useState('')
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
@@ -34,6 +37,8 @@ export const ExchangeBillPanel: React.FC<{
       if (data.expiry_date && new Date(data.expiry_date) < new Date()) return setCouponError('This coupon has expired')
       if (data.usage_limit && data.usage_count >= data.usage_limit) return setCouponError('Coupon usage limit has been reached')
       if (data.min_order_value && subtotal < Number(data.min_order_value)) return setCouponError(`Minimum order of ${formatCurrency(Number(data.min_order_value))} required`)
+      const notAllowed = await couponShareService.sentOnlyError(data, phone)
+      if (notAllowed) return setCouponError(notAllowed)
       set({ coupon: { code: String(data.code), percentage: Number(data.percentage) || 0, minOrderValue: Number(data.min_order_value || 0), discount: Number(data.discount || 0) } })
     } catch {
       setCouponError('Failed to validate coupon. Try again.')

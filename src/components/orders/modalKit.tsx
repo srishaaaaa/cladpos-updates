@@ -23,13 +23,13 @@ export const ModalFrame: React.FC<{
   createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-5xl max-h-[94dvh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-accent-light">
-        <div className="shrink-0 h-11 px-4 border-b border-gray-100 bg-accent-soft flex items-center justify-between gap-3">
+      <div className="relative z-10 w-full max-w-5xl max-h-[94dvh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-black/10">
+        <div className="shrink-0 h-14 px-4 border-b border-black/10 bg-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0 text-accent">
             {icon}
-            <h3 className="text-sm font-black text-[#0A0A0A] truncate">{title}</h3>
+            <h3 className="text-base font-black tracking-tight text-black truncate">{title}</h3>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center cursor-pointer text-[#0A0A0A]">
+          <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 shrink-0 rounded-xl border border-black/10 bg-white hover:bg-accent-dark hover:border-accent-dark hover:text-white flex items-center justify-center cursor-pointer text-black transition-colors">
             <X size={15} />
           </button>
         </div>

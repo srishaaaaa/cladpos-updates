@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { couponShareService } from '../services/couponShareService'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Printer, Search, Trash2, X } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
@@ -66,7 +67,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; percentage: number } | null>(null)
   const [couponError, setCouponError] = useState('')
-  const [availableCoupons, setAvailableCoupons] = useState<{ code: string; percentage: number }[]>([])
+  const [availableCoupons, setAvailableCoupons] = useState<{ id: number; code: string; percentage: number; sent_only?: boolean }[]>([])
   const [manualDiscount, setManualDiscount] = useState('')
   const [manualDiscountType, setManualDiscountType] = useState<'rm' | '%'>('rm')
 
@@ -86,14 +87,16 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   // Fetch active coupons for the payment modal
   useEffect(() => {
     if (!isSupabaseConfigured) return
-    supabase.from('coupons').select('code, percentage').eq('is_active', true)
-      .then(({ data }) => { if (data) setAvailableCoupons(data as { code: string; percentage: number }[]) })
+    supabase.from('coupons').select('*').eq('is_active', true)
+      .then(({ data }) => { if (data) setAvailableCoupons(data as { id: number; code: string; percentage: number; sent_only?: boolean }[]) })
   }, [])
 
-  const applyCoupon = () => {
+  const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase()
     const found = availableCoupons.find(c => c.code.toUpperCase() === code)
     if (!found) { setCouponError('Invalid or inactive coupon code.'); return }
+    const notAllowed = await couponShareService.sentOnlyError(found, paymentOrder?.phone || '')
+    if (notAllowed) { setCouponError(notAllowed); return }
     setAppliedCoupon(found)
     setCouponError('')
   }

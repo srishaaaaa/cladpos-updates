@@ -17,7 +17,7 @@ import { UpiQrCard } from '../common/UpiQrCard'
 import { BRAND_EN } from '../../lib/brand'
 
 const card = 'bg-white rounded-2xl border border-gray-200 shadow-sm p-4'
-const heading = 'flex items-center gap-2 text-[11px] font-black tracking-[0.16em] text-[#0A0A0A] uppercase'
+const heading = 'flex items-center gap-2.5 text-base font-black text-black [&>svg]:text-accent-dark'
 const label = 'block text-[10px] font-black tracking-[0.12em] text-gray-700 uppercase mb-1'
 
 // ───────────────────────── Appearance ─────────────────────────
@@ -45,7 +45,7 @@ const AppearanceCard: React.FC = () => {
   return (
     <div className={card}>
       <h3 className={heading}><Palette size={15} /> Appearance</h3>
-      <p className="mt-2 text-sm text-gray-600">One accent colour drives the whole app: POS, order pages, invoices, receipts and PDFs. The colours below suit the black and gold look.</p>
+      <p className="mt-0.5 text-[11px] font-medium text-black/60">One accent colour drives the whole app: POS, order pages, invoices, receipts and PDFs. The colours below suit the black and gold look.</p>
 
       {ACCENT_PALETTE.map((group) => (
         <div key={group.title} className="mt-5">
@@ -123,7 +123,7 @@ const StockAlertsCard: React.FC = () => {
   return (
     <div className={card}>
       <h3 className={heading}><Bell size={15} /> Stock alerts</h3>
-      <p className="mt-2 text-sm text-gray-600">Choose how this device warns you when products run low or go out of stock.</p>
+      <p className="mt-0.5 text-[11px] font-medium text-black/60">Choose how this device warns you when products run low or go out of stock.</p>
 
       <div className="mt-3 rounded-xl border border-gray-200 px-3 py-2.5 flex items-center gap-3">
         <span className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0"><Bell size={18} /></span>
@@ -198,7 +198,7 @@ const MembershipFeeAlertCard: React.FC = () => {
   return (
     <div className={card}>
       <h3 className={heading}><IdCard size={15} /> Membership fee alert</h3>
-      <p className="mt-2 text-sm text-gray-600">For membership fees marked &ldquo;Pending&rdquo; with a pay-by date.</p>
+      <p className="mt-0.5 text-[11px] font-medium text-black/60">For membership fees marked &ldquo;Pending&rdquo; with a pay-by date.</p>
       {!ms ? (
         <p className="mt-3 rounded-xl bg-accent-soft px-3 py-3 text-xs text-gray-600">Loading… (if this stays, run the membership SQL in Supabase first).</p>
       ) : (
@@ -261,7 +261,7 @@ const UpiCard: React.FC = () => {
   return (
     <div className={card}>
       <h3 className={heading}><QrCode size={15} /> UPI payments</h3>
-      <p className="mt-2 text-sm text-gray-600">Shows a QR the customer scans with any UPI app, on the billing screen and when collecting a membership fee.</p>
+      <p className="mt-0.5 text-[11px] font-medium text-black/60">Shows a QR the customer scans with any UPI app, on the billing screen and when collecting a membership fee.</p>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
         <div className="sm:col-span-2">
           <label className={label}>UPI ID</label>

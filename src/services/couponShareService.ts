@@ -29,6 +29,15 @@ export const couponShareService = {
     return new Set((data as { phone: string }[]).map((r) => r.phone))
   },
 
+  /** Why this number may not use the coupon, or null when it may. */
+  async sentOnlyError(coupon: { id: number; sent_only?: boolean | null }, phone: string): Promise<string | null> {
+    if (!coupon.sent_only) return null
+    const normalized = normalizePhone(phone || '')
+    if (!normalized) return 'This coupon is only for customers it was sent to. Enter their mobile number first.'
+    const sent = await this.listSentPhones(coupon.id)
+    return sent.has(normalized) ? null : 'This coupon was not sent to this mobile number'
+  },
+
   async recordSend(couponId: number, phone: string, name: string): Promise<void> {
     if (!isSupabaseConfigured) return
     const normalized = normalizePhone(phone)

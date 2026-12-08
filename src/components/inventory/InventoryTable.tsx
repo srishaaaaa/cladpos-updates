@@ -1,20 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import {
-  Search,
-  SlidersHorizontal,
-  Printer,
-  History,
-  AlertTriangle,
-  Package,
-  Layers,
-  RefreshCw,
-  BarChart3,
-  Tag,
-  PackagePlus,
-  Box,
-  Edit2,
-  Trash2,
-} from 'lucide-react'
+import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, BarChart3, Tag, Box, Boxes, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { inventoryService, type InventoryStockItem } from '../../services/inventoryService'
 import { CreateBarcodeModal } from '../barcode/CreateBarcodeModal'
 import { BarcodePrintModal } from '../barcode/BarcodePrintModal'
@@ -41,6 +27,9 @@ export const InventoryTable: React.FC = () => {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [filterStatus, setFilterStatus] = useState<'all' | 'in_stock' | 'low' | 'out'>('all')
+  const [filterCategory, setFilterCategory] = useState('all')
+  const [filterBarcode, setFilterBarcode] = useState<'all' | 'with' | 'without'>('all')
+  const navigate = useNavigate()
 
   // Modals state
   const [showReceiveModal, setShowReceiveModal] = useState(false)
@@ -119,6 +108,9 @@ export const InventoryTable: React.FC = () => {
       (item.category && item.category.toLowerCase().includes(q))
 
     if (!matchesSearch) return false
+    if (filterCategory !== 'all' && (item.category || 'General') !== filterCategory) return false
+    if (filterBarcode === 'with' && !item.barcode) return false
+    if (filterBarcode === 'without' && item.barcode) return false
 
     const threshold = item.low_stock_threshold || 5
     if (filterStatus === 'out') return item.stock <= 0
@@ -129,12 +121,35 @@ export const InventoryTable: React.FC = () => {
   })
 
   // Summary Metrics
-  const totalSkus = items.length
   const totalUnits = items.reduce((sum, i) => sum + i.stock, 0)
   const outOfStockCount = items.filter((i) => i.stock <= 0).length
-  const lowStockCount = items.filter((i) => i.stock <= (i.low_stock_threshold || 5)).length
-  const inStockCount = items.filter((i) => i.stock > (i.low_stock_threshold || 5)).length
+  const lowItems = items.filter((i) => i.stock <= (i.low_stock_threshold || 5))
   const totalValuation = items.reduce((sum, i) => sum + i.stock * i.price, 0)
+  const categoryNames = Array.from(new Set(items.map((i) => i.category || 'General'))).sort()
+  const productCount = new Set(items.map((i) => i.product_id)).size
+
+  const exportCsv = () => {
+    const cell = (v: unknown) => {
+      let t = String(v ?? '')
+      if (/^[=+\-@]/.test(t)) t = `'${t}` // keep a spreadsheet from reading a name as a formula
+      return `"${t.replace(/"/g, '""')}"`
+    }
+    const rows = [
+      ['Product', 'Size', 'Category', 'Barcode', 'Stock', 'Selling Price', 'Stock Value'],
+      ...filtered.map((i) => [i.name, i.variant_name || '', i.category || 'General', i.barcode || '', i.stock, i.price, i.stock * i.price]),
+    ]
+    const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  const lineBtn = 'inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-black/10 bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-black hover:border-accent-dark hover:text-accent-dark transition-colors cursor-pointer'
+  const fieldLabel = 'block text-[9px] font-black uppercase tracking-wider text-black mb-1.5'
+  const field = 'w-full bg-white border border-black/10 rounded-xl px-3 py-2.5 text-xs font-semibold text-black focus:outline-none focus:border-accent'
+  const th = 'px-4 py-4 text-[11px] font-black text-black uppercase tracking-wider'
 
   interface ProductOptionType {
     id: number
@@ -189,201 +204,139 @@ export const InventoryTable: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* NAVIGATION / HEADER */}
-      <div className="bg-white border border-accent-light rounded-2xl p-2 sm:p-2.5 shadow-sm flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className="flex-1 min-w-0 overflow-x-auto hide-scrollbar">
-            <div className="flex items-center gap-1.5 p-1 bg-accent-soft border border-gray-200 rounded-xl w-max">
-              <button
-                type="button"
-                onClick={() => setActiveTab('stock')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'stock'
-                    ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                    : 'text-gray-600 hover:text-black hover:bg-gray-100'
-                }`}
-              >
-                <Box size={14} /> Stock Management
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">Inventory</h2>
+          <p className="text-xs text-black/70 font-semibold mt-1">Products, stock levels and categories in one place.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
+            <span className="text-[9px] font-black text-black uppercase tracking-wider px-2">View:</span>
+            {([['stock', 'Products & Stock', Box], ['analytics', 'Analytics & Reports', BarChart3]] as const).map(([key, label, Icon]) => (
+              <button key={key} type="button" onClick={() => setActiveTab(key)}
+                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${activeTab === key ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
+                <Icon size={14} /> {label}
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('products')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'products'
-                    ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                    : 'text-gray-600 hover:text-black hover:bg-gray-100'
-                }`}
-              >
-                <Package size={14} /> Add / Edit Products
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('categories')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'categories'
-                    ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                    : 'text-gray-600 hover:text-black hover:bg-gray-100'
-                }`}
-              >
-                <Tag size={14} /> Categories
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('analytics')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  activeTab === 'analytics'
-                    ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                    : 'text-gray-600 hover:text-black hover:bg-gray-100'
-                }`}
-              >
-                <BarChart3 size={14} /> Analytics &amp; Reports
-              </button>
-            </div>
+            ))}
           </div>
-          {/* Add Barcode: right-of-tabs on sm+, hidden on xs (Row 2 below handles xs) */}
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2.5">
+          <button type="button" onClick={exportCsv} disabled={filtered.length === 0}
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40">
+            <Download size={15} /> Export CSV
+          </button>
           {role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => { setSelectedForReceive(null); setShowReceiveModal(true) }}
-              className="hidden sm:flex shrink-0 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black hover:bg-[#1A1A1A] transition-all shadow-md items-center gap-2 cursor-pointer whitespace-nowrap"
-              title="Generate &amp; print barcodes for items"
-            >
-              <Printer size={15} /> Add Barcode
+            <button type="button" onClick={() => { setSelectedForReceive(null); setShowReceiveModal(true) }} className={lineBtn} title="Generate &amp; print barcodes for items">
+              <Printer size={15} /> Barcode
             </button>
           )}
-        </div>
-        {/* Row 2: mobile only (< sm), admin only */}
-        {role === 'admin' && (
-          <button
-            type="button"
-            onClick={() => { setSelectedForReceive(null); setShowReceiveModal(true) }}
-            className="sm:hidden w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-black hover:bg-[#1A1A1A] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
-            title="Generate &amp; print barcodes for items"
-          >
-            <Printer size={15} /> Add Barcode
+          <button type="button" onClick={() => setActiveTab('categories')} aria-pressed={activeTab === 'categories'} className={lineBtn}>
+            <Tag size={15} /> Categories
           </button>
-        )}
+          {role === 'admin' && (
+            <button type="button" onClick={() => navigate('/dashboard?tab=settings')} className={lineBtn}>
+              <Bell size={15} /> Stock Alert
+            </button>
+          )}
+          <button type="button" onClick={() => { setEditProductId(null); setActiveTab('products') }}
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-accent-dark px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-white hover:brightness-90 cursor-pointer">
+            <Plus size={15} /> Add Product
+          </button>
+        </div>
       </div>
+
+      {(activeTab === 'products' || activeTab === 'categories') && (
+        <button type="button" onClick={() => setActiveTab('stock')} className={lineBtn}>
+          <ArrowLeft size={15} /> Back to products
+        </button>
+      )}
 
       {/* TAB 1: STOCK MANAGEMENT VIEW */}
       {activeTab === 'stock' && (
-        <div className="space-y-6 animate-in fade-in duration-150">
-          {/* Top KPI Metrics Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#0A0A0A] text-accent flex items-center justify-center font-black">
-                <Layers size={20} />
+        <div className="space-y-5 animate-in fade-in duration-150">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[
+              { label: 'Products', value: String(productCount), sub: `${categoryNames.length} categories`, Icon: Boxes, tile: 'bg-accent/15 text-accent-dark' },
+              { label: 'Units In Stock', value: totalUnits.toLocaleString('en-IN'), sub: 'Across all products', Icon: Package, tile: 'bg-blue-100 text-blue-600' },
+              { label: 'Stock Value', value: formatCurrency(totalValuation), sub: 'At selling price', Icon: IndianRupee, tile: 'bg-green-100 text-green-600' },
+              { label: 'Need Restock', value: String(lowItems.length), sub: outOfStockCount > 0 ? `${outOfStockCount} out of stock` : 'Low or out of stock', Icon: AlertTriangle, tile: 'bg-red-100 text-red-600' },
+            ].map((c) => (
+              <div key={c.label} className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-accent-dark">{c.label}</p>
+                  <p className="mt-1.5 truncate text-xl font-black text-black">{c.value}</p>
+                  <p className="text-[10px] font-semibold text-black/50">{c.sub}</p>
+                </div>
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black/5 ${c.tile}`}><c.Icon size={18} /></div>
               </div>
-              <div>
-                <div className="text-[10px] font-bold text-gray-500">Total SKUs</div>
-                <div className="text-xl font-black text-black">{totalSkus}</div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-black">
-                <Package size={20} />
-              </div>
-              <div>
-                <div className="text-[10px] font-bold text-gray-500">Total Stock</div>
-                <div className="text-xl font-black text-emerald-700">{totalUnits} Units</div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-black">
-                <AlertTriangle size={20} />
-              </div>
-              <div>
-                <div className="text-[10px] font-bold text-gray-500">Low Stock Items</div>
-                <div className="text-xl font-black text-amber-700">{lowStockCount}</div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-accent-soft text-[#0A0A0A] border border-accent-light flex items-center justify-center font-black text-sm">
-                ₹
-              </div>
-              <div>
-                <div className="text-[10px] font-bold text-gray-500">Stock Valuation</div>
-                <div className="text-lg font-black text-[#0A0A0A]">{formatCurrency(totalValuation)}</div>
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Toolbar & Filter Chips */}
-          <div className="bg-white border border-accent-light rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Search */}
-            <div className="relative flex-1 max-w-md">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search SKU name, variant, barcode, category..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 sm:py-2.5 rounded-xl border border-gray-300 bg-accent-soft text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-[#0A0A0A] focus:bg-white"
-              />
+          {lowItems.length > 0 && (
+            <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-100 to-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><AlertTriangle size={16} /></span>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-amber-900">
+                    {lowItems.length} item{lowItems.length === 1 ? '' : 's'} need restocking
+                    {outOfStockCount > 0 && <span className="text-red-700"> · {outOfStockCount} out of stock</span>}
+                  </p>
+                  <p className="text-[11px] font-semibold text-amber-800">
+                    {lowItems.slice(0, 4).map((i) => `${i.name}${i.variant_name ? ` ${i.variant_name}` : ''} (${i.stock})`).join(', ')}
+                    {lowItems.length > 4 ? ` +${lowItems.length - 4} more` : ''}
+                  </p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setFilterStatus((v) => (v === 'low' ? 'all' : 'low'))}
+                className="text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-xl bg-accent-dark text-white cursor-pointer">
+                {filterStatus === 'low' ? 'Show all products' : 'Show low stock only'}
+              </button>
             </div>
+          )}
 
-            {/* Filter Chips & Refresh */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setFilterStatus('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  filterStatus === 'all'
-                    ? 'bg-[#0A0A0A] text-accent shadow-xs'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                All ({items.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('in_stock')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  filterStatus === 'in_stock'
-                    ? 'bg-emerald-800 text-white shadow-xs'
-                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                }`}
-              >
-                In Stock ({inStockCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('low')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  filterStatus === 'low'
-                    ? 'bg-amber-800 text-white shadow-xs'
-                    : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
-                }`}
-              >
-                Low Stock ({lowStockCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('out')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  filterStatus === 'out'
-                    ? 'bg-red-800 text-white shadow-xs'
-                    : 'bg-red-50 text-red-800 border border-red-200 hover:bg-red-100'
-                }`}
-              >
-                Out of Stock ({outOfStockCount})
-              </button>
-              <button
-                type="button"
-                onClick={loadData}
-                className="p-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-                title="Refresh stock list"
-              >
+          <div className="bg-white border border-black/10 rounded-2xl p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <label className="block">
+              <span className={fieldLabel}>Search Product</span>
+              <span className="relative block">
+                <Search size={15} className="text-black/50 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, size, barcode..." className={`${field} pl-9`} />
+              </span>
+            </label>
+            <label className="block">
+              <span className={fieldLabel}>Category</span>
+              <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className={`${field} cursor-pointer`}>
+                <option value="all">All Categories</option>
+                {categoryNames.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className={fieldLabel}>Stock Status</span>
+              <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as typeof filterStatus)} className={`${field} cursor-pointer`}>
+                <option value="all">All</option>
+                <option value="in_stock">In Stock</option>
+                <option value="low">Low Stock</option>
+                <option value="out">Out of Stock</option>
+              </select>
+            </label>
+            <div className="flex items-end gap-2">
+              <label className="block flex-1 min-w-0">
+                <span className={fieldLabel}>Barcode</span>
+                <select value={filterBarcode} onChange={(e) => setFilterBarcode(e.target.value as typeof filterBarcode)} className={`${field} cursor-pointer`}>
+                  <option value="all">All</option>
+                  <option value="with">With barcode</option>
+                  <option value="without">Without barcode</option>
+                </select>
+              </label>
+              <button type="button" onClick={loadData} title="Refresh stock list"
+                className="h-10 w-10 shrink-0 rounded-xl border border-black/10 bg-white flex items-center justify-center text-black cursor-pointer">
                 <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
 
           {/* Stock Table & Mobile Cards */}
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-sm">
             {loading ? (
               <div className="p-16 text-center text-gray-400 font-bold text-xs flex flex-col items-center justify-center">
                 <RefreshCw size={24} className="animate-spin text-accent mb-2" />
@@ -397,82 +350,67 @@ export const InventoryTable: React.FC = () => {
               <>
                 {/* UNIFIED TABLE VIEW (Preserved on both mobile and laptop with horizontal scroll) */}
                 <div className="overflow-x-auto w-full">
-                  <table className="w-full min-w-[860px] text-left text-xs border-collapse whitespace-nowrap">
-                    <thead className="bg-accent-soft border-b border-gray-200 text-xs font-bold text-gray-700 select-none">
+                  <table className="w-full min-w-[960px] text-left text-xs border-collapse whitespace-nowrap">
+                    <thead className="border-b border-black/10 select-none">
                       <tr>
-                        <th className="py-3.5 px-4 text-left min-w-[220px] whitespace-nowrap">Product &amp; Variant SKU</th>
-                        <th className="py-3.5 px-4 text-left w-[140px] whitespace-nowrap">Barcode</th>
-                        <th className="py-3.5 px-4 text-left w-[130px] whitespace-nowrap">Category</th>
-                        <th className="py-3.5 px-4 text-center w-[130px] whitespace-nowrap">Stock Level</th>
-                        <th className="py-3.5 px-4 text-right w-[130px] whitespace-nowrap">Selling Price</th>
-                        <th className="py-3.5 px-4 text-right w-[180px] whitespace-nowrap">Actions</th>
+                        <th className={`${th} text-left min-w-[220px]`}>Product</th>
+                        <th className={`${th} text-left`}>Category</th>
+                        <th className={`${th} text-right`}>Stock</th>
+                        <th className={`${th} text-right`}>Selling Price</th>
+                        <th className={`${th} text-right`}>Stock Value</th>
+                        <th className={`${th} text-left`}>Status</th>
+                        <th className={`${th} text-right`}>Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {filtered.map((item) => (
+                    <tbody className="divide-y divide-black/5">
+                      {filtered.map((item) => {
+                        const limit = item.low_stock_threshold || 5
+                        const state = item.stock <= 0 ? 'out' : item.stock <= limit ? 'low' : 'ok'
+                        const status = {
+                          out: { label: 'Out of Stock', cls: 'bg-red-100 text-red-700 border-red-600/30', dot: 'bg-red-600' },
+                          low: { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800 border-amber-500/40', dot: 'bg-amber-500' },
+                          ok: { label: 'In Stock', cls: 'bg-green-100 text-green-800 border-green-600/40', dot: 'bg-green-600' },
+                        }[state]
+                        return (
                         <tr key={item.id} className="hover:bg-accent-soft transition-colors">
-                          {/* Name & Variant */}
-                          <td className="py-3.5 px-4 text-left align-middle whitespace-nowrap">
-                            <div className="font-black text-gray-900 text-xs leading-snug">
-                              {item.name}
+                          <td className="px-4 py-3.5 text-left align-middle">
+                            <p className="text-sm font-black text-black">{item.name}</p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                              {item.variant_name && <span className="text-[10px] font-bold text-black/60">Size: {item.variant_name}</span>}
+                              {item.barcode ? (
+                                <span className="font-mono text-[10px] font-bold text-black/45">{item.barcode}</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-100 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-800">
+                                  <ScanBarcode size={11} /> Barcode not generated
+                                </span>
+                              )}
                             </div>
-                            {item.variant_name ? (
-                              <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-accent-soft border border-accent-light text-[#0A0A0A] font-bold text-[10px]">
-                                Size: {item.variant_name}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] text-gray-400 font-medium">
-                                Standard Product
-                              </span>
-                            )}
                           </td>
-
-                          {/* Barcode */}
-                          <td className="py-3.5 px-4 text-left align-middle whitespace-nowrap">
-                            {item.barcode ? (
-                              <span className="inline-block font-mono text-xs font-bold text-gray-800 bg-gray-100 px-2 py-1 rounded-md">
-                                {item.barcode}
-                              </span>
-                            ) : (
-                              <span className="text-gray-400 italic text-[11px]">No Barcode</span>
-                            )}
-                          </td>
-
-                          {/* Category */}
-                          <td className="py-3.5 px-4 text-left align-middle text-gray-600 font-semibold whitespace-nowrap">
-                            <span className="inline-block px-2 py-0.5 bg-gray-50 rounded text-gray-700 border border-gray-200 text-[11px]">
+                          <td className="px-4 py-3.5 align-middle">
+                            <span className="inline-block rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-accent-dark">
                               {item.category || 'General'}
                             </span>
                           </td>
-
-                          {/* Stock */}
-                          <td className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
-                            <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-black tabular-nums ${
-                                item.stock <= 0
-                                  ? 'bg-red-50 text-red-700 border border-red-200'
-                                  : item.stock <= (item.low_stock_threshold || 5)
-                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              }`}
-                            >
-                              {item.stock} Units
+                          <td className="px-4 py-3.5 text-right align-middle">
+                            <span className={`inline-flex items-center gap-1.5 text-base font-black tabular-nums ${state === 'out' ? 'text-red-600' : state === 'low' ? 'text-amber-700' : 'text-black'}`}>
+                              <span className={`h-2 w-2 rounded-full ${status.dot}`} />
+                              {item.stock}
                             </span>
+                            <span className="block text-[9px] font-semibold text-black/40">Alert at {limit}</span>
                           </td>
-
-                          {/* Price */}
-                          <td className="py-3.5 px-4 text-right align-middle font-black text-xs text-gray-900 tabular-nums whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1.5 group">
-                              <span>{formatCurrency(item.price)}</span>
-                              <button
-                                type="button"
-                                onClick={() => setPriceModalItem(item)}
-                                className="p-1 rounded-md text-gray-400 hover:text-amber-800 hover:bg-amber-100/70 transition-all cursor-pointer"
-                                title="Quick Edit Price"
-                              >
+                          <td className="px-4 py-3.5 text-right align-middle">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <span className="text-sm font-black text-accent-dark tabular-nums">{formatCurrency(item.price)}</span>
+                              <button type="button" onClick={() => setPriceModalItem(item)} title="Quick Edit Price"
+                                className="p-1 rounded-md text-gray-400 hover:text-amber-800 hover:bg-amber-100/70 cursor-pointer">
                                 <Edit2 size={12} />
                               </button>
                             </div>
+                            {!!item.purchase_price && <span className="block text-[10px] font-bold text-black/45">Cost {formatCurrency(item.purchase_price)}</span>}
+                          </td>
+                          <td className="px-4 py-3.5 text-right align-middle text-sm font-black text-black tabular-nums">{formatCurrency(item.stock * item.price)}</td>
+                          <td className="px-4 py-3.5 align-middle">
+                            <span className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${status.cls}`}>{status.label}</span>
                           </td>
 
                           {/* Actions */}
@@ -542,7 +480,8 @@ export const InventoryTable: React.FC = () => {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
