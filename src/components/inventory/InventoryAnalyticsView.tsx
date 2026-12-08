@@ -16,10 +16,13 @@ import {
   type InventoryStockItem,
 } from '../../services/inventoryService'
 import { getDateRange } from '../../lib/dateRange'
+import DateParts from '../common/DateParts'
 import { useDebouncedValue } from '../../lib/debounce'
 
 export const InventoryAnalyticsView: React.FC = () => {
-  const [range, setRange] = useState<'all' | 'today' | 'week' | 'month'>('all')
+  const [range, setRange] = useState<'all' | 'today' | 'week' | 'month' | 'custom'>('all')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<InventoryAnalyticsSummary>({
     incomingStock: 0,
@@ -36,6 +39,13 @@ export const InventoryAnalyticsView: React.FC = () => {
 
   const computeDateRange = () => {
     if (range === 'all') return { start: undefined, end: undefined }
+    if (range === 'custom') {
+      // an empty date means no limit on that side
+      return {
+        start: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+        end: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
+      }
+    }
     const dateRange = getDateRange(range, new Date())
     return {
       start: dateRange.start?.toISOString(),
@@ -54,7 +64,7 @@ export const InventoryAnalyticsView: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }, [range])
+  }, [range, from, to])
 
   useEffect(() => {
     void loadAnalytics()
@@ -205,6 +215,11 @@ export const InventoryAnalyticsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h2 className="text-[28px] font-black tracking-tight text-black">Stock Movements</h2>
+        <p className="mt-1 text-xs font-semibold text-black">Every change to stock — restocks, sales, returns, losses and counts — with before and after levels.</p>
+      </div>
+
       {/* Top Controls & Date Filters */}
       <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Date Range Selector Pills */}
@@ -253,6 +268,20 @@ export const InventoryAnalyticsView: React.FC = () => {
           >
             This Month
           </button>
+          <button
+            type="button"
+            onClick={() => setRange('custom')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${range === 'custom' ? 'bg-accent-dark text-white shadow-xs' : 'text-gray-600 hover:text-black'}`}
+          >
+            Custom Range
+          </button>
+          {range === 'custom' && (
+            <span className="flex items-center gap-1.5 px-1 whitespace-nowrap">
+              <DateParts value={from} onChange={setFrom} />
+              <span className="text-xs text-gray-500">to</span>
+              <DateParts value={to} onChange={setTo} />
+            </span>
+          )}
         </div>
 
         {/* Action Buttons */}

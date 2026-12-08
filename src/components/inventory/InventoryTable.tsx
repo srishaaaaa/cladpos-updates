@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, BarChart3, Tag, Box, Boxes, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
+import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, Tag, Box, Boxes, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
 import { inventoryService, type InventoryStockItem } from '../../services/inventoryService'
 import { CreateBarcodeModal } from '../barcode/CreateBarcodeModal'
 import { BarcodePrintModal } from '../barcode/BarcodePrintModal'
@@ -14,6 +14,7 @@ import { StockAlertSettingsModal } from './StockAlertSettingsModal'
 import { useDebouncedValue } from '../../lib/debounce'
 import { CategoryManagerView } from './CategoryManagerView'
 import { InventoryAnalyticsView } from './InventoryAnalyticsView'
+import { buildXlsxMulti } from '../../lib/xlsx'
 import { AddEditProductView } from './AddEditProductView'
 
 type InventoryTab = 'stock' | 'products' | 'categories' | 'analytics'
@@ -112,20 +113,25 @@ export const InventoryTable: React.FC = () => {
   const categoryNames = Array.from(new Set(items.map((i) => i.category || 'General'))).sort()
   const productCount = new Set(items.map((i) => i.product_id)).size
 
-  const exportCsv = () => {
-    const cell = (v: unknown) => {
-      let t = String(v ?? '')
-      if (/^[=+\-@]/.test(t)) t = `'${t}` // keep a spreadsheet from reading a name as a formula
-      return `"${t.replace(/"/g, '""')}"`
-    }
-    const rows = [
-      ['Product', 'Size', 'Category', 'Barcode', 'Stock', 'Selling Price', 'Stock Value'],
-      ...filtered.map((i) => [i.name, i.variant_name || '', i.category || 'General', i.barcode || '', i.stock, i.price, i.stock * i.price]),
-    ]
-    const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+  const exportExcel = () => {
+    const r2 = (n: number) => Math.round(n * 100) / 100
+    const blob = buildXlsxMulti([{
+      sheetName: 'Products',
+      headers: ['#', 'Product Name', 'Size', 'Category', 'Barcode', 'Selling Price (₹)', 'Cost Price (₹)', 'Stock', 'Low Stock Alert', 'Status', 'Stock Value (₹)', 'Stock Cost (₹)'],
+      rows: filtered.map((i, n) => {
+        const limit = i.low_stock_threshold || defaultLimit
+        const cost = i.cost_price || 0
+        return [
+          n + 1, i.name, i.variant_name || '', i.category || 'General', i.barcode || '', i.price, cost, i.stock, limit,
+          i.stock <= 0 ? 'Out of stock' : i.stock <= limit ? 'Low stock' : 'In stock',
+          r2(Math.max(0, i.stock) * i.price), r2(Math.max(0, i.stock) * cost),
+        ]
+      }),
+      widths: [5, 30, 12, 20, 18, 17, 15, 9, 16, 14, 16, 15],
+    }])
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`
+    link.download = `inventory-${new Date().toISOString().slice(0, 10)}.xlsx`
     link.click()
     URL.revokeObjectURL(link.href)
   }
@@ -197,16 +203,16 @@ export const InventoryTable: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5 xl:justify-end">
           <div className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
             <span className="text-[9px] font-black text-black uppercase tracking-wider px-2">View:</span>
-            {([['stock', 'Products & Stock', Box], ['analytics', 'Analytics & Reports', BarChart3]] as const).map(([key, label, Icon]) => (
+            {([['stock', 'Products & Stock', Box], ['analytics', 'Stock Movements', History]] as const).map(([key, label, Icon]) => (
               <button key={key} type="button" onClick={() => setActiveTab(key)}
                 className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${activeTab === key ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
                 <Icon size={14} /> {label}
               </button>
             ))}
           </div>
-          <button type="button" onClick={exportCsv} disabled={filtered.length === 0}
+          <button type="button" onClick={exportExcel} disabled={filtered.length === 0}
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40">
-            <Download size={15} /> Export CSV
+            <Download size={15} /> Export Excel
           </button>
           {role === 'admin' && (
             <button type="button" onClick={() => { setSelectedForReceive(null); setShowReceiveModal(true) }} className={lineBtn} title="Generate &amp; print barcodes for items">
