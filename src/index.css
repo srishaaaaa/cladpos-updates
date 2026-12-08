@@ -28,7 +28,7 @@
 
   *, *::before, *::after {
     box-sizing: border-box;
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -47,7 +47,7 @@
     -webkit-overflow-scrolling: touch;
     width: 100%;
     max-width: 100vw;
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -78,7 +78,7 @@
 
   /* Ensure inputs and selects respect compact typography utility classes */
   input, select, textarea {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
   }
 
   body {
@@ -91,7 +91,7 @@
       radial-gradient(circle at top left, rgba(212, 175, 55, 0.06), transparent 34%),
       radial-gradient(circle at top right, rgba(10, 10, 10, 0.04), transparent 28%);
     color: #111111;
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
     -webkit-font-smoothing: antialiased;
@@ -104,7 +104,7 @@
   }
 
   button, a, input, textarea, select, option, optgroup, label {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
     -webkit-tap-highlight-color: transparent;
@@ -153,7 +153,7 @@
   }
 
   table, thead, tbody, tr, th, td {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -164,7 +164,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
     letter-spacing: -0.01em;
@@ -175,19 +175,19 @@
   }
 
   .font-headline {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, sans-serif;
     font-optical-sizing: auto;
     font-style: normal;
   }
 
   .font-sans {
-    font-family: 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
+    font-family: 'Poppins', 'DM Sans', 'Outfit', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
 
   .dm-sans, .dmsans, .font-dm-sans, .font-dmsans {
-    font-family: 'DM Sans', sans-serif !important;
+    font-family: 'Poppins', 'DM Sans', sans-serif !important;
     font-optical-sizing: auto;
     font-style: normal;
   }
@@ -489,4 +489,38 @@
 }
 .analytics-cards > .is-open {
   flex-basis: 100%;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Shared look (matched to the Mr.Black POS layout): white page, gold selected / main buttons with
+   white text, plain bold table headings and no number spinners. The gold follows the theme colour.
+   ------------------------------------------------------------------------------------------------ */
+body { background-color: #FFFFFF; }
+
+.bg-\[\#0A0A0A\].text-accent {
+  background-color: rgb(var(--accent-dark-rgb));
+  border-color: rgb(var(--accent-dark-rgb));
+  color: #FFFFFF;
+}
+.bg-\[\#0A0A0A\].text-accent:hover:not(:disabled) {
+  background-color: color-mix(in srgb, rgb(var(--accent-dark-rgb)) 85%, #000);
+  color: #FFFFFF;
+}
+.bg-\[\#0A0A0A\].text-accent svg { color: #FFFFFF; }
+
+.admin-shell table thead th {
+  color: #000000;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }

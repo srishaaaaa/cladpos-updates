@@ -16,7 +16,7 @@ export default {
           soft:    'rgb(var(--accent-soft-rgb) / <alpha-value>)',
           hover:   'rgb(var(--accent-hover-rgb) / <alpha-value>)',
         },
-        bgMain:    '#FBFAF6', // Warm luxury linen surface
+        bgMain:    '#FFFFFF', // white page
         cardBg:    '#FFFFFF',
         brand: {
           black:      '#0A0A0A',
@@ -39,22 +39,22 @@ export default {
         },
         textMain:  '#111111',
         textMuted: '#6B7280',
-        borderLight: '#E5E7EB', // Neutral clean border
+        borderLight: 'rgba(0,0,0,0.1)', // thin neutral border
       },
       fontFamily: {
-        sans:      ['"DM Sans"', '"Outfit"', '"Noto Sans Tamil"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans:      ['"Poppins"', '"DM Sans"', '"Outfit"', '"Noto Sans Tamil"', 'system-ui', '-apple-system', 'sans-serif'],
         dmsans:    ['"DM Sans"', 'sans-serif'],
         'dm-sans': ['"DM Sans"', 'sans-serif'],
         outfit:    ['"Outfit"', 'sans-serif'],
         brand:     ['"Cinzel"', '"DM Sans"', '"Outfit"', '"Noto Sans Tamil"', 'serif'],
-        headline:  ['"DM Sans"', '"Outfit"', '"Noto Sans Tamil"', 'sans-serif'],
+        headline:  ['"Poppins"', '"DM Sans"', '"Outfit"', '"Noto Sans Tamil"', 'sans-serif'],
       },
       boxShadow: {
         soft:   '0 1px 3px rgba(0,0,0,0.05)',
         gold:   '0 4px 20px -2px rgba(212, 175, 55, 0.25)',
       },
       borderRadius: {
-        'card': '12px',
+        'card': '16px',
         'btn': '10px',
         'input': '10px',
         'table': '12px',

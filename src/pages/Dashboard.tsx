@@ -1944,24 +1944,19 @@ export default function Dashboard() {
       {/* Sidebar */}
       <aside
         className={[
-          'w-full bg-[#0A0A0A] text-white border-b lg:border-b-0 lg:border-r border-accent/20 flex flex-col shrink-0 h-auto lg:h-full lg:max-h-screen',
+          'w-full bg-[#0B0B0B] text-white border-b lg:border-b-0 lg:border-r border-white/20 shadow-2xl flex flex-col shrink-0 h-auto lg:h-full lg:max-h-screen',
           'transition-[width] duration-300 ease-in-out overflow-hidden',
-          sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-[240px] xl:w-[250px]',
+          sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-64',
         ].join(' ')}
       >
         {/* Desktop brand header */}
-        <div className={`hidden lg:flex items-center relative transition-all duration-300 shrink-0 ${sidebarCollapsed ? 'flex-col items-center pt-4 pb-3 px-2 gap-2' : 'px-4 py-3.5 justify-between border-b border-white/5'}`}>
+        <div className={`hidden lg:flex items-center relative transition-all duration-300 shrink-0 ${sidebarCollapsed ? 'flex-col items-center pt-4 pb-3 px-2 gap-2' : 'p-5 justify-between gap-3 border-b border-white/20'}`}>
           <Link to="/pos" title="Go to Billing Panel" className={`flex items-center gap-2.5 min-w-0 transition-all duration-300 ${sidebarCollapsed ? 'justify-center' : 'flex-1'}`}>
-            <div className="flex items-center justify-center shrink-0 w-9 h-9 rounded-xl bg-[#141414] border border-accent/50 shadow-sm hover:scale-105 transition-transform p-0.5 overflow-hidden">
+            <div className="flex items-center justify-center shrink-0 w-11 h-11 rounded-xl bg-black ring-1 ring-accent/60 shadow-sm hover:scale-105 transition-transform p-0.5 overflow-hidden">
               <img src={BRAND_ICON} alt={BRAND_EN} className="w-full h-full object-contain" />
             </div>
             {!sidebarCollapsed && (
-              <div className="flex flex-col min-w-0">
-                <h1 className="text-[15px] font-black text-white truncate tracking-wider">{BRAND_EN}</h1>
-                <span className={`text-[8.5px] font-black uppercase tracking-widest px-1.5 py-0.2 rounded w-fit ${role === 'admin' ? 'bg-accent/20 text-accent border border-accent/40' : 'bg-gray-800 text-gray-300 border border-gray-700'}`}>
-                  {role === 'admin' ? 'ADMIN' : 'STAFF'}
-                </span>
-              </div>
+              <h1 className="min-w-0 text-[15px] font-black leading-tight text-accent tracking-wide line-clamp-2">{BRAND_EN}</h1>
             )}
           </Link>
           <button
@@ -2003,7 +1998,7 @@ export default function Dashboard() {
         </div>
         {/* Nav List - Height safe and scrollable */}
         <nav
-          className={`flex overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:flex-col gap-1 lg:gap-1 px-2 py-2 lg:px-2.5 lg:py-2.5 flex-1 min-h-0 transition-all duration-300 hide-scrollbar ${sidebarCollapsed ? 'lg:px-1.5' : 'lg:px-2.5'}`}
+          className={`flex overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:flex-col gap-1 lg:gap-1 px-2 py-2 lg:px-2.5 lg:py-2.5 flex-1 min-h-0 transition-all duration-300 hide-scrollbar ${sidebarCollapsed ? 'lg:px-1.5' : 'lg:px-3 lg:py-4 lg:gap-1.5'}`}
         >
           {navItems.map(item => (
             <button
@@ -2012,12 +2007,12 @@ export default function Dashboard() {
               title={item.label}
               className={[
                 'shrink-0 flex flex-col lg:flex-row items-center justify-center lg:justify-start',
-                'gap-1 lg:gap-2.5',
-                'h-[46px] min-w-[56px] lg:min-w-0 lg:w-full lg:h-[38px] xl:h-[40px]',
-                sidebarCollapsed ? 'lg:w-[42px] lg:justify-center mx-auto' : 'lg:px-3',
+                'gap-1 lg:gap-3.5',
+                'h-[46px] min-w-[56px] lg:min-w-0 lg:w-full lg:h-[42px]',
+                sidebarCollapsed ? 'lg:w-[42px] lg:justify-center mx-auto' : 'lg:px-3.5',
                 'px-1 py-1 lg:py-0',
-                'rounded-xl font-medium text-[10px] lg:text-[12.5px] xl:text-[13px] transition-all overflow-hidden cursor-pointer',
-                tab === item.id ? 'bg-accent text-[#0A0A0A] font-black shadow-md' : 'text-white/70 hover:bg-white/10 hover:text-accent',
+                'rounded-xl font-bold text-[10px] lg:text-xs lg:uppercase lg:tracking-wider transition-colors overflow-hidden cursor-pointer',
+                tab === item.id ? 'bg-white text-accent-dark shadow-md' : 'text-white/90 hover:bg-white/20 hover:text-white',
               ].join(' ')}
             >
               <span className="shrink-0 flex items-center">
@@ -2030,31 +2025,34 @@ export default function Dashboard() {
           ))}
         </nav>
 
-        {/* Desktop Logout Button anchored at bottom */}
-        <div className={`hidden lg:block shrink-0 border-t border-white/10 p-2 lg:p-2.5 ${sidebarCollapsed ? 'px-1.5' : 'px-2.5'}`}>
+        {/* Desktop Logout and access badge anchored at bottom */}
+        <div className={`hidden lg:block shrink-0 border-t border-white/20 space-y-2 ${sidebarCollapsed ? 'p-1.5' : 'p-3'}`}>
           <button
             onClick={() => {
               useAdminAuthStore.getState().logout()
               navigate('/admin-login', { replace: true })
             }}
-            className={[
-              'shrink-0 flex items-center justify-center lg:justify-start',
-              'gap-2.5',
-              'w-full h-[38px] xl:h-[40px]',
-              sidebarCollapsed ? 'lg:w-[42px] lg:justify-center mx-auto' : 'lg:px-3',
-              'rounded-xl font-medium text-[12.5px] xl:text-[13px] transition-all text-white/70 hover:bg-rose-500/20 hover:text-rose-400 overflow-hidden cursor-pointer',
-            ].join(' ')}
+            title="Log out"
+            className={`w-full flex items-center gap-3 rounded-xl border border-white/20 bg-white/10 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-white/25 cursor-pointer ${sidebarCollapsed ? 'justify-center px-0' : 'px-4'}`}
           >
-            <span className="shrink-0"><Power size={17} /></span>
-            <span className={`truncate text-left transition-all duration-200 ${sidebarCollapsed ? 'w-0 opacity-0 overflow-hidden' : 'opacity-100 flex-1'}`}>Logout</span>
+            <Power size={18} className="shrink-0" />
+            {!sidebarCollapsed && <span>Log out</span>}
           </button>
+          <div className={`flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/10 p-2.5 ${sidebarCollapsed ? 'justify-center' : ''}`}>
+            <span className="w-7 h-7 shrink-0 rounded-full border border-white/30 bg-white/20 flex items-center justify-center text-xs font-black text-white">{role === 'admin' ? 'A' : 'S'}</span>
+            {!sidebarCollapsed && <span className="truncate text-[11px] font-bold uppercase tracking-wider text-white">{role === 'admin' ? 'Admin Access' : 'Staff Access'}</span>}
+          </div>
         </div>
 
       </aside>
 
       {/* Main */}
-      <main className="flex-grow flex flex-col overflow-hidden">
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden overflow-y-auto">
+      <main className="flex-grow flex flex-col overflow-hidden bg-white">
+        <div className="flex-1 px-3 pt-3 pb-8 sm:px-8 lg:px-10 overflow-x-hidden overflow-y-auto">
+        {/* top header: the shop name, on every screen */}
+        <header className="mb-6 hidden border-b border-black/10 py-4 lg:block">
+          <h1 className="text-lg font-black uppercase tracking-tight text-black">{BRAND_EN}</h1>
+        </header>
 
         {/* ΓöÇΓöÇ ANALYTICS TAB ΓöÇΓöÇ */}
 
@@ -3492,7 +3490,7 @@ export default function Dashboard() {
 
         {/* ── BILLING PANEL ── */}
         {tab === 'billing' && (
-          <div className="-m-4 sm:-m-6 lg:-m-8">
+          <div className="-mx-3 -mb-8 -mt-3 sm:-mx-8 lg:-mx-10 lg:-mt-6">
             <Pos
               isEmbedded
               externalScannedCode={cartItemToInject}
