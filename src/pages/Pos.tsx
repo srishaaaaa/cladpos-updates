@@ -2,13 +2,8 @@ import type { MemberReceipt } from '../lib/memberReceipt'
 import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent } from 'react'
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  Search, Trash2, Plus, Receipt, Printer,
-  RefreshCw, ShoppingBag, MessageCircle,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Wifi, WifiOff, Layers, X, ChevronDown, Power,
-  Edit2, AlertCircle, Check, Lock
-} from 'lucide-react'
+import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { useProductStore, useVariantStore, useAdminAuthStore, type Product } from '../store/store'
 import { useNavigationStore } from '../store/navigationStore'
@@ -1533,13 +1528,13 @@ export default function Pos(props: PosProps = {}) {
   return (
     <div data-embedded={embeddedMode} data-panel={mobilePanelView} className="flex flex-col h-full bg-white print:hidden overflow-y-auto overflow-x-hidden hide-scrollbar">
       {/* Header */}
-      <div className="px-3 pt-3 pb-2.5 sm:px-4 sm:pt-4 md:px-6 md:pt-6 md:pb-4 shrink-0 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between">
+      <div className="py-2 shrink-0 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between mx-3 sm:mx-4 md:mx-6 border-b border-black/10 mb-6">
         <div className="min-w-0">
-          <h2 className="text-[18px] sm:text-[22px] md:text-[24px] font-black text-[#0A0A0A] flex items-center gap-2 leading-tight">
-            <div className="w-1.5 h-5 sm:h-6 bg-accent rounded-full shrink-0"></div>
+          <h2 className="text-[22px] sm:text-[28px] md:text-3xl font-black tracking-tight text-[#111111] flex items-center gap-2.5 leading-tight">
+            <span className="inline-block w-1.5 h-8 bg-accent-dark rounded-full shrink-0" />
             POS Billing Panel
           </h2>
-          <p className="text-[11px] sm:text-[12px] text-gray-500 font-medium ml-3.5 mt-0.5 pr-2">Quick Invoice generator & database synced checkout</p>
+          <p className="text-xs sm:text-sm text-gray-500 font-medium ml-4 mt-1 pr-2 leading-snug">Quick Invoice generator & database synced checkout</p>
         </div>
 
         {/* Online/Offline Toggle & Logout */}
@@ -1579,20 +1574,20 @@ export default function Pos(props: PosProps = {}) {
       </div>
 
       {/* Main Content Split */}
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 md:gap-6 px-3 sm:px-4 md:px-6 pb-6 lg:h-[calc(100vh-120px)] lg:overflow-hidden">
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 px-3 sm:px-4 md:px-6 pb-6 w-full max-w-[1400px] mx-auto">
 
         {/* LEFT COLUMN (approx 68%) */}
-        <div className="flex-[2.1] flex flex-col gap-4 sm:gap-6 min-w-0 max-w-full lg:overflow-y-auto lg:pb-4 hide-scrollbar">
+        <div className="w-full lg:w-[60%] xl:w-[65%] flex flex-col gap-6 min-w-0 max-w-full">
 
           {/* Customer Details Card */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3.5 sm:p-4 md:p-5 shrink-0 min-w-0 max-w-full">
-            <h3 className="text-[14px] sm:text-[15px] font-black text-[#111111] flex items-center gap-2 mb-3 sm:mb-4">
+          <div className="bg-white rounded-xl border border-black/10 shadow-sm p-4 sm:p-6 shrink-0 min-w-0 max-w-full">
+            <h3 className="text-base font-black tracking-tight text-black flex items-center gap-3 mb-6">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               Customer Details
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 min-w-0">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5 min-w-0">
               <div className="min-w-0 relative">
-                <label className="block text-[11px] md:text-[10px] font-bold text-[#374151] mb-1">Customer Name</label>
+                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Customer Name</label>
                 <input
                   type="text"
                   value={customer.name}
@@ -1601,12 +1596,12 @@ export default function Pos(props: PosProps = {}) {
                   onBlur={() => window.setTimeout(() => setSuggestField(f => (f === 'name' ? null : f)), 180)}
                   name="clad-customer-lookup-name" autoComplete="nope" data-lpignore="true" data-form-type="other"
                   placeholder="Enter name"
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
+                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
                 />
                 {suggestionList('name')}
               </div>
               <div className="min-w-0 relative">
-                <label className="block text-[11px] md:text-[10px] font-bold text-[#374151] mb-1">Mobile Number (WhatsApp)</label>
+                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Mobile Number (WhatsApp)</label>
                 <input
                   type="text"
                   value={customer.phone}
@@ -1615,7 +1610,8 @@ export default function Pos(props: PosProps = {}) {
                   onBlur={() => window.setTimeout(() => setSuggestField(f => (f === 'phone' ? null : f)), 180)}
                   name="clad-customer-lookup-phone" autoComplete="nope" data-lpignore="true" data-form-type="other"
                   placeholder="Enter WhatsApp number"
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
+                  aria-invalid={!!customer.phone && !normalizePhone(customer.phone)}
+                  className="aria-[invalid=true]:!border-red-400 aria-[invalid=true]:!bg-red-50 w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
                 />
                 {suggestionList('phone')}
                 {autofilledPhone && normalizePhone(customer.phone || '') === autofilledPhone && (
@@ -1623,41 +1619,41 @@ export default function Pos(props: PosProps = {}) {
                 )}
               </div>
               <div className="min-w-0">
-                <label className="block text-[11px] md:text-[10px] font-bold text-[#374151] mb-1">Birthday (optional)</label>
+                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Birthday (optional)</label>
                 <input
                   type="date"
                   value={birthday}
                   max={new Date().toISOString().slice(0, 10)}
                   onChange={e => setBirthday(e.target.value)}
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111]"
+                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black"
                 />
                 {knownBirthday && !birthday && (
                   <p className="mt-1 text-[10px] font-bold text-gray-500">Birthday saved: {knownBirthday} (add the year here to complete it)</p>
                 )}
               </div>
               <div className="min-w-0">
-                <label className="block text-[11px] md:text-[10px] font-bold text-[#374151] mb-1">Remarks (Internal)</label>
+                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Remarks (Internal)</label>
                 <input
                   type="text"
                   value={remarks}
                   onChange={e => setRemarks(e.target.value)}
                   placeholder="Optional remarks"
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
+                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
                 />
               </div>
               <div className="min-w-0">
-                <label className="block text-[11px] md:text-[10px] font-bold text-[#374151] mb-1">Reference Number</label>
+                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Reference Number</label>
                 <input
                   type="text"
                   value={referenceNumber}
                   onChange={e => setReferenceNumber(e.target.value)}
                   placeholder="Optional ref no."
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal"
+                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
                 />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-[11px] md:text-[10px] font-bold text-[#374151]">Billing Date (Optional)</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Billing Date (Optional)</label>
                   {billingDate && (
                     <button
                       type="button"
@@ -1673,7 +1669,7 @@ export default function Pos(props: PosProps = {}) {
                   type="datetime-local"
                   value={billingDate}
                   onChange={e => setBillingDate(e.target.value)}
-                  className="block w-full min-w-0 max-w-full box-border h-10 px-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-accent text-xs font-semibold text-[#111111]"
+                  className="block w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black"
                   style={{ maxWidth: '100%', boxSizing: 'border-box' }}
                 />
                 <p className="mt-1 text-[10px] text-gray-400 font-medium">Leave blank to use today's date &amp; time</p>
@@ -1714,14 +1710,28 @@ export default function Pos(props: PosProps = {}) {
           </div>
 
           {/* Order Items Card */}
-          <div className="bg-white rounded-2xl border border-accent-light shadow-sm flex-1 flex flex-col min-h-[400px]">
+          <div className="bg-white rounded-xl border border-black/10 shadow-sm flex-1 flex flex-col min-h-[400px]">
             {/* Card Header & Barcode Scanner */}
-            <div className="flex flex-col gap-3 p-4 md:p-5 border-b border-accent-light">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[18px] md:text-[14px] font-black text-[#0A0A0A] flex items-center gap-2">
+            <div className="flex flex-col gap-3 px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-base font-black tracking-tight text-black flex items-center gap-3">
                   <Receipt size={16} className="text-accent" />
                   Order Items ({items.length})
                 </h3>
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <button type="button" onClick={clearAll} disabled={items.length === 0}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black disabled:opacity-40">
+                    <Trash2 className="w-3.5 h-3.5" /> Clear Order
+                  </button>
+                  <button type="button" onClick={() => setCatalogOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
+                    <Search className="w-3.5 h-3.5 text-accent-dark" /> Search Catalog
+                  </button>
+                  <button type="button" onClick={() => setAddUnregisteredOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
+                    <Plus className="w-3.5 h-3.5" /> Add Item
+                  </button>
+                </div>
               </div>
 
               {/* Barcode Scanner Bar */}
@@ -1729,51 +1739,18 @@ export default function Pos(props: PosProps = {}) {
                 {/* Inside Dashboard, its global scanner hook already handles hardware scans */}
                 <BarcodeScannerInput onItemScanned={handleScannedItem} listenForHardwareScanner={!embeddedMode} />
               </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {/* Clear Order Button */}
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  disabled={items.length === 0}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 text-[11px] font-bold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-40 transition-colors shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-gray-500" />
-                  <span>Clear Order</span>
-                </button>
-
-                {/* Button 1: Search Catalog */}
-                <button
-                  type="button"
-                  onClick={() => setCatalogOpen(true)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 sm:px-3.5 text-[11px] font-bold rounded-lg bg-[#0A0A0A] text-accent hover:bg-[#1A1A1A] border border-accent shadow-xs transition-all shrink-0 cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5 text-accent" />
-                  <span className="tracking-wide">Search Catalog</span>
-                </button>
-
-                {/* Button 2: Add Item (Ad-Hoc Unregistered) */}
-                <button
-                  type="button"
-                  onClick={() => setAddUnregisteredOpen(true)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 sm:px-3.5 text-[11px] font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700 shadow-xs transition-all shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span className="tracking-wide">Add Item</span>
-                </button>
-              </div>
             </div>
 
             {/* Table Header */}
-            <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] gap-3 px-5 py-3 border-b border-gray-200 bg-[#FAFAFA]">
-              <span className="text-[10px] font-bold text-[#374151] tracking-wide">Item Name / Description</span>
-              <span className="text-[10px] font-bold text-[#374151] tracking-wide text-right">Price (₹)</span>
-              <span className="text-[10px] font-bold text-[#374151] tracking-wide text-center">Qty</span>
+            <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] gap-3 mx-4 sm:mx-6 px-2 pb-3 border-b border-black/10">
+              <span className="text-[9px] font-black text-black uppercase tracking-[0.15em]">Item Name / Description</span>
+              <span className="text-[9px] font-black text-black uppercase tracking-[0.15em] text-right">Price (₹)</span>
+              <span className="text-[9px] font-black text-black uppercase tracking-[0.15em] text-center">Qty</span>
               <span></span>
             </div>
 
             {/* Table Body */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 md:space-y-2">
+            <div className="flex-1 px-4 sm:px-6 pt-3 pb-4 sm:pb-6 space-y-3 md:space-y-2">
               {items.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-full text-[#374151]/60">
                   <ShoppingBag size={40} className="mb-3 opacity-20" />
@@ -1935,63 +1912,78 @@ export default function Pos(props: PosProps = {}) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (approx 32%) */}
-        <div className="flex-[1] flex min-h-0 flex-col gap-6 sticky top-4 h-[calc(100vh-140px)] max-h-[calc(100vh-140px)]">
-          <div className="flex min-h-0 h-full max-h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-accent-soft shadow-sm">
+        {/* RIGHT COLUMN */}
+        <div className="w-full lg:w-[40%] xl:w-[35%] shrink-0 lg:sticky lg:top-4 lg:self-start">
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
 
             {/* Header */}
-            <div className="flex items-center justify-between p-3 border-b border-gray-200 bg-white shrink-0">
-              <h3 className="text-[18px] md:text-[14px] font-black text-[#111111] flex items-center gap-2">
-                <Receipt size={16} className="text-accent" />
+            <div className="flex items-center justify-between p-4 sm:px-6 sm:pt-6 sm:pb-4 border-b border-black/10">
+              <h3 className="text-base font-black tracking-tight text-black flex items-center gap-3">
+                <ShoppingBag size={16} className="text-accent" />
                 Current Order
               </h3>
-              <span className={`px-2 py-1 rounded-full border text-[9px] font-black tracking-wider uppercase flex items-center gap-1.5 ${ordermode === 'offline' ? 'border-[#0A0A0A] text-[#0A0A0A] bg-gray-100' : 'border-accent text-accent-dark bg-amber-50'}`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${ordermode === 'offline' ? 'bg-[#0A0A0A]' : 'bg-accent'}`}></div>
+              <span className={`px-3 py-1 rounded-full border border-black/10 bg-white text-[9px] font-bold uppercase flex items-center gap-2 ${ordermode === 'online' ? 'text-emerald-600' : 'text-accent-dark'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${ordermode === 'online' ? 'bg-emerald-600' : 'bg-accent-dark'}`} />
                 {ordermode} (POS)
               </span>
             </div>
 
             {/* Content body */}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-white p-3 space-y-2 hide-scrollbar">
+            <div className="p-4 sm:p-6 space-y-4">
 
               {/* Info Table */}
-              <div className="border border-gray-200 rounded-xl overflow-hidden text-[11px] font-bold">
-                <div className="flex justify-between px-3 py-2 border-b border-gray-200 bg-[#FAFAFA]">
-                  <span className="text-[#374151] uppercase">Source</span>
-                  <span className="text-[#0A0A0A] border border-gray-300 bg-gray-100 px-1.5 rounded uppercase">{ordermode.toUpperCase()}</span>
+              <div className="rounded-xl border border-black/10 p-4 space-y-2.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-semibold text-black">SOURCE</span>
+                  <span className="px-2 py-0.5 rounded border border-accent-dark bg-accent-dark/10 text-accent-dark text-[9px] font-bold tracking-widest uppercase">{ordermode}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-0 border-b border-gray-200">
-                  <div className="p-2 border-r border-gray-200">
-                    <span className="text-[10px] text-[#374151] uppercase block mb-0.5">Customer Name</span>
-                    <input
-                      type="text"
-                      value={customer.name}
-                      onChange={e => setCustomer({...customer, name: e.target.value})}
-                      placeholder="Enter name"
-                      className="w-full h-8 px-2 bg-white border border-gray-200 rounded-lg text-[11px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
-                    />
-                  </div>
-                  <div className="p-2">
-                    <span className="text-[10px] text-[#374151] uppercase block mb-0.5">WhatsApp Number</span>
-                    <input
-                      type="text"
-                      value={customer.phone}
-                      onChange={e => setCustomer({...customer, phone: e.target.value})}
-                      placeholder="Enter WhatsApp number"
-                      className={`w-full h-8 px-1.5 sm:px-2 bg-white border rounded-lg text-[10px] sm:text-[11px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none ${customer.phone && !normalizePhone(customer.phone) ? 'border-red-400 bg-red-50' : 'border-gray-200 focus:border-accent'}`}
-                    />
-                  </div>
+                <div className="flex justify-between items-center gap-3">
+                  <span className="font-semibold text-black">CUSTOMER</span>
+                  <span className="font-bold text-black truncate">{customer.name || 'Walk-in Customer'}</span>
                 </div>
-{items.length > 0 && (
-                  <div className="px-3 py-2 bg-[#FAFAFA] space-y-1 border-b border-gray-200 max-h-[80px] overflow-y-auto">
-                    {items.map(item => (
-                <div key={item.id} className="flex justify-between text-[#111111] text-[11px] gap-2">
-                        <span className="pr-2 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] min-w-0">{item.qty}x {item.name}</span>
-                        <span className="shrink-0">{formatCurrency(item.lineTotal)}</span>
-                      </div>
-                    ))}
+                <div className="flex justify-between items-center gap-3">
+                  <span className="font-semibold text-black">PHONE</span>
+                  <span className={`font-bold ${customer.phone && !normalizePhone(customer.phone) ? 'text-red-600' : 'text-black'}`}>{customer.phone || '—'}</span>
+                </div>
+                <div className="border-t border-black/10 pt-2.5">
+                  {items.length === 0 ? (
+                    <p className="py-1 text-center text-[10px] font-semibold italic text-black">No items added yet</p>
+                  ) : (
+                    <div className="max-h-24 overflow-y-auto space-y-1.5 pr-1">
+                      {items.map(item => (
+                        <div key={item.id} className="flex justify-between gap-2 text-[10px] font-semibold text-black">
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{item.qty}x {item.name}</span>
+                          <span className="shrink-0 font-bold text-accent-dark">{formatCurrency(item.lineTotal)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Discount */}
+              <div>
+                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Manual Discount</label>
+                <div className="flex gap-2">
+                  <div className="relative shrink-0">
+                    <select
+                      value={manualDiscountType}
+                      onChange={e => setManualDiscountType(e.target.value as 'flat'|'percent')}
+                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
+                    >
+                      <option value="flat">₹</option>
+                      <option value="percent">%</option>
+                    </select>
+                    <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
                   </div>
-                )}
+                  <input
+                    type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    value={manualDiscountValue}
+                    onChange={e => setManualDiscountValue(e.target.value)}
+                    placeholder="0"
+                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
+                  />
+                </div>
               </div>
 
               {/* Coupon Code */}
@@ -2114,68 +2106,8 @@ export default function Pos(props: PosProps = {}) {
                 </div>
               )}
 
-              {/* Discount */}
-              <div>
-                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Manual Discount</label>
-                <div className="flex gap-2">
-                  <div className="relative shrink-0">
-                    <select
-                      value={manualDiscountType}
-                      onChange={e => setManualDiscountType(e.target.value as 'flat'|'percent')}
-                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
-                    >
-                      <option value="flat">₹</option>
-                      <option value="percent">%</option>
-                    </select>
-                    <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
-                  </div>
-                  <input
-                    type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                    value={manualDiscountValue}
-                    onChange={e => setManualDiscountValue(e.target.value)}
-                    placeholder="0"
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
-                  />
-                </div>
-              </div>
-
-              {/* GST Toggle */}
-              <div className="flex items-center justify-between py-1 border-b border-gray-200">
-                <span className="text-[11px] font-black text-[#374151]">Enable GST on Bill</span>
-                <button
-                  type="button"
-                  onClick={() => setBillGstEnabled(!billGstEnabled)}
-                  className={`w-9 h-5 rounded-full p-0.5 transition-colors ${billGstEnabled ? 'bg-[#0A0A0A]' : 'bg-gray-200'}`}
-                >
-                  <div className={`w-4 h-4 rounded-full bg-white transition-transform ${billGstEnabled ? 'translate-x-4' : 'translate-x-0'}`}></div>
-                </button>
-              </div>
-
-              {billGstEnabled && (
-                <div className="flex gap-2">
-                  <div className="relative shrink-0">
-                    <select
-                      value={gstType}
-                      onChange={e => setGstType(e.target.value as 'flat'|'percent')}
-                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
-                    >
-                      <option value="percent">%</option>
-                      <option value="flat">₹</option>
-                    </select>
-                    <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
-                  </div>
-                  <input
-                    type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                    value={gstInput}
-                    onChange={e => setGstInput(e.target.value)}
-                    placeholder={gstType === 'percent' ? "e.g. 6" : "0"}
-                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
-                  />
-                </div>
-              )}
-
               {/* Summary calculations */}
-              <div className="bg-[#FAFAF8] rounded-xl border border-gray-200 p-2.5 space-y-1.5">
+              <div className="border-t border-black/10 pt-3 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black text-[#374151]">Subtotal ({items.length} items)</span>
                   <span className="text-[12px] font-black text-[#111111]">{formatCurrency(subtotal)}</span>
@@ -2210,35 +2142,66 @@ export default function Pos(props: PosProps = {}) {
                     className="w-20 h-8 px-2 bg-white border border-gray-200 rounded-lg text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
                   />
                 </div>
-
-                <div className="h-px bg-gray-200"></div>
-
-                {/* Grand Total */}
-                <div className="flex items-center justify-between pt-0.5">
-                  <span className="text-[12px] font-black text-[#111111] uppercase tracking-wider">Grand Total</span>
-                  <span className="text-[20px] font-black text-[#0A0A0A] tracking-tight">{formatCurrency(total)}</span>
-                </div>
               </div>
+
+              {/* Bill type */}
+              <div className="flex items-center w-full rounded-full border border-black/10 bg-white p-1">
+                {([['Non-GST Bill', false], ['GST Invoice', true]] as const).map(([label, on]) => (
+                  <button key={label} type="button" onClick={() => setBillGstEnabled(on)} aria-pressed={billGstEnabled === on}
+                    className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${billGstEnabled === on ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {billGstEnabled && (
+                <div className="flex gap-2">
+                  <div className="relative shrink-0">
+                    <select
+                      value={gstType}
+                      onChange={e => setGstType(e.target.value as 'flat'|'percent')}
+                      className="appearance-none h-9 bg-white border border-gray-200 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
+                    >
+                      <option value="percent">%</option>
+                      <option value="flat">₹</option>
+                    </select>
+                    <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
+                  </div>
+                  <input
+                    type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    value={gstInput}
+                    onChange={e => setGstInput(e.target.value)}
+                    placeholder={gstType === 'percent' ? "e.g. 6" : "0"}
+                    className="w-full h-9 px-3 bg-white border border-gray-200 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
+                  />
+                </div>
+              )}
 
               {/* Payment Mode Selector */}
               <div>
-                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Payment Mode</label>
+                <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1">Financial Option</label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {PAYMENT_MODES.map(mode => (
                     <button
                       key={mode.id}
                       type="button"
                       onClick={() => setPaymentType(mode.id)}
-                      className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wide border-2 transition-colors ${
+                      className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
                         paymentType === mode.id
-                          ? 'bg-[#0A0A0A] text-accent border-[#0A0A0A]'
-                          : 'bg-white text-[#374151] border-gray-200 hover:border-gray-300'
+                          ? 'bg-accent-dark text-white border-accent-dark'
+                          : 'bg-white text-black border-black/10 hover:border-accent'
                       }`}
                     >
                       {mode.label}
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Grand Total */}
+              <div className="flex items-center justify-between pt-4 border-t border-black/10">
+                <span className="text-sm font-bold text-black uppercase tracking-wider">Grand Total</span>
+                <span className="text-xl font-black text-accent-dark">{formatCurrency(total)}</span>
               </div>
 
               {/* UPI: how it came through, the scan-to-pay QR and the WhatsApp payment link */}
@@ -2323,29 +2286,25 @@ export default function Pos(props: PosProps = {}) {
                   {error}
                 </div>
               )}
-            </div>
 
-            {/* Action Buttons Fixed Footer */}
-            <div className="shrink-0 border-t border-gray-200 bg-white p-3 shadow-[0_-8px_20px_rgba(0,0,0,0.04)]">
-              <div className="grid grid-cols-1 gap-2">
-                <button
-                  type="button"
-                  onClick={generateBill}
-                  disabled={saving}
-                  className="min-h-[44px] rounded-xl bg-[#0A0A0A] px-3 py-3 text-[13px] font-black uppercase tracking-wider text-accent transition-colors disabled:opacity-50 cursor-pointer shadow-md"
-                >
-                  {saving ? 'Processing...' : 'Complete Sale'}
-                </button>
-                <button
-                  type="button"
-                  onClick={openDepositOrder}
-                  disabled={saving || items.length === 0}
-                  className="min-h-[40px] rounded-xl border-2 border-amber-500 bg-white px-3 py-2 text-[12px] font-black uppercase tracking-wide text-amber-700 transition-colors hover:bg-amber-50 disabled:opacity-40 cursor-pointer"
-                >
-                  Save as Advance Order
-                </button>
-              </div>
-              <p className="mt-1.5 text-center text-[10px] font-bold text-[#6B7280]">Advance orders do not count as revenue until the remaining payment is received.</p>
+              {/* Action Buttons */}
+              <button
+                type="button"
+                onClick={generateBill}
+                disabled={saving}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-accent-dark hover:brightness-90 text-white text-[11px] font-black uppercase tracking-[0.1em] shadow-md transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              >
+                <Check size={16} /> {saving ? 'Processing...' : 'Complete Sale'}
+              </button>
+              <button
+                type="button"
+                onClick={openDepositOrder}
+                disabled={saving || items.length === 0}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg border-2 border-amber-500 bg-white text-amber-700 text-[10px] font-black uppercase tracking-[0.1em] transition-all hover:bg-amber-100 disabled:opacity-40 cursor-pointer"
+              >
+                <Clock size={16} /> Save as Advance Order
+              </button>
+              <p className="text-center text-[10px] font-bold text-[#6B7280]">Advance orders do not count as revenue until the remaining payment is received.</p>
             </div>
           </div>
         </div>
