@@ -14,17 +14,17 @@ const LABEL: Record<Exclude<Period, "custom">, string> = { all: "All Time", toda
 export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value: PeriodState; onChange: (v: PeriodState) => void; onExport?: () => void; exportDisabled?: boolean }) {
   return (
     <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
-      <div className="flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-black/10 bg-white p-1">
+      <div className="flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5">
         <span className="px-2 text-[9px] font-bold uppercase tracking-wider text-black">Period:</span>
         {(Object.keys(LABEL) as (keyof typeof LABEL)[]).map((p) => (
           <button key={p} onClick={() => onChange({ period: p, from: "", to: "" })}
-            className={cx("cursor-pointer rounded-lg px-3 py-1 text-[10px] font-bold uppercase tracking-wider transition-all",
+            className={cx("cursor-pointer rounded-xl px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all",
               value.period === p ? "bg-[#0A0A0A] text-accent shadow-sm" : "text-black hover:bg-black/5")}>
             {LABEL[p]}
           </button>
         ))}
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-black/10 bg-white px-3 py-1.5 shadow-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-2 shadow-sm">
         <label className="flex items-center gap-1">
           <span className="text-[9px] font-bold uppercase tracking-wider text-black">From:</span>
           <input type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, period: "custom", from: e.target.value })}
@@ -38,7 +38,7 @@ export function PeriodBar({ value, onChange, onExport, exportDisabled }: { value
       </div>
       {onExport && (
         <button onClick={onExport} disabled={exportDisabled}
-          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent bg-transparent px-4 py-2 text-xs font-black uppercase tracking-wider text-accent-dark shadow-sm transition-all duration-200 hover:bg-[#0A0A0A] hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent-dark">
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark shadow-sm transition-all duration-200 hover:bg-[#0A0A0A] hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent-dark">
           <Download className="h-3.5 w-3.5" /> Export CSV
         </button>
       )}

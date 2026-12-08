@@ -1,45 +1,20 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import {
-  Download,
-  Plus,
-  Trash2,
-  Calendar,
-  Receipt,
-  RefreshCw,
-  TrendingDown,
-  Layers,
-  Search,
-  X,
-  Filter,
-  ChevronDown,
-  SlidersHorizontal,
-  Edit2,
-} from 'lucide-react'
+import { Trash2, Receipt, RefreshCw, Layers, Search, Edit2, Coins, Tag } from 'lucide-react'
 import {
   expenseService,
   exportExpensesToCSV,
   type ExpenseCategory,
   type ExpenseRecord,
-  type ExpenseSummaryMetrics,
 } from '../../services/expenseService'
-import { getDateRange } from '../../lib/dateRange'
 import { useDebouncedValue } from '../../lib/debounce'
 import { RecordExpenseModal } from './RecordExpenseModal'
 import { ExpenseCategoriesView } from './ExpenseCategoriesView'
+import { ALL_TIME, PeriodBar, rangeFor, type PeriodState } from '../membership/filterBar'
 
 export const ExpensesView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'expenses' | 'categories'>('expenses')
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null)
-
-  // Metrics
-  const [metrics, setMetrics] = useState<ExpenseSummaryMetrics>({
-    today: 0,
-    this_week: 0,
-    this_month: 0,
-    this_year: 0,
-    total_all_time: 0,
-  })
 
   // Data & Categories
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([])
@@ -47,22 +22,10 @@ export const ExpensesView: React.FC = () => {
   const [loading, setLoading] = useState(false)
 
   // Filters
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
-  const [activePreset, setActivePreset] = useState<'all' | 'today' | 'week' | 'month' | 'custom'>('all')
+  const [period, setPeriod] = useState<PeriodState>(ALL_TIME)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearchQuery] = useDebouncedValue(searchQuery, 300)
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
-
-  const loadMetrics = useCallback(async () => {
-    try {
-      const data = await expenseService.getMetrics()
-      setMetrics(data)
-    } catch (err) {
-      console.warn('Failed to load expense metrics:', err)
-    }
-  }, [])
 
   const loadCategories = useCallback(async () => {
     try {
@@ -77,8 +40,6 @@ export const ExpensesView: React.FC = () => {
     setLoading(true)
     try {
       const data = await expenseService.getExpenses({
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
         categoryId: selectedCategoryId !== 'all' ? selectedCategoryId : undefined,
       })
       setExpenses(data)
@@ -87,30 +48,30 @@ export const ExpensesView: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }, [fromDate, toDate, selectedCategoryId])
+  }, [selectedCategoryId])
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([loadMetrics(), loadCategories(), loadExpenses()])
-  }, [loadMetrics, loadCategories, loadExpenses])
+    await Promise.all([loadCategories(), loadExpenses()])
+  }, [loadCategories, loadExpenses])
 
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
 
-  // Calculate count of active filters (excluding keyword search)
-  const activeFiltersCount = useMemo(() => {
-    let count = 0
-    if (selectedCategoryId !== 'all') count++
-    if (activePreset !== 'all') count++
-    return count
-  }, [selectedCategoryId, activePreset])
+  const inPeriod = useMemo(() => {
+    const range = rangeFor(period)
+    if (!range) return expenses
+    return expenses.filter((e) => {
+      const t = new Date(`${e.expense_date}T00:00:00`).getTime()
+      return t >= range.from && t <= range.to
+    })
+  }, [expenses, period])
 
   // Filter expenses list by debounced search query
   const filteredExpenses = useMemo(() => {
-    let list = expenses
-    if (!debouncedSearchQuery.trim()) return list
     const q = debouncedSearchQuery.toLowerCase().trim()
-    return list.filter(
+    if (!q) return inPeriod
+    return inPeriod.filter(
       (e) =>
         e.description?.toLowerCase().includes(q) ||
         e.category_name?.toLowerCase().includes(q) ||
@@ -118,39 +79,20 @@ export const ExpensesView: React.FC = () => {
         e.recorded_by_name?.toLowerCase().includes(q) ||
         String(e.amount).includes(q)
     )
-  }, [expenses, debouncedSearchQuery])
+  }, [inPeriod, debouncedSearchQuery])
 
-  // Handle Preset Clicks (Synchronizes FROM and TO dates with local calendar)
-  const applyDatePreset = (preset: 'all' | 'today' | 'week' | 'month' | 'custom') => {
-    setActivePreset(preset)
-    if (preset === 'all') {
-      setFromDate('')
-      setToDate('')
-    } else if (preset === 'custom') {
-      setShowAdvancedFilters(true)
-    } else {
-      const range = getDateRange(preset, new Date())
-      setFromDate(range.startDateStr || '')
-      setToDate(range.endDateStr || '')
-    }
-  }
-
-  const resetAllFilters = () => {
-    setFromDate('')
-    setToDate('')
-    setActivePreset('all')
-    setSelectedCategoryId('all')
-    setSearchQuery('')
-    setShowAdvancedFilters(false)
-  }
-
+  const total = useMemo(() => inPeriod.reduce((sum, e) => sum + Number(e.amount || 0), 0), [inPeriod])
+  const byCategory = useMemo(() => {
+    const sums = new Map<string, number>()
+    for (const e of inPeriod) sums.set(e.category_name || 'Other', (sums.get(e.category_name || 'Other') || 0) + Number(e.amount || 0))
+    return [...sums].sort((x, y) => y[1] - x[1])
+  }, [inPeriod])
 
   const handleDeleteExpense = async (id: string) => {
     if (!window.confirm('Delete this expense record?')) return
     try {
       await expenseService.deleteExpense(id)
       setExpenses((prev) => prev.filter((e) => e.id !== id))
-      void loadMetrics()
     } catch (err: any) {
       console.error('Failed to delete expense:', err)
       const errorMsg = err?.message || (typeof err === 'string' ? err : JSON.stringify(err)) || 'Could not delete expense record'
@@ -168,7 +110,6 @@ export const ExpensesView: React.FC = () => {
     })
     setIsRecordModalOpen(false)
     setEditingExpense(null)
-    void loadMetrics()
   }
 
   const handleEditExpense = (exp: ExpenseRecord) => {
@@ -185,43 +126,19 @@ export const ExpensesView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Tab Pills */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+      <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0A0A0A] flex items-center gap-2">
-            <Receipt size={22} className="text-accent" />
-            Expense Tracker
-          </h2>
-          <p className="text-xs text-gray-500 font-bold mt-0.5">
-            Monitor store overheads, operating costs, and categorized expenses
-          </p>
+          <h2 className="text-[28px] font-black text-black tracking-tight leading-tight whitespace-nowrap">Expense Tracker</h2>
+          <p className="text-xs text-black/70 font-semibold mt-1">Track shop spending against sales</p>
         </div>
-
-        {/* View Switch Pills */}
-        <div className="flex items-center gap-2 bg-accent-soft p-1.5 rounded-2xl border border-accent-light">
-          <button
-            type="button"
-            onClick={() => setActiveTab('expenses')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'expenses'
-                ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                : 'text-gray-700 hover:text-black'
-            }`}
-          >
-            Expenses
+        {activeTab === 'expenses' ? (
+          <PeriodBar value={period} onChange={setPeriod} onExport={() => exportExpensesToCSV(filteredExpenses)} exportDisabled={filteredExpenses.length === 0} />
+        ) : (
+          <button type="button" onClick={() => setActiveTab('expenses')}
+            className="rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark cursor-pointer">
+            Back to expenses
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('categories')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'categories'
-                ? 'bg-[#0A0A0A] text-accent shadow-sm'
-                : 'text-gray-700 hover:text-black'
-            }`}
-          >
-            Categories
-          </button>
-        </div>
+        )}
       </div>
 
       {activeTab === 'categories' ? (
@@ -234,221 +151,70 @@ export const ExpensesView: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          {/* 5 KPI Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
-              { label: 'Today', value: metrics.today },
-              { label: 'This Week', value: metrics.this_week },
-              { label: 'This Month', value: metrics.this_month },
-              { label: 'This Year', value: metrics.this_year },
-              { label: 'Total All Time', value: metrics.total_all_time },
-            ].map((kpi, idx) => (
-              <div
-                key={idx}
-                className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-xs flex flex-col justify-between hover:border-accent/50 transition-all group"
-              >
-                <div className="flex items-center justify-between gap-1 mb-2">
-                  <span className="text-[11px] font-bold text-gray-500">
-                    {kpi.label}
-                  </span>
-                  <div className="w-6 h-6 rounded-lg bg-accent-soft border border-accent-light/60 flex items-center justify-center text-accent group-hover:scale-105 transition-transform">
-                    <TrendingDown size={13} />
-                  </div>
+              { label: 'Total Expenses', value: formatCurrencyValue(total), icon: <Coins size={20} className="text-red-600" />, tile: 'bg-red-100' },
+              { label: 'Entries', value: String(inPeriod.length), icon: <Receipt size={20} className="text-blue-600" />, tile: 'bg-blue-100' },
+              { label: 'Top Category', value: byCategory[0]?.[0] || '—', icon: <Tag size={20} className="text-green-600" />, tile: 'bg-green-100' },
+            ].map((card) => (
+              <div key={card.label} className="bg-white border border-black/10 rounded-2xl px-4 py-4 shadow-sm flex justify-between items-center gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-accent-dark uppercase tracking-wider">{card.label}</p>
+                  <p className="text-xl font-black text-black mt-1.5 truncate">{card.value}</p>
                 </div>
-                <div className="text-base sm:text-lg font-black text-[#0A0A0A] tracking-tight">
-                  {formatCurrencyValue(kpi.value)}
-                </div>
+                <div className={`w-10 h-10 shrink-0 rounded-lg border border-black/5 ${card.tile} flex items-center justify-center`}>{card.icon}</div>
               </div>
             ))}
           </div>
 
-          {/* Filter Bar */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-3">
-            {/* Main Bar: Search, Grouped Dropdowns, Filter Toggle, and Actions */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-              {/* Search Box */}
-              <div className="relative flex-1 min-w-0">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search description, category, staff, amount..."
-                  className="w-full h-10 pl-10 pr-8 rounded-xl border border-gray-200 bg-[#F9FAFB] text-[11px] sm:text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              {/* Controls Group: Category Dropdown, Date Preset Dropdown, Filters Toggle */}
-              <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {/* Category Dropdown */}
-                <div className="relative min-w-0">
-                  <select
-                    value={selectedCategoryId}
-                    onChange={(e) => setSelectedCategoryId(e.target.value)}
-                    className="w-full sm:w-36 lg:w-40 h-10 appearance-none pl-2 sm:pl-3 pr-5 sm:pr-7 rounded-xl bg-[#F9FAFB] border border-gray-200 text-[10.5px] sm:text-xs font-semibold text-gray-800 focus:outline-none focus:border-accent cursor-pointer hover:bg-gray-100 transition-colors truncate"
-                  >
-                    <option value="all">All Categories</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={11} className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-                </div>
-
-                {/* Date Preset Dropdown */}
-                <div className="relative min-w-0">
-                  <select
-                    value={activePreset}
-                    onChange={(e) => {
-                      const val = e.target.value as 'all' | 'today' | 'week' | 'month' | 'custom'
-                      applyDatePreset(val)
-                    }}
-                    className="w-full sm:w-32 lg:w-36 h-10 appearance-none pl-2 sm:pl-3 pr-5 sm:pr-7 rounded-xl bg-[#F9FAFB] border border-gray-200 text-[10.5px] sm:text-xs font-semibold text-gray-800 focus:outline-none focus:border-accent cursor-pointer hover:bg-gray-100 transition-colors truncate"
-                  >
-                    <option value="all">All Dates</option>
-                    <option value="today">Today</option>
-                    <option value="week">This Week</option>
-                    <option value="month">This Month</option>
-                    <option value="custom">Custom...</option>
-                  </select>
-                  <ChevronDown size={11} className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-                </div>
-
-                {/* Detailed Filters Toggle Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedFilters((v) => !v)}
-                  className={`w-full sm:w-auto h-10 px-2 sm:px-3 rounded-xl border text-[10.5px] sm:text-xs font-semibold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer min-w-0 shrink-0 ${
-                    showAdvancedFilters || activeFiltersCount > 0
-                      ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
-                      : 'bg-[#F9FAFB] text-gray-700 border-gray-200 hover:bg-gray-100'
-                  }`}
-                  title="Toggle detailed filters"
-                >
-                  <SlidersHorizontal size={11} className="shrink-0" />
-                  <span className="truncate">Filters</span>
-                  {activeFiltersCount > 0 && (
-                    <span className="w-3.5 h-3.5 rounded-full bg-accent text-black text-[9px] font-black flex items-center justify-center shrink-0">
-                      {activeFiltersCount}
-                    </span>
-                  )}
-                  <ChevronDown size={10} className={`transition-transform duration-200 shrink-0 ${showAdvancedFilters ? 'rotate-180' : ''}`} />
-                </button>
-              </div>
-
-              {/* Action Buttons: Refresh, Export CSV, Record Expense */}
-              <div className="flex items-center gap-2 shrink-0 justify-end">
-                <button
-                  type="button"
-                  onClick={() => void refreshAll()}
-                  title="Refresh Expenses"
-                  className="h-10 w-10 rounded-xl border border-gray-200 bg-[#F9FAFB] hover:bg-gray-100 flex items-center justify-center text-gray-600 hover:text-black transition-colors cursor-pointer shrink-0"
-                >
-                  <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => exportExpensesToCSV(filteredExpenses)}
-                  className="h-10 px-3 sm:px-3.5 rounded-xl border border-gray-200 bg-[#F9FAFB] text-[11px] sm:text-xs font-semibold text-gray-800 hover:bg-gray-100 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs active:scale-95"
-                  title="Export expenses to CSV"
-                >
-                  <Download size={13} />
-                  <span className="hidden sm:inline">Export</span> CSV
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingExpense(null)
-                    setIsRecordModalOpen(true)
-                  }}
-                  className="h-10 px-3 sm:px-4 rounded-xl bg-[#0A0A0A] border border-accent text-accent text-xs font-bold hover:bg-[#1A1A1A] transition-all shadow-md flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <Plus size={14} />
-                  <span className="whitespace-nowrap">Record Expense</span>
-                </button>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div className="lg:col-span-2">
+              <RecordExpenseModal inline isOpen onClose={() => {}} onSuccess={handleExpenseSaved} categories={categories} onManageCategories={() => setActiveTab('categories')} />
             </div>
-
-            {/* Collapsible Advanced Filters Panel */}
-            {showAdvancedFilters && (
-              <div className="pt-3 pb-1 border-t border-gray-100 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="flex items-center justify-between text-xs font-bold text-gray-500">
-                  <span className="uppercase text-[10px] tracking-wider text-gray-600 flex items-center gap-1">
-                    <SlidersHorizontal size={11} /> Detailed Filters
-                  </span>
-                  {(activeFiltersCount > 0 || searchQuery) && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
-                    >
-                      Reset All Filters
-                    </button>
-                  )}
+            <div className="lg:col-span-3 bg-white border border-black/10 rounded-2xl p-5 shadow-sm">
+              <h3 className="text-sm font-black text-black uppercase tracking-wider flex items-center gap-2 mb-4">
+                <span className="w-1.5 h-6 bg-accent-dark rounded-full" /> Spend by Category
+              </h3>
+              {byCategory.length === 0 ? (
+                <div className="py-12 text-center">
+                  <p className="text-sm font-bold text-black">No expenses in this period yet.</p>
+                  <p className="text-xs font-semibold text-black/60 mt-1">Add your first expense to see the breakdown.</p>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* From Date */}
-                  <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">
-                      From Date
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        value={fromDate}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          setFromDate(val)
-                          if (toDate && val && val > toDate) {
-                            setToDate(val)
-                          }
-                          setActivePreset('custom')
-                        }}
-                        className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-[#F9FAFB] text-xs font-semibold text-gray-800 outline-none focus:border-accent focus:bg-white"
-                      />
-                      <Calendar size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              ) : (
+                <div className="space-y-3">
+                  {byCategory.map(([name, amount]) => (
+                    <div key={name}>
+                      <div className="flex justify-between items-center gap-3 mb-1">
+                        <span className="text-xs font-bold text-black flex items-center gap-1.5"><Tag size={12} className="text-accent-dark" /> {name}</span>
+                        <span className="text-xs font-black text-black">{formatCurrencyValue(amount)} <span className="text-[10px] text-black/50">{total ? Math.round((amount / total) * 100) : 0}%</span></span>
+                      </div>
+                      <div className="h-2 rounded-full bg-black/5 overflow-hidden">
+                        <div className="h-full rounded-full bg-accent-dark" style={{ width: `${(amount / (byCategory[0][1] || 1)) * 100}%` }} />
+                      </div>
                     </div>
-                  </div>
-
-                  {/* To Date */}
-                  <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">
-                      To Date
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        value={toDate}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          setToDate(val)
-                          if (fromDate && val && val < fromDate) {
-                            setFromDate(val)
-                          }
-                          setActivePreset('custom')
-                        }}
-                        className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-[#F9FAFB] text-xs font-semibold text-gray-800 outline-none focus:border-accent focus:bg-white"
-                      />
-                      <Calendar size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          </div>
+
+          {/* Search and category filter */}
+          <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1 min-w-0">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/50 pointer-events-none" />
+              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search description, category, staff, amount..."
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-black/10 bg-white text-xs font-semibold text-black placeholder:font-normal outline-none focus:border-accent" />
+            </div>
+            <select aria-label="Filter by category" value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}
+              className="sm:w-48 px-3 py-2.5 rounded-xl border border-black/10 bg-white text-xs font-semibold text-black outline-none focus:border-accent cursor-pointer">
+              <option value="all">All Categories</option>
+              {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+            </select>
+            <button type="button" onClick={() => void refreshAll()} title="Refresh expenses"
+              className="h-10 w-10 self-center rounded-xl border border-black/10 bg-white flex items-center justify-center text-black cursor-pointer shrink-0">
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            </button>
           </div>
 
           {/* Expenses Table */}

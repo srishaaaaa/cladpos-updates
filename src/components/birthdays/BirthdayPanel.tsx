@@ -393,14 +393,9 @@ export const BirthdayPanel: React.FC = () => {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-light flex items-center justify-center">
-            <Cake size={22} className="text-accent-dark" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-[#0A0A0A]">Date of Birth</h2>
-            <p className="text-xs text-gray-500 font-bold mt-0.5">Customer birthdays &amp; one-tap offer sender</p>
-          </div>
+        <div>
+          <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">Birthday Celebrations</h2>
+          <p className="text-xs text-black/70 font-semibold mt-1">Never miss a birthday. Send a personal offer on WhatsApp in one tap.</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => { setLoading(true); void load() }} aria-label="Refresh" className="w-10 h-10 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 cursor-pointer">

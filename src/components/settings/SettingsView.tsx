@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
-  AtSign, Bell, Clock, IdCard, QrCode, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, SlidersHorizontal, Store, User, Volume2,
+  AtSign, Bell, Clock, IdCard, QrCode, Hash, KeyRound, Languages, Mail, MapPin, MessageCircle, Palette, Phone, Store, User, Volume2,
 } from 'lucide-react'
 import { useShopSettingsStore, type ProfileFields } from '../../store/shopSettings'
 import { useAlarmStore } from '../../store/alarmStore'
@@ -478,12 +478,9 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className={`${card} flex items-center gap-3`}>
-        <span className="w-10 h-10 rounded-xl bg-[#0A0A0A] text-white flex items-center justify-center shrink-0"><SlidersHorizontal size={18} /></span>
-        <div>
-          <h2 className="text-base font-black tracking-wide text-[#0A0A0A] uppercase">Shop settings</h2>
-          <p className="text-xs text-gray-600">Update the shop profile, colours and stock alerts used across the POS and invoices.</p>
-        </div>
+      <div>
+        <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">Store Settings</h2>
+        <p className="text-xs text-black/70 font-semibold mt-1">Shop profile used across invoices, receipts, and the app header.</p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">

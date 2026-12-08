@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Calendar, Tag, AlertCircle, Edit2 } from 'lucide-react'
+import { X, Calendar, Tag, AlertCircle, Edit2, Plus } from 'lucide-react'
 import { expenseService, type ExpenseCategory, type ExpenseRecord } from '../../services/expenseService'
 import { useVisualViewportHeight } from '../../hooks/useVisualViewportHeight'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
@@ -11,6 +11,9 @@ interface RecordExpenseModalProps {
   onSuccess: (savedExpense: ExpenseRecord) => void
   categories: ExpenseCategory[]
   expenseToEdit?: ExpenseRecord | null
+  /** show the form as a card on the page instead of a window */
+  inline?: boolean
+  onManageCategories?: () => void
 }
 
 export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
@@ -19,6 +22,8 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
   onSuccess,
   categories,
   expenseToEdit,
+  inline = false,
+  onManageCategories,
 }) => {
   const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [categoryId, setCategoryId] = useState<number | string>(() => categories[0]?.id || '')
@@ -47,16 +52,17 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
 
   // Close on Escape key
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || inline) return
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, inline])
 
   // Lock background scrolling when open
   useEffect(() => {
+    if (inline) return
     if (isOpen) {
       lockScroll()
     } else {
@@ -65,7 +71,7 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
     return () => {
       unlockScroll()
     }
-  }, [isOpen])
+  }, [isOpen, inline])
 
   const vvh = useVisualViewportHeight()
   const modalHeightVar = vvh ? ({ '--modal-vvh': `${vvh}px` } as React.CSSProperties) : undefined
@@ -108,6 +114,10 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         })
         onSuccess(created)
       }
+      if (inline) {
+        setAmount('')
+        setDescription('')
+      }
       onClose()
     } catch (err: unknown) {
       console.error('Failed to save expense:', err)
@@ -116,6 +126,53 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
     } finally {
       setLoading(false)
     }
+  }
+
+  const field = 'w-full bg-white border border-black/10 rounded-xl px-3 py-2.5 text-xs font-semibold text-black focus:outline-none focus:border-accent placeholder:text-black/35 placeholder:font-normal'
+  const label = 'block text-[9px] font-black uppercase tracking-wider text-black mb-1.5'
+  if (inline) {
+    return (
+      <div className="bg-white border border-black/10 rounded-2xl p-5 shadow-sm h-fit">
+        <h3 className="text-sm font-black text-black uppercase tracking-wider flex items-center gap-2 mb-4">
+          <span className="w-1.5 h-6 bg-accent-dark rounded-full" /> Add Expense
+        </h3>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {errorMsg && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">{errorMsg}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className={label}>Amount (₹)</span>
+              <input type="number" step="0.01" min="0.01" required placeholder="0.00" value={amount}
+                onChange={(e) => setAmount(e.target.value)} onWheel={(e) => e.currentTarget.blur()} className={field} />
+            </label>
+            <label className="block">
+              <span className={label}>Date</span>
+              <input type="date" required value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className={field} />
+            </label>
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <span className={label}>Category</span>
+              {onManageCategories && (
+                <button type="button" onClick={onManageCategories} className="mb-1.5 flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-accent-dark cursor-pointer">
+                  <Edit2 size={11} /> Manage
+                </button>
+              )}
+            </div>
+            <select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`${field} cursor-pointer`}>
+              {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+            </select>
+          </div>
+          <label className="block">
+            <span className={label}>Notes (optional)</span>
+            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Reference / supplier / bill no." className={field} />
+          </label>
+          <button type="submit" disabled={loading}
+            className="w-full mt-1 bg-accent-dark hover:brightness-90 disabled:opacity-60 text-white py-3 rounded-xl font-black text-[11px] uppercase tracking-[0.1em] flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+            <Plus size={15} /> {loading ? 'Saving…' : 'Add Expense'}
+          </button>
+        </form>
+      </div>
+    )
   }
 
   const overlayStyle: React.CSSProperties = {

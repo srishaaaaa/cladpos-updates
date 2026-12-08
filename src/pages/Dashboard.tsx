@@ -2608,8 +2608,8 @@ export default function Dashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-[24px] font-black text-[#111111] tracking-tight">POS Analytics</h2>
-                <p className="text-[13px] text-[#6B7280]">Real time store & channel intelligence</p>
+                <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">POS Analytics</h2>
+                <p className="text-xs text-black/70 font-semibold mt-1">Real time store & channel intelligence</p>
               </div>
 
               {/* Export Actions */}
@@ -2625,7 +2625,7 @@ export default function Dashboard() {
                       dateTo: analyticsDateTo,
                     })
                   }}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-accent-light text-[#0A0A0A] font-bold text-xs hover:bg-accent-soft shadow-xs transition-all cursor-pointer hover:scale-[1.02]"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border-2 border-accent-dark text-accent-dark font-black text-[11px] uppercase tracking-wider hover:bg-accent/10 transition-colors cursor-pointer"
                   title="Export current analytics view to CSV"
                 >
                   <Download size={14} className="text-accent-dark" />
@@ -2634,9 +2634,9 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-4 border-b border-[#E7E7E7] pb-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Sub-tabs enclosed in icon box */}
-              <div className="inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#F0F2F5] border border-gray-200/80 overflow-x-auto hide-scrollbar max-w-full">
+              <div className="inline-flex items-center gap-0.5 p-1.5 rounded-2xl bg-white border border-black/10 shadow-sm overflow-x-auto hide-scrollbar max-w-full">
                 {([
                   { id: 'revenue' as const,  label: 'Revenue',       icon: <TrendingUp size={15} className="shrink-0" /> },
                   { id: 'today' as const,    label: "Today's Sales", icon: <Receipt size={15} className="shrink-0" /> },
@@ -2649,13 +2649,13 @@ export default function Dashboard() {
                       key={id}
                       type="button"
                       onClick={() => setPosAnalyticsTab(id as PosAnalyticsTab)}
-                      className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-[13px] font-black tracking-wide transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shrink-0 ${
                         isActive
-                          ? 'bg-white text-accent-dark shadow-sm'
-                          : 'text-[#6B7280] hover:text-[#111111] hover:bg-white/60'
+                          ? 'bg-accent-dark text-white shadow-sm'
+                          : 'text-black hover:bg-black/5'
                       }`}
                     >
-                      <span className={isActive ? 'text-accent-dark' : 'text-gray-400'}>
+                      <span className={isActive ? 'text-white' : 'text-black/50'}>
                         {icon}
                       </span>
                       <span>{label}</span>
@@ -2666,25 +2666,25 @@ export default function Dashboard() {
 
               {/* Date filter (hidden for Today's Sales) */}
               {posAnalyticsTab !== 'today' && (
-                <div className="flex flex-col gap-3 md:items-end">
-                  <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#F8F8F8] p-2">
-                    <span className="text-[10px] font-bold uppercase text-[#6B7280] ml-1 mr-1">Period:</span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/10 bg-white p-1.5 shadow-sm">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-black px-2">Period:</span>
                     {(['all', 'today', 'week', 'month', 'year'] as const).map(preset => (
                       <button key={preset} type="button" onClick={() => applyAnalyticsPreset(preset)}
-                        className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase transition-all ${analyticsDatePreset === preset ? 'bg-[#0A0A0A] text-white shadow-sm' : 'text-[#6B7280] hover:text-[#111111]'}`}>
+                        className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${analyticsDatePreset === preset ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
                         {preset === 'all' ? 'All Time' : preset === 'today' ? 'Today' : preset === 'week' ? 'This Week' : preset === 'month' ? 'This Month' : 'This Year'}
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 w-full">
-                    <div className="flex items-center border border-[#E7E7E7] rounded-xl px-3 py-2 bg-white min-w-0">
-                      <span className="text-[10px] uppercase font-bold text-[#6B7280] mr-2">From:</span>
-                      <input type="date" value={analyticsDateFrom} onChange={e => { setAnalyticsDateFrom(e.target.value); setAnalyticsDatePreset('custom'); }} className="w-full min-w-0 text-[12px] font-semibold text-[#111111] bg-transparent outline-none" />
-                    </div>
-                    <div className="flex items-center border border-[#E7E7E7] rounded-xl px-3 py-2 bg-white min-w-0">
-                      <span className="text-[10px] uppercase font-bold text-[#6B7280] mr-2">To:</span>
-                      <input type="date" value={analyticsDateTo} onChange={e => { setAnalyticsDateTo(e.target.value); setAnalyticsDatePreset('custom'); }} className="w-full min-w-0 text-[12px] font-semibold text-[#111111] bg-transparent outline-none" />
-                    </div>
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 py-2 shadow-sm">
+                    <label className="flex items-center gap-1">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-black">From:</span>
+                      <input type="date" value={analyticsDateFrom} onChange={e => { setAnalyticsDateFrom(e.target.value); setAnalyticsDatePreset('custom'); }} className="w-[115px] text-xs font-bold text-black bg-transparent outline-none" />
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-black">To:</span>
+                      <input type="date" value={analyticsDateTo} onChange={e => { setAnalyticsDateTo(e.target.value); setAnalyticsDatePreset('custom'); }} className="w-[115px] text-xs font-bold text-black bg-transparent outline-none" />
+                    </label>
                   </div>
                 </div>
               )}
@@ -4278,8 +4278,8 @@ export default function Dashboard() {
             {/* Header with Title & Refresh Action */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-[24px] font-black text-[#111111] tracking-tight">{l('Coupon Management', 'கூப்பன் மேலாண்மை')}</h2>
-                <p className="text-[13px] text-[#6B7280]">
+                <h2 className="text-[28px] font-black text-black tracking-tight leading-tight">{l('Coupon Management', 'கூப்பன் மேலாண்மை')}</h2>
+                <p className="text-xs text-black/70 font-semibold mt-1">
                   {l('Create and manage discount codes. Applies to product subtotal only.', 'பொருட்களின் subtotal-க்கு மட்டும் கூப்பன் தள்ளுபடி பொருந்தும்.')}
                 </p>
               </div>
