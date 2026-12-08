@@ -64,7 +64,7 @@ import { createVariant, updateVariant, deleteVariant, setDefaultVariant, type Pr
 import { useVariantStore } from '../store/store'
 import Pos from './Pos'
 import AdvanceOrders from './AdvanceOrders'
-import type { AdvanceOrder } from '../services/advanceOrderService'
+import { listAdvanceOrders, type AdvanceOrder } from '../services/advanceOrderService'
 import { InventoryTable } from '../components/inventory/InventoryTable'
 import { CategoryManagerView } from '../components/inventory/CategoryManagerView'
 import { ExpensesView } from '../components/expenses/ExpensesView'
@@ -504,36 +504,25 @@ export default function Dashboard() {
     })
   }, [analyticsDatePreset, analyticsDateFrom, analyticsDateTo])
 
-  // Discounts by where they came from (loyalty points, or coupon / manual). Read on its own so a database
-  // without the loyalty columns never breaks the rest of the page.
-  const [programmeBills, setProgrammeBills] = useState<{ at: string; gst: boolean; discount: number; loyalty: number; used: number; earned: number; member: boolean }[]>([])
+  // Open advance orders, for the analytics card
+  const [openAdvances, setOpenAdvances] = useState<AdvanceOrder[]>([])
   useEffect(() => {
-    if (tab !== 'pos_analytics' || !isSupabaseConfigured) return
+    if (tab !== 'pos_analytics') return
     let live = true
-    void supabase.from('orders')
-      .select('created_at, status, total_gst, discount_amount, manual_discount_amount, member_no, loyalty_discount, loyalty_used, loyalty_earned')
-      .order('created_at', { ascending: false }).limit(5000)
-      .then(({ data }) => {
-        if (!live || !data) return
-        setProgrammeBills(data.filter(r => isCompletedStatus(r.status)).map(r => ({
-          at: String(r.created_at), gst: toNumber(r.total_gst, 0) > 0, discount: toNumber(r.discount_amount, 0) + toNumber(r.manual_discount_amount, 0),
-          loyalty: toNumber(r.loyalty_discount, 0), used: toNumber(r.loyalty_used, 0), earned: toNumber(r.loyalty_earned, 0), member: !!r.member_no,
-        })))
-      })
+    void listAdvanceOrders()
+      .then(rows => { if (live) setOpenAdvances(rows.filter(o => o.status !== 'completed' && o.status !== 'cancelled')) })
+      .catch(() => { /* the card shows zero */ })
     return () => { live = false }
   }, [tab])
-  const programme = useMemo(() => {
-    const scoped = programmeBills.filter(b => analyticsGstFilter === 'all' || b.gst === (analyticsGstFilter === 'gst'))
-    const rows = analyticsDatePreset === 'all' ? scoped : scoped.filter(b => isInRange(b.at, analyticsDateRange))
-    const redeemed = rows.filter(b => b.loyalty > 0)
-    // each discount is counted once, under where it came from
-    const other = rows.filter(b => !b.member && b.discount - b.loyalty > 0.004)
+  const advanceSummary = useMemo(() => {
+    const rows = analyticsDatePreset === 'all' ? openAdvances : openAdvances.filter(o => isInRange(o.created_at, analyticsDateRange))
+    const owing = rows.filter(o => o.remaining_balance > 0)
+    const paid = rows.filter(o => o.deposit_amount > 0)
     return {
-      redeemedAmount: redeemed.reduce((a, b) => a + b.loyalty, 0), redeemedPoints: redeemed.reduce((a, b) => a + b.used, 0), redeemedBills: redeemed.length,
-      earnedPoints: rows.reduce((a, b) => a + b.earned, 0),
-      otherAmount: other.reduce((a, b) => a + b.discount - b.loyalty, 0), otherBills: other.length,
+      pending: owing.reduce((a, o) => a + o.remaining_balance, 0), pendingBills: owing.length,
+      deposits: paid.reduce((a, o) => a + o.deposit_amount, 0), depositBills: paid.length,
     }
-  }, [programmeBills, analyticsDatePreset, analyticsDateRange, analyticsGstFilter])
+  }, [openAdvances, analyticsDatePreset, analyticsDateRange])
 
   // Analytics (date-aware)
   const analytics = useMemo(() => {
@@ -1934,21 +1923,21 @@ export default function Dashboard() {
   const navItems: Array<{ id: TabKey; icon: React.ReactNode; label: string }> = role === 'staff'
     ? [
         { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
-        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
         { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
+        { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
+        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
         { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
         { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
-        { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
       ]
     : [
         { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
-        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory & Barcodes' },
         { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
-        { id: 'expenses',       icon: <Receipt size={18} />,      label: 'Expenses' },
         { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
         { id: 'pos_analytics',  icon: <BarChart2 size={18} />,    label: 'Analytics Dashboard' },
-        { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
+        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory & Barcodes' },
+        { id: 'expenses',       icon: <Receipt size={18} />,      label: 'Expenses' },
         { id: 'coupons',        icon: <Box size={18} />,          label: 'Coupons' },
+        { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
         { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
         { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
         { id: 'settings',       icon: <SlidersHorizontal size={18} />, label: 'Settings' },
@@ -2890,12 +2879,20 @@ export default function Dashboard() {
                   })}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                  {stat('Loyalty Points Redeemed', money(programme.redeemedAmount), `${programme.redeemedPoints.toLocaleString('en-IN')} pts used · ${plural(programme.redeemedBills, 'bill')}`, <Star size={12} />, 'bg-pink-500/10 text-pink-500')}
-                  {stat('Loyalty Points Earned', programme.earnedPoints.toLocaleString('en-IN'), 'From these bills', <Star size={12} />, 'bg-indigo-500/10 text-indigo-500')}
-                  {stat('Coupon / Manual Discounts', money(programme.otherAmount), plural(programme.otherBills, 'bill'), <Percent size={12} />, 'bg-amber-500/10 text-amber-600')}
-                  {stat('Average Revenue Per Bill', money(analytics.averageRevenuePerBill), 'Average per bill', <RMIcon size={12} />, 'bg-emerald-500/10 text-emerald-500')}
-                </div>
+                {analyticsGstFilter === 'all' && (
+                  <div className="bg-white border border-amber-200 rounded-xl px-4 py-3 shadow-sm mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Advance Orders</span>
+                      <span className="text-xl font-black text-amber-700">{money(advanceSummary.pending)}</span>
+                      <span className={cardNote}>Balance pending · {plural(advanceSummary.pendingBills, 'open order')}</span>
+                    </div>
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="text-[10px] font-bold text-black">Deposits received ({advanceSummary.depositBills})</span>
+                      <span className="text-sm font-black text-emerald-600">{money(advanceSummary.deposits)}</span>
+                      <span className="text-[9px] text-slate-500 font-semibold">Not revenue until the order is completed</span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-8 w-full min-w-0 flex flex-col gap-6">
