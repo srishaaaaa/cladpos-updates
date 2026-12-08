@@ -442,7 +442,7 @@ export const BirthdayPanel: React.FC = () => {
 
       {/* ───── Calendar ───── */}
       {subTab === 'calendar' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_360px] gap-5 items-start">
           <div className="space-y-5">
             <MonthGrid
               month={calMonth}
@@ -458,15 +458,15 @@ export const BirthdayPanel: React.FC = () => {
               }}
             />
             <div className={`${cardCls} p-4`}>
-              <h3 className="text-sm font-black text-[#0A0A0A] mb-3">Step 1 · Pick a date or range</h3>
+              <h3 className="text-sm font-black text-[#0A0A0A] mb-3">Pick a date or range</h3>
               <RangeFilter filter={calFilter} onChange={setCalFilter} />
             </div>
           </div>
 
-          <div className="space-y-5 min-w-0">
-            <div className={cardCls}>
+          <div className="space-y-5 min-w-0 xl:contents">
+            <div className={`${cardCls} min-w-0`}>
               <div className="p-4 pb-3">
-                <h3 className="text-sm font-black text-[#0A0A0A]">Step 2 · Customers with birthdays ({calList.length})</h3>
+                <h3 className="text-sm font-black text-[#0A0A0A]">Birthdays ({calList.length})</h3>
                 <p className="text-xs text-gray-500 font-semibold mt-0.5">Pick a date or range on the left, then tap Send Offer on a customer.</p>
               </div>
               {calList.length === 0 ? (
@@ -480,14 +480,14 @@ export const BirthdayPanel: React.FC = () => {
               )}
             </div>
 
-            <div className={`${cardCls} p-4 sm:p-5`}>
+            <div className={`${cardCls} min-w-0 p-4 sm:p-5 xl:!mt-0`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
                     <Gift size={18} className="text-gray-700" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-[#0A0A0A]">Step 3 · Customise offer message</h3>
+                    <h3 className="text-sm font-black text-[#0A0A0A]">Birthday Offer</h3>
                     <p className="text-xs text-gray-500 font-semibold">Sent on WhatsApp when you tap "Send Offer".</p>
                   </div>
                 </div>
