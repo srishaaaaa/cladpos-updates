@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent } fro
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock, List } from 'lucide-react'
+  Wifi, WifiOff, Layers, X, ChevronDown, Power, Edit2, AlertCircle, Check, Lock, Clock, List, PackagePlus } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { fillUpiMessage, includedGst, useShopPrefsStore } from '../store/shopPrefs'
 import { useProductStore, useVariantStore, useAdminAuthStore, type Product } from '../store/store'
@@ -11,6 +11,7 @@ import { useNavigationStore } from '../store/navigationStore'
 import { barcodeService } from '../services/barcodeService'
 import { Invoice } from '../components/Invoice'
 import CatalogModal from '../components/CatalogModal'
+import { AddToCatalogModal } from '../components/inventory/AddToCatalogModal'
 import { createOrderWithStock } from '../services/orderService'
 import { createAdvanceOrder, type AdvanceOrder, type AdvancePaymentMethod } from '../services/advanceOrderService'
 import { loadAdvanceInvoice } from '../lib/advanceDocs'
@@ -241,6 +242,7 @@ export default function Pos(props: PosProps = {}) {
     setGstType('percent')
   }, [shopPrefs.gstDefault, shopPrefs.taxMode, shopPrefs.gstRate])
   const [catalogOpen, setCatalogOpen] = useState(false)
+  const [addToCatalogOpen, setAddToCatalogOpen] = useState(false)
   const [addUnregisteredOpen, setAddUnregisteredOpen] = useState(false)
   const [depositOpen, setDepositOpen] = useState(false)
   const [depositCreated, setDepositCreated] = useState<AdvanceOrder | null>(null)
@@ -1757,6 +1759,12 @@ export default function Pos(props: PosProps = {}) {
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
                     <List className="w-3.5 h-3.5 text-accent-dark" /> Catalog
                   </button>
+                  {role === 'admin' && (
+                    <button type="button" onClick={() => setAddToCatalogOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
+                      <PackagePlus className="w-3.5 h-3.5 text-accent" /> Add To Catalog
+                    </button>
+                  )}
                   <button type="button" onClick={() => setAddUnregisteredOpen(true)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
                     <Plus className="w-3.5 h-3.5" /> Add Custom Item
@@ -2410,6 +2418,16 @@ export default function Pos(props: PosProps = {}) {
             </div>
           </div>
         </div>
+      )}
+
+      {addToCatalogOpen && (
+        <AddToCatalogModal
+          onClose={() => setAddToCatalogOpen(false)}
+          onSaved={() => {
+            void supabase.from('categories').select('name_en').eq('is_active', true).order('sort_order')
+              .then(({ data }) => { if (data) setDbCategories(data.map(c => c.name_en as string)) })
+          }}
+        />
       )}
 
       {catalogOpen && (

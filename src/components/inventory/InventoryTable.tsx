@@ -10,12 +10,12 @@ import { useAlarmStore } from '../../store/alarmStore'
 import { LowStockAlarmModal } from '../dashboard/LowStockAlarmModal'
 import { StockAlertSettingsModal } from './StockAlertSettingsModal'
 import { useDebouncedValue } from '../../lib/debounce'
-import { CategoryManagerView } from './CategoryManagerView'
+import { ManageCategoriesModal } from './ManageCategoriesModal'
 import { InventoryAnalyticsView } from './InventoryAnalyticsView'
 import { buildXlsxMulti } from '../../lib/xlsx'
 import { AddEditProductView } from './AddEditProductView'
 
-type InventoryTab = 'stock' | 'products' | 'categories' | 'analytics'
+type InventoryTab = 'stock' | 'products' | 'analytics'
 
 export const InventoryTable: React.FC = () => {
   const role = useAdminAuthStore((state) => state.role)
@@ -27,6 +27,7 @@ export const InventoryTable: React.FC = () => {
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [filterStatus, setFilterStatus] = useState<'all' | 'in_stock' | 'low' | 'out'>('all')
   const [filterCategory, setFilterCategory] = useState('all')
+  const [showCategories, setShowCategories] = useState(false)
   const [filterVisibility, setFilterVisibility] = useState<'all' | 'shown' | 'hidden'>('all')
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const { notifyEnabled, soundEnabled, defaultLimit } = useAlarmStore()
@@ -240,7 +241,7 @@ export const InventoryTable: React.FC = () => {
               <Printer size={15} /> Barcode
             </button>
           )}
-          <button type="button" onClick={() => setActiveTab('categories')} aria-pressed={activeTab === 'categories'} className={lineBtn}>
+          <button type="button" onClick={() => setShowCategories(true)} className={lineBtn}>
             <Tag size={15} /> Categories
           </button>
           {role === 'admin' && (
@@ -255,7 +256,7 @@ export const InventoryTable: React.FC = () => {
         </div>
       </div>
 
-      {(activeTab === 'products' || activeTab === 'categories') && (
+      {activeTab === 'products' && (
         <button type="button" onClick={() => setActiveTab('stock')} className={lineBtn}>
           <ArrowLeft size={15} /> Back to products
         </button>
@@ -545,12 +546,7 @@ export const InventoryTable: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: CATEGORIES MANAGEMENT VIEW */}
-      {activeTab === 'categories' && (
-        <div className="animate-in fade-in duration-150">
-          <CategoryManagerView />
-        </div>
-      )}
+      {showCategories && <ManageCategoriesModal onClose={() => setShowCategories(false)} onChanged={loadData} />}
 
       {/* TAB 4: ANALYTICS & REPORTS VIEW */}
       {activeTab === 'analytics' && (

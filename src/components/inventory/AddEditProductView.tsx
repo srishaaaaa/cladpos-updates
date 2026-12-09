@@ -304,7 +304,9 @@ export const AddEditProductView: React.FC<{
     }
 
     const selectedCat = categories.find((c) => Number(c.id) === Number(categoryId))
-    const categoryName = selectedCat ? selectedCat.name_en : 'General'
+    // a product whose category was deleted keeps its category name
+    const keptName = selectedProductId ? products.find((p) => Number(p.id) === selectedProductId)?.category?.trim() : ''
+    const categoryName = selectedCat ? selectedCat.name_en : (keptName || 'General')
     // Low stock threshold is optional: blank is stored as NULL (alerts fall back to 5)
     const alertThreshold: number | null = lowStockAlert.trim() !== '' && Number(lowStockAlert) > 0 ? Number(lowStockAlert) : null
 

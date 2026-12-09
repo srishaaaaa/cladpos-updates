@@ -438,6 +438,12 @@ export const inventoryService = {
     if (payload.sort_order !== undefined) updateData.sort_order = payload.sort_order
     if (payload.is_active !== undefined) updateData.is_active = payload.is_active
 
+    let oldName: string | null = null
+    if (updateData.name_en !== undefined) {
+      const { data: cur } = await supabase.from('categories').select('name_en').eq('id', id).maybeSingle()
+      oldName = cur?.name_en ?? null
+    }
+
     const { data, error } = await supabase
       .from('categories')
       .update(updateData)
@@ -453,6 +459,12 @@ export const inventoryService = {
       throw error
     }
 
+    // products keep their category as text, so a rename has to reach them too
+    if (updateData.name_en !== undefined && updateData.name_en !== oldName) {
+      await supabase.from('products').update({ category: updateData.name_en }).eq('category_id', id)
+      if (oldName) await supabase.from('products').update({ category: updateData.name_en }).is('category_id', null).eq('category', oldName)
+    }
+
     return data
   },
 
@@ -460,11 +472,10 @@ export const inventoryService = {
    * Delete category.
    */
   async deleteCategory(id: number): Promise<void> {
-    // First unlink all products that reference this category (set to NULL)
-    // Also clear the legacy `category` text column so it doesn't show stale names
+    // Products keep their category name; only the link to the deleted category is removed
     const { error: unlinkError } = await supabase
       .from('products')
-      .update({ category_id: null, category: '' })
+      .update({ category_id: null })
       .eq('category_id', id)
 
     if (unlinkError) {

@@ -70,7 +70,6 @@ import Pos from './Pos'
 import AdvanceOrders from './AdvanceOrders'
 import { listAdvanceOrders, type AdvanceOrder } from '../services/advanceOrderService'
 import { InventoryTable } from '../components/inventory/InventoryTable'
-import { CategoryManagerView } from '../components/inventory/CategoryManagerView'
 import { ExpensesView } from '../components/expenses/ExpensesView'
 import { BirthdayPanel } from '../components/birthdays/BirthdayPanel'
 import { expenseService, type ExpenseRecord } from '../services/expenseService'
@@ -3946,13 +3945,6 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
-          </div>
-        )}
-
-        {/* ── CATEGORIES TAB (Unified Taxonomy Manager) ── */}
-        {tab === 'categories' && (
-          <div className="w-full space-y-6">
-            <CategoryManagerView />
           </div>
         )}
 
