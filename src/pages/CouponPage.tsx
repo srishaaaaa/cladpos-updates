@@ -32,6 +32,13 @@ const FOIL = "bg-gradient-to-b from-accent-light via-accent to-accent-dark bg-cl
 const PAGE_BG =
   "bg-[radial-gradient(ellipse_at_top,#2A2214_0%,#0B0A08_45%,#050505_100%)]";
 
+// Engraved rosette (guilloche) pattern for the card face. Used as a mask so it takes the shop's accent colour.
+const GUILLOCHE = (() => {
+  const rings = [7, 12, 17, 22, 27].map((r) => `<circle cx='30' cy='30' r='${r}'/>`).join("");
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='black' stroke-width='0.6'>${rings}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
 /** Loads the logo and shrinks it to a small JPEG so the PDF stays light. */
 async function logoDataUrl(): Promise<string | null> {
   try {
@@ -147,13 +154,18 @@ function CouponView({ shop, coupon, customerName }: { shop: Shop; coupon: Coupon
       {/* Foil edge */}
       <div className="relative w-full max-w-[380px] rounded-[1.6rem] bg-gradient-to-br from-accent-light via-accent-dark to-[#5C4712] p-px shadow-[0_40px_100px_-30px_rgb(var(--accent-rgb)/0.45)] md:max-w-[880px]">
         <div className="relative flex flex-col overflow-hidden rounded-[1.55rem] bg-[#0B0B0B] md:flex-row">
-          {/* fine diagonal sheen */}
-          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(135deg,rgb(var(--accent-rgb)/0.035)_0px,rgb(var(--accent-rgb)/0.035)_1px,transparent_1px,transparent_9px)]" />
+          {/* engraved rosette pattern, soft vignette and a slow foil sheen */}
+          <div className="pointer-events-none absolute inset-0 bg-accent opacity-[0.09]" style={{ WebkitMaskImage: GUILLOCHE, maskImage: GUILLOCHE }} />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.55)_100%)]" />
+          <div className="coupon-sheen pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-accent-light/[0.09] to-transparent" />
+          {/* second hairline frame */}
+          <div className="pointer-events-none absolute inset-[7px] rounded-[1.2rem] border border-accent/25" />
           <Corners />
 
           {/* ── Stub ── */}
           <div className="relative flex shrink-0 flex-col items-center justify-center px-6 pb-7 pt-8 text-center md:w-[34%] md:py-10">
             <p className="text-[9px] font-semibold uppercase tracking-[0.5em] text-accent/80">Privilege Card</p>
+            <Ornament className="mt-2 w-24" />
             <div className="relative mt-4 md:mt-5">
               <div className="absolute -inset-2 rounded-full border border-accent/35" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -188,10 +200,10 @@ function CouponView({ shop, coupon, customerName }: { shop: Shop; coupon: Coupon
             </p>
 
             <div className="mt-2 flex items-end justify-center gap-3 md:justify-start">
-              <span className={`font-serif text-[clamp(3.6rem,12dvh,5.5rem)] font-bold leading-[0.9] ${FOIL}`}>
+              <span className={`font-serif text-[clamp(3.6rem,12dvh,5.5rem)] font-bold leading-[1.08] drop-shadow-[0_2px_10px_rgb(var(--accent-rgb)/0.35)] ${FOIL}`}>
                 {coupon.percentage}%
               </span>
-              <span className="pb-2 font-serif text-xl font-semibold uppercase tracking-[0.35em] text-[#F3EAD3] md:text-2xl">Off</span>
+              <span className="pb-3 font-serif text-xl font-semibold uppercase tracking-[0.35em] text-[#F3EAD3] md:text-2xl">Off</span>
             </div>
             <p className="mt-2 font-serif text-[15px] italic text-[#B9B2A3]">
               {coupon.minOrder > 0 ? `on your purchase of ₹${inr(coupon.minOrder)} and above` : "on your next purchase with us"}
@@ -205,7 +217,7 @@ function CouponView({ shop, coupon, customerName }: { shop: Shop; coupon: Coupon
             >
               <span className="min-w-0">
                 <span className="block text-[8.5px] font-semibold uppercase tracking-[0.4em] text-accent-dark">Privilege Code</span>
-                <span className="mt-0.5 block truncate font-mono text-[22px] font-bold tracking-[0.28em] text-accent-light">{coupon.code}</span>
+                <span className="mt-0.5 block break-all font-mono text-[17px] font-bold leading-tight tracking-[0.18em] text-accent-light sm:text-[22px] sm:tracking-[0.28em]">{coupon.code}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-accent/60 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-light transition-colors group-hover:bg-accent group-hover:text-black">
                 {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}

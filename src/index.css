@@ -519,3 +519,12 @@ input[type='number'] {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #0B0B0B; border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: #1F1F1F; }
+
+/* Coupon page: a slow foil sheen across the card */
+@keyframes coupon-sheen {
+  0%, 55% { transform: translateX(-130%) skewX(-14deg); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translateX(520%) skewX(-14deg); opacity: 0; }
+}
+.coupon-sheen { animation: coupon-sheen 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .coupon-sheen { animation: none; opacity: 0; } }
