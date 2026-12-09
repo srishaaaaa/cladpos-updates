@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Loader2, PackagePlus, Plus, Trash2, X } from 'lucide-react'
 import { inventoryService, type CategoryRecord } from '../../services/inventoryService'
-import { EXTRAS_MISSING_HINT } from '../../services/inventoryExtras'
-import { createProduct } from '../../services/productCreate'
+import { EXTRAS_MISSING_HINT, fetchVariantAlerts } from '../../services/inventoryExtras'
+import { fetchVariantsByProduct } from '../../services/variantService'
+import { createProduct, updateProduct } from '../../services/productCreate'
 import { useProductStore } from '../../store/store'
 import { useAlarmStore } from '../../store/alarmStore'
 
 interface Props {
+  /** open an existing product for editing */
+  productId?: number | string | null
   onClose: () => void
   /** called after the product is saved (e.g. to reload category lists) */
   onSaved?: (product: { id: number; name: string; price: number }) => void
 }
 
-interface VariantDraft { id: string; name: string; price: string; cost: string; stock: number | ''; alert: string }
+interface VariantDraft { id: string; existing?: boolean; name: string; price: string; cost: string; stock: number | ''; alert: string }
 
 const pfLabel = 'block text-[9px] font-black text-black uppercase tracking-wider mb-1.5'
 const pfInput = 'w-full bg-white border border-black/10 focus:border-accent focus:ring-2 focus:ring-accent/15 rounded-xl px-3 py-2.5 text-xs font-semibold text-black placeholder:text-black/35 focus:outline-none transition-colors'
@@ -38,8 +41,10 @@ const Switch = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
 )
 
 /** Mr.Black's "Add New Product" popup, opened from the billing panel's Add To Catalog button. */
-export function AddToCatalogModal({ onClose, onSaved }: Props) {
+export function AddToCatalogModal({ productId, onClose, onSaved }: Props) {
   const fetchProducts = useProductStore((s) => s.fetchProducts)
+  const editing = productId != null && productId !== ''
+  const editTarget = useProductStore((s) => (editing ? s.products.find((p) => String(p.id) === String(productId)) : undefined))
   const defaultLimit = useAlarmStore((s) => s.defaultLimit)
   const [categories, setCategories] = useState<CategoryRecord[]>([])
   const [name, setName] = useState('')
@@ -53,12 +58,36 @@ export function AddToCatalogModal({ onClose, onSaved }: Props) {
   const [variants, setVariants] = useState<VariantDraft[]>([])
   const [showInBilling, setShowInBilling] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [loadedFor, setLoadedFor] = useState<string | number | null>(null)
 
   useEffect(() => {
     inventoryService.fetchCategories()
       .then((list) => setCategories(list.filter((c) => c.name_en.trim().toLowerCase() !== 'unregistered')))
       .catch(() => { /* the category box still accepts typed names */ })
   }, [])
+
+  // load the product being edited
+  useEffect(() => {
+    if (!editing || !editTarget || loadedFor === editTarget.id) return
+    setLoadedFor(editTarget.id)
+    setName(editTarget.name || '')
+    setCategory(editTarget.category && editTarget.category.trim().toLowerCase() !== 'general' ? editTarget.category : '')
+    setDesc(editTarget.description || '')
+    setPrice(editTarget.price ? Number(editTarget.price) : '')
+    setCost(editTarget.purchasePrice != null ? Number(editTarget.purchasePrice) : '')
+    setStock(Number(editTarget.stockQuantity ?? editTarget.stock ?? 0))
+    setLowStock(editTarget.lowStockAlert != null && editTarget.lowStockAlert > 0 ? Number(editTarget.lowStockAlert) : '')
+    setShowInBilling(editTarget.showInBilling !== false)
+    setHasVariants(Boolean(editTarget.hasVariants))
+    if (editTarget.hasVariants) {
+      Promise.all([fetchVariantsByProduct(String(editTarget.id)), fetchVariantAlerts()]).then(([vars, alerts]) => {
+        setVariants(vars.map((v) => ({
+          id: v.id, existing: true, name: v.variantName, price: String(v.price ?? ''), cost: v.purchasePrice ? String(v.purchasePrice) : '',
+          stock: v.stock || 0, alert: alerts.has(v.id) ? String(alerts.get(v.id)) : '',
+        })))
+      }).catch(() => { /* the product can still be edited without its sizes */ })
+    }
+  }, [editing, editTarget, loadedFor])
 
   const variantStockTotal = variants.reduce((s, v) => s + (Number(v.stock) || 0), 0)
 
@@ -108,7 +137,7 @@ export function AddToCatalogModal({ onClose, onSaved }: Props) {
       const first = rows[0]
       const sellPrice = hasVariants ? Number(first.price) : Number(price)
       const costValue = hasVariants ? Number(first.cost) : Number(cost)
-      const result = await createProduct({
+      const input = {
         name: productName,
         categoryId: match ? Number(match.id) : null,
         categoryName: match ? match.name_en : typed || 'General',
@@ -119,13 +148,15 @@ export function AddToCatalogModal({ onClose, onSaved }: Props) {
         alert: !hasVariants && Number(lowStock) > 0 ? Number(lowStock) : null,
         showInBilling,
         variants: rows.map((v) => ({
+          id: v.existing ? v.id : undefined,
           name: v.name.trim(),
           price: Number(v.price),
           cost: Number(v.cost) > 0 ? Number(v.cost) : null,
           stock: Math.max(0, Number(v.stock) || 0),
           alert: Number(v.alert) > 0 ? Number(v.alert) : null,
         })),
-      })
+      }
+      const result = editing ? await updateProduct(Number(productId), input) : await createProduct(input)
 
       await fetchProducts(true)
       onSaved?.({ id: result.id, name: result.name, price: sellPrice })
@@ -150,7 +181,7 @@ export function AddToCatalogModal({ onClose, onSaved }: Props) {
             </span>
             <div>
               <p className="text-[9px] font-black uppercase tracking-[0.3em] text-accent-dark">Inventory</p>
-              <h3 className="text-lg font-black text-black tracking-tight leading-tight">Add New Product</h3>
+              <h3 className="text-lg font-black text-black tracking-tight leading-tight">{editing ? 'Edit Product' : 'Add New Product'}</h3>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close"
@@ -282,7 +313,7 @@ export function AddToCatalogModal({ onClose, onSaved }: Props) {
           <button type="button" onClick={() => void save()} disabled={saving}
             className="px-6 py-2.5 rounded-xl bg-accent-dark hover:brightness-90 text-white text-[11px] font-black uppercase tracking-wider transition-colors shadow-sm cursor-pointer flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <PackagePlus className="w-4 h-4" />}
-            Save Product
+            {editing ? 'Save Changes' : 'Save Product'}
           </button>
         </div>
       </div>

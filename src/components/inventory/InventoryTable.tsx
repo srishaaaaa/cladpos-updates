@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, Tag, Box, Boxes, ChevronDown, Edit2, Trash2, Download, Bell, Plus, ArrowLeft, ScanBarcode, IndianRupee } from 'lucide-react'
+import { Search, SlidersHorizontal, Printer, History, AlertTriangle, Package, RefreshCw, Tag, Box, Boxes, ChevronDown, Edit2, Trash2, Download, Bell, Plus, ScanBarcode, IndianRupee } from 'lucide-react'
 import { inventoryService, type InventoryStockItem } from '../../services/inventoryService'
 import { CreateBarcodeModal } from '../barcode/CreateBarcodeModal'
 import { BarcodePrintModal } from '../barcode/BarcodePrintModal'
@@ -13,9 +13,9 @@ import { useDebouncedValue } from '../../lib/debounce'
 import { ManageCategoriesModal } from './ManageCategoriesModal'
 import { InventoryAnalyticsView } from './InventoryAnalyticsView'
 import { buildXlsxMulti } from '../../lib/xlsx'
-import { AddEditProductView } from './AddEditProductView'
+import { AddToCatalogModal } from './AddToCatalogModal'
 
-type InventoryTab = 'stock' | 'products' | 'analytics'
+type InventoryTab = 'stock' | 'analytics'
 
 export const InventoryTable: React.FC = () => {
   const role = useAdminAuthStore((state) => state.role)
@@ -41,7 +41,7 @@ export const InventoryTable: React.FC = () => {
 
   const [printModalItem, setPrintModalItem] = useState<InventoryStockItem | null>(null)
   const [adjustTarget, setAdjustTarget] = useState<{ productId: number; variantId?: string | null } | null>(null)
-  const [editProductId, setEditProductId] = useState<number | string | null>(null)
+  const [productModal, setProductModal] = useState<{ id: number | string | null } | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -249,18 +249,13 @@ export const InventoryTable: React.FC = () => {
               <Bell size={15} /> Stock Alert
             </button>
           )}
-          <button type="button" onClick={() => { setEditProductId(null); setActiveTab('products') }}
+          <button type="button" onClick={() => setProductModal({ id: null })}
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-accent-dark px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-white hover:brightness-90 cursor-pointer">
             <Plus size={15} /> Add Product
           </button>
         </div>
       </div>
 
-      {activeTab === 'products' && (
-        <button type="button" onClick={() => setActiveTab('stock')} className={lineBtn}>
-          <ArrowLeft size={15} /> Back to products
-        </button>
-      )}
 
       {/* TAB 1: STOCK MANAGEMENT VIEW */}
       {activeTab === 'stock' && (
@@ -470,7 +465,7 @@ export const InventoryTable: React.FC = () => {
                                 className={`${actionBtn} bg-black/5 hover:bg-black/10 text-black`}>
                                 <ScanBarcode size={15} />
                               </button>
-                              <button type="button" onClick={() => { setEditProductId(id); setActiveTab('products') }} title="Edit product" aria-label="Edit product"
+                              <button type="button" onClick={() => setProductModal({ id })} title="Edit product" aria-label="Edit product"
                                 className={`${actionBtn} bg-black/5 hover:bg-black/10 text-black`}>
                                 <Edit2 size={15} />
                               </button>
@@ -536,14 +531,8 @@ export const InventoryTable: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: ADD / EDIT PRODUCTS VIEW */}
-      {activeTab === 'products' && (
-        <div className="animate-in fade-in duration-150">
-          <AddEditProductView
-            initialProductId={editProductId}
-            onStockUpdated={loadData}
-          />
-        </div>
+      {productModal && (
+        <AddToCatalogModal productId={productModal.id} onClose={() => setProductModal(null)} onSaved={() => void loadData()} />
       )}
 
       {showCategories && <ManageCategoriesModal onClose={() => setShowCategories(false)} onChanged={loadData} />}
