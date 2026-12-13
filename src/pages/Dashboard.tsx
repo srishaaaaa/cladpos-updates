@@ -3453,13 +3453,12 @@ export default function Dashboard() {
                           return (
                             <tr className="bg-black/[0.03]">
                               <td colSpan={7} className="px-4 py-2.5">
-                                <div className="grid grid-cols-2 items-center gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-3 xl:grid-cols-6">
+                                <div className="grid grid-cols-2 items-center gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-3 xl:grid-cols-5">
                                   {part('Ref', ref || '—')}
                                   {part('Remarks', remarks || '—')}
                                   {part('Coupon', o.coupon_code || '—')}
                                   {part('Discount', disc > 0 ? <span className="text-red-600">−{formatCurrency(disc)}</span> : '—')}
                                   {part('Delivery', o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—')}
-                                  {part('Address', o.address || '—')}
                                 </div>
                               </td>
                             </tr>
