@@ -3448,12 +3448,12 @@ export default function Dashboard() {
                           const remarks = (o as unknown as Record<string, unknown>).remarks as string
                           const disc = toNumber(o.discount_amount, 0) + toNumber(o.manual_discount_amount, 0)
                           const part = (label: string, value: React.ReactNode) => (
-                            <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-[10px] font-black uppercase tracking-wider text-gray-500">{label}</span><span className="font-semibold text-[#111111]">{value}</span></span>
+                            <span className="flex min-w-0 items-baseline gap-1.5"><span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-gray-500">{label}</span><span className="truncate font-semibold text-[#111111]" title={typeof value === 'string' ? value : undefined}>{value}</span></span>
                           )
                           return (
                             <tr className="bg-black/[0.03]">
                               <td colSpan={7} className="px-4 py-2.5">
-                                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px]">
+                                <div className="grid grid-cols-2 items-center gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-3 xl:grid-cols-6">
                                   {part('Ref', ref || '—')}
                                   {part('Remarks', remarks || '—')}
                                   {part('Coupon', o.coupon_code || '—')}
