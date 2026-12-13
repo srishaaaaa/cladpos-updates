@@ -42,6 +42,7 @@ import { buildCouponMessage } from '../lib/couponMessage'
 import { couponShareService } from '../services/couponShareService'
 import { EditOrderModal, type SavedOrderEdit } from '../components/orders/EditOrderModal'
 import { ReturnOrderModal } from '../components/orders/ReturnOrderModal'
+import { OrderDetailsModal } from '../components/orders/OrderDetailsModal'
 import { ReturnInvoice } from '../components/orders/ReturnInvoice'
 import { returnService } from '../services/returnService'
 import { isExchange, type OrderReturn } from '../lib/returns'
@@ -338,7 +339,7 @@ export default function Dashboard() {
   const [waExpandedId, setWaExpandedId] = useState<string | null>(null)
 
   // Order history row expansion (remarks / ref no)
-  const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null)
+  const [detailsOrder, setDetailsOrder] = useState<DashboardOrder | null>(null)
 
   // Search & date filter
   const [search, setSearch] = useState({ invoiceNo: '', phone: '', customerName: '', dateFrom: '', dateTo: '' })
@@ -2976,7 +2977,7 @@ export default function Dashboard() {
                                     <td className="p-3 text-xs font-semibold text-black text-right">{Math.round(parseOrderItems(o.items).reduce((a, i) => a + toNumber(i.quantity ?? i.qty, 0), 0))} pcs</td>
                                     <td className="p-3 text-xs font-black text-black text-right">{money(getOrderTotal(o))}</td>
                                     <td className="p-3 text-right">
-                                      <button type="button" onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex items-center rounded-lg border border-black/10 p-1.5 text-black hover:bg-black/5 cursor-pointer" title="View Invoice"><Eye size={13} /></button>
+                                      <button type="button" onClick={() => setDetailsOrder(o)} className="inline-flex items-center rounded-lg border border-black/10 p-1.5 text-black hover:bg-black/5 cursor-pointer" title="View details"><Eye size={13} /></button>
                                     </td>
                                   </tr>
                                 )
@@ -3338,7 +3339,7 @@ export default function Dashboard() {
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2 pt-1">
                         <div className="flex gap-2 w-full sm:flex-1">
-                          <button onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB]/60 px-2 sm:px-3 text-[12px] font-black text-[#111111] transition-colors hover:bg-white" title="View Invoice">
+                          <button onClick={() => setDetailsOrder(o)} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB]/60 px-2 sm:px-3 text-[12px] font-black text-[#111111] transition-colors hover:bg-white" title="View details">
                             <Eye size={14} /> View
                           </button>
                           <button onClick={() => sendBillOnWhatsApp(o)} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-500 px-2 sm:px-3 text-[12px] font-black text-white transition-colors hover:bg-green-600" title="Send on WhatsApp">
@@ -3428,7 +3429,7 @@ export default function Dashboard() {
                               )}
                               <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
                               <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-accent/10 text-accent-dark hover:bg-accent/20`} title="View invoice"><FileText size={16} /></button>
-                              <button onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} className={`${ib} ${historyExpandedId === o.id ? 'bg-accent-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`} title="View details"><Eye size={16} /></button>
+                              <button onClick={() => setDetailsOrder(o)} className={`${ib} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="View details"><Eye size={16} /></button>
                               <button onClick={() => setReturningOrder(o)} className={`${ib} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Return / refund"><RotateCcw size={16} /></button>
                               {(returnsByOrder[o.id]?.length || 0) > 0 && (
                                 <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-black text-rose-700 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
@@ -3440,25 +3441,6 @@ export default function Dashboard() {
                             </div>
                           </td>
                         </tr>
-                        {historyExpandedId === o.id && (
-                          <tr className="bg-white">
-                            <td colSpan={7} className="px-4 py-3">
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
-                                <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Reference No</p><p className="font-semibold text-[#111111]">{(o as unknown as Record<string,unknown>).reference_number as string || '—'}</p></div>
-                                <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Remarks</p><p className="font-semibold text-[#374151] break-words">{(o as unknown as Record<string,unknown>).remarks as string || '—'}</p></div>
-                                <div>
-                                  <p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Coupon / discount / delivery</p>
-                                  <div className="max-w-[220px] space-y-0.5 font-semibold text-[#374151]">
-                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Coupon</span><span>{o.coupon_code || '—'}</span></div>
-                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Discount</span><span className={o.discount_amount + o.manual_discount_amount > 0 ? 'text-red-600' : ''}>{o.discount_amount + o.manual_discount_amount > 0 ? `−${formatCurrency(o.discount_amount + o.manual_discount_amount)}` : '—'}</span></div>
-                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Delivery</span><span>{o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—'}</span></div>
-                                  </div>
-                                </div>
-                                <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Address</p><p className="font-semibold text-[#374151] break-words">{o.address || '—'}</p></div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
                         </React.Fragment>
                       )
                     })}
@@ -4168,6 +4150,15 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
+        )}
+        {detailsOrder && (
+          <OrderDetailsModal
+            order={detailsOrder}
+            total={getOrderTotal(detailsOrder)}
+            inclusiveRate={inclusiveRates[detailsOrder.id] || 0}
+            onClose={() => setDetailsOrder(null)}
+            onOpenInvoice={() => { const o = detailsOrder; setDetailsOrder(null); void openOrderInvoice(o, 'view') }}
+          />
         )}
         {returningOrder && (
           <ReturnOrderModal
