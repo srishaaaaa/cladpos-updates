@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Trash2, Receipt, RefreshCw, Layers, Pencil, Coins, Tag } from 'lucide-react'
+import { Trash2, Receipt, RefreshCw, Pencil, Coins, Tag, List, Search, Wallet } from 'lucide-react'
 import {
   expenseService,
   type ExpenseCategory,
@@ -23,6 +23,7 @@ export const ExpensesView: React.FC = () => {
   // Filters
   const [period, setPeriod] = useState<PeriodState>(ALL_TIME)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all')
+  const [search, setSearch] = useState('')
 
   const loadCategories = useCallback(async () => {
     try {
@@ -64,7 +65,13 @@ export const ExpensesView: React.FC = () => {
     })
   }, [expenses, period])
 
-  const filteredExpenses = inPeriod
+  const filteredExpenses = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return inPeriod
+    return inPeriod.filter((e) =>
+      [e.description, e.category_name, e.payment_mode, e.recorded_by_name, String(e.amount)]
+        .some((v) => String(v || '').toLowerCase().includes(q)))
+  }, [inPeriod, search])
 
   const total = useMemo(() => inPeriod.reduce((sum, e) => sum + Number(e.amount || 0), 0), [inPeriod])
   const byCategory = useMemo(() => {
@@ -198,35 +205,33 @@ export const ExpensesView: React.FC = () => {
             </div>
           </div>
 
-          {/* Category filter */}
-          <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:justify-end gap-3">
-            <select aria-label="Filter by category" value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}
-              className="sm:w-48 px-3 py-2.5 rounded-xl border border-black/10 bg-white text-xs font-semibold text-black outline-none focus:border-accent cursor-pointer">
-              <option value="all">All Categories</option>
-              {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-            </select>
-            <button type="button" onClick={() => void refreshAll()} title="Refresh expenses"
-              className="h-10 w-10 self-center rounded-xl border border-black/10 bg-white flex items-center justify-center text-black cursor-pointer shrink-0">
-              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            </button>
-          </div>
-
-          {/* Expenses Table */}
-          <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-5 border-b border-black/5 bg-[#FCFCFC] flex items-center justify-between">
-              <h4 className="text-xs font-bold text-gray-800">
-                Expense Records ({filteredExpenses.length})
+          {/* Expense log */}
+          <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-5 py-4 border-b border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h4 className="flex items-center gap-2.5 text-base font-black uppercase tracking-wide text-black">
+                <List size={18} /> Expense Log
               </h4>
-              {selectedCategoryId !== 'all' && (
-                <span className="text-[11px] font-bold text-gray-500">
-                  Filtered by Category:{' '}
-                  <span className="text-gray-900">
-                    {categories.find((c) => String(c.id) === String(selectedCategoryId))?.name || selectedCategoryId}
-                  </span>
-                </span>
-              )}
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <select aria-label="Filter by category" value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}
+                  className="sm:w-56 px-4 py-2.5 rounded-xl border border-black/10 bg-[#F7F7F7] text-sm font-bold text-black outline-none focus:border-accent cursor-pointer">
+                  <option value="all">All categories</option>
+                  {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                </select>
+                <div className="relative sm:w-56">
+                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40 pointer-events-none" />
+                  <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search expenses..." aria-label="Search expenses"
+                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-black/10 bg-[#F7F7F7] text-sm text-black placeholder:text-black/40 outline-none focus:border-accent" />
+                </div>
+              </div>
             </div>
 
+            {!loading && filteredExpenses.length === 0 ? (
+              <div className="px-5 py-16 text-center">
+                <Wallet size={34} strokeWidth={1.75} className="mx-auto text-black" />
+                <p className="mt-6 text-base font-black text-black">No expenses found.</p>
+                <p className="mt-1 text-sm text-gray-600">Try a different period or add a new expense.</p>
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -254,13 +259,6 @@ export const ExpensesView: React.FC = () => {
                       <td colSpan={5} className="px-5 py-10 text-center text-gray-400 font-bold">
                         <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-accent" />
                         Loading expenses...
-                      </td>
-                    </tr>
-                  ) : filteredExpenses.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-gray-400 font-bold">
-                        <Layers size={32} className="mx-auto mb-2 opacity-30" />
-                        No expense records found matching the filters.
                       </td>
                     </tr>
                   ) : (
@@ -308,6 +306,7 @@ export const ExpensesView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
 
           {/* Record / Edit Expense Modal */}

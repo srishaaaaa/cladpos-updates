@@ -340,6 +340,7 @@ export default function Dashboard() {
 
   // Order history row expansion (remarks / ref no)
   const [detailsOrder, setDetailsOrder] = useState<DashboardOrder | null>(null)
+  const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null)
 
   // Search & date filter
   const [search, setSearch] = useState({ invoiceNo: '', phone: '', customerName: '', dateFrom: '', dateTo: '' })
@@ -3401,7 +3402,8 @@ export default function Dashboard() {
                       const ib = 'w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0'
                       return (
                         <React.Fragment key={o.id}>
-                        <tr className="hover:bg-black/5 transition-colors">
+                        <tr onClick={() => setHistoryExpandedId(historyExpandedId === o.id ? null : o.id)} title="Click for more details"
+                          className={`cursor-pointer transition-colors ${historyExpandedId === o.id ? 'bg-black/[0.03]' : 'hover:bg-black/5'}`}>
                           <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-[#0A0A0A]">{formatInvoiceNo(o.invoice_no)}</td>
                           <td className="whitespace-nowrap px-3 py-2.5">
                             <p className="text-xs font-black text-[#0A0A0A]">{new Date(o.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
@@ -3416,7 +3418,7 @@ export default function Dashboard() {
                             </div>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-sm font-black text-red-600">{formatCurrency(getOrderTotal(o))}</td>
-                          <td className="px-3 py-2.5">
+                          <td className="px-3 py-2.5 cursor-default" onClick={e => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1">
                               {role === 'admin' ? (
                                 <select value={normalizeStatus(o.status)} onChange={e => void updateOrderStatus(o.id, e.target.value)}
@@ -3441,6 +3443,28 @@ export default function Dashboard() {
                             </div>
                           </td>
                         </tr>
+                        {historyExpandedId === o.id && (() => {
+                          const ref = (o as unknown as Record<string, unknown>).reference_number as string
+                          const remarks = (o as unknown as Record<string, unknown>).remarks as string
+                          const disc = toNumber(o.discount_amount, 0) + toNumber(o.manual_discount_amount, 0)
+                          const part = (label: string, value: React.ReactNode) => (
+                            <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-[10px] font-black uppercase tracking-wider text-gray-500">{label}</span><span className="font-semibold text-[#111111]">{value}</span></span>
+                          )
+                          return (
+                            <tr className="bg-black/[0.03]">
+                              <td colSpan={7} className="px-4 py-2.5">
+                                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px]">
+                                  {part('Ref', ref || '—')}
+                                  {part('Remarks', remarks || '—')}
+                                  {part('Coupon', o.coupon_code || '—')}
+                                  {part('Discount', disc > 0 ? <span className="text-red-600">−{formatCurrency(disc)}</span> : '—')}
+                                  {part('Delivery', o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—')}
+                                  {part('Address', o.address || '—')}
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })()}
                         </React.Fragment>
                       )
                     })}
@@ -4157,7 +4181,6 @@ export default function Dashboard() {
             total={getOrderTotal(detailsOrder)}
             inclusiveRate={inclusiveRates[detailsOrder.id] || 0}
             onClose={() => setDetailsOrder(null)}
-            onOpenInvoice={() => { const o = detailsOrder; setDetailsOrder(null); void openOrderInvoice(o, 'view') }}
           />
         )}
         {returningOrder && (
