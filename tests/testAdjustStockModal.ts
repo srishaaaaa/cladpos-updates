@@ -71,8 +71,7 @@ async function run() {
 
     // 1. Log in via admin-login
     await page.goto('http://localhost:5173/admin-login')
-    await page.waitForSelector('input[placeholder="Enter portal ID"]')
-    await page.fill('input[placeholder="Enter portal ID"]', 'admin')
+    await page.waitForSelector('input[type="password"]')
     await page.fill('input[type="password"]', 'admin123')
     await page.click('button[type="submit"]')
     await page.waitForURL('**/dashboard**')

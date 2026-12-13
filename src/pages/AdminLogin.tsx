@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Lock, Eye, EyeOff, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react'
+import { Lock, Eye, EyeOff, AlertCircle, ChevronRight } from 'lucide-react'
 import { useAdminAuthStore } from '../store/store'
 import { BRAND_EN, BRAND_LOGO, BRAND_CITY, BRAND_ADDRESS } from '../lib/brand'
 import { useLangStore } from '../store/langStore'
@@ -13,7 +13,6 @@ export default function AdminLogin() {
   const l = (en: string, ta: string) => lang === 'ta' ? ta : en
   const login = useAdminAuthStore((state) => state.login)
 
-  const [portalId, setPortalId] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -27,7 +26,7 @@ export default function AdminLogin() {
     void alarmSound.unlock()
     setError('')
     setLoading(true)
-    const role = await login(portalId.trim(), password)
+    const role = await login(password)
     setLoading(false)
     if (role === 'admin') {
       const destination = from === '/pos' ? '/dashboard' : from
@@ -35,7 +34,7 @@ export default function AdminLogin() {
     } else if (role === 'staff') {
       navigate('/dashboard', { replace: true })
     } else {
-      setError(l('Invalid Admin or Staff credentials', 'தவறான நிர்வாகி அல்லது பணியாளர் விவரங்கள்'))
+      setError(l('Invalid passcode', 'தவறான கடவுச்சொல்'))
     }
   }
 
@@ -77,19 +76,11 @@ export default function AdminLogin() {
 
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6">
             <div>
-              <label htmlFor="portal-id" className={label}>Portal ID</label>
-              <div className="relative">
-                <span className={iconCls}><ShieldCheck className="h-4 w-4" /></span>
-                <input id="portal-id" type="text" autoComplete="username" placeholder="Enter portal ID" className={field}
-                  value={portalId} onChange={(e) => { setPortalId(e.target.value); setError('') }} disabled={loading} required autoFocus />
-              </div>
-            </div>
-            <div>
               <label htmlFor="portal-password" className={label}>{l('Security Passcode', 'நுழைவு கடவுச்சொல்')}</label>
               <div className="relative">
                 <span className={iconCls}><Lock className="h-4 w-4" /></span>
                 <input id="portal-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter passcode" className={field}
-                  value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} disabled={loading} required />
+                  value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} disabled={loading} required autoFocus />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1.5 text-white/40 transition-colors hover:text-white"
                   aria-label={showPassword ? l('Hide password', 'கடவுச்சொல்லை மறை') : l('Show password', 'கடவுச்சொல்லை காட்டு')}>

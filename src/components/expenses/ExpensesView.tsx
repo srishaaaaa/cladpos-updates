@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Trash2, Receipt, RefreshCw, Layers, Search, Pencil, Coins, Tag } from 'lucide-react'
+import { Trash2, Receipt, RefreshCw, Layers, Pencil, Coins, Tag } from 'lucide-react'
 import {
   expenseService,
   type ExpenseCategory,
   type ExpenseRecord,
 } from '../../services/expenseService'
-import { useDebouncedValue } from '../../lib/debounce'
 import { buildXlsx } from '../../lib/xlsx'
 import { RecordExpenseModal } from './RecordExpenseModal'
 import { ExpenseCategoriesView } from './ExpenseCategoriesView'
@@ -24,8 +23,6 @@ export const ExpensesView: React.FC = () => {
   // Filters
   const [period, setPeriod] = useState<PeriodState>(ALL_TIME)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [debouncedSearchQuery] = useDebouncedValue(searchQuery, 300)
 
   const loadCategories = useCallback(async () => {
     try {
@@ -67,19 +64,7 @@ export const ExpensesView: React.FC = () => {
     })
   }, [expenses, period])
 
-  // Filter expenses list by debounced search query
-  const filteredExpenses = useMemo(() => {
-    const q = debouncedSearchQuery.toLowerCase().trim()
-    if (!q) return inPeriod
-    return inPeriod.filter(
-      (e) =>
-        e.description?.toLowerCase().includes(q) ||
-        e.category_name?.toLowerCase().includes(q) ||
-        e.payment_mode?.toLowerCase().includes(q) ||
-        e.recorded_by_name?.toLowerCase().includes(q) ||
-        String(e.amount).includes(q)
-    )
-  }, [inPeriod, debouncedSearchQuery])
+  const filteredExpenses = inPeriod
 
   const total = useMemo(() => inPeriod.reduce((sum, e) => sum + Number(e.amount || 0), 0), [inPeriod])
   const byCategory = useMemo(() => {
@@ -213,14 +198,8 @@ export const ExpensesView: React.FC = () => {
             </div>
           </div>
 
-          {/* Search and category filter */}
-          <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1 min-w-0">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/50 pointer-events-none" />
-              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search description, category, staff, amount..."
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-black/10 bg-white text-xs font-semibold text-black placeholder:font-normal outline-none focus:border-accent" />
-            </div>
+          {/* Category filter */}
+          <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:justify-end gap-3">
             <select aria-label="Filter by category" value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}
               className="sm:w-48 px-3 py-2.5 rounded-xl border border-black/10 bg-white text-xs font-semibold text-black outline-none focus:border-accent cursor-pointer">
               <option value="all">All Categories</option>

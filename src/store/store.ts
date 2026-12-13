@@ -583,7 +583,7 @@ interface AdminAuthState {
   isLoggedIn: boolean
   role: AdminRole
   adminId: string | null
-  login: (portalId: string, password: string) => Promise<AdminRole | false>
+  login: (password: string) => Promise<AdminRole | false>
   logout: () => void
 }
 
@@ -593,23 +593,22 @@ export const useAdminAuthStore = create<AdminAuthState>()(
       isLoggedIn: false,
       role: null,
       adminId: null,
-      login: async (portalId: string, password: string) => {
-        const trimmedId = String(portalId || '').trim()
+      login: async (password: string) => {
         const trimmedPass = String(password || '').trim()
+        if (!trimmedPass) return false
 
-        // 1. Check Admin Credentials (support VITE_ADMIN_ID or VITE_PORTAL_ID fallback)
-        const adminId = String(import.meta.env.VITE_ADMIN_ID || import.meta.env.VITE_PORTAL_ID || 'admin').trim()
-
-        if (trimmedId === adminId && await verifyPortalPassword('admin', trimmedPass)) {
-          set({ isLoggedIn: true, role: 'admin', adminId: trimmedId })
+        // Passcode-only login: the passcode alone decides the role.
+        // 1. Admin passcode
+        if (await verifyPortalPassword('admin', trimmedPass)) {
+          const adminId = String(import.meta.env.VITE_ADMIN_ID || import.meta.env.VITE_PORTAL_ID || 'admin').trim()
+          set({ isLoggedIn: true, role: 'admin', adminId })
           return 'admin'
         }
 
-        // 2. Check Staff Credentials
-        const staffId = String(import.meta.env.VITE_STAFF_ID || 'staff').trim()
-
-        if (trimmedId === staffId && await verifyPortalPassword('staff', trimmedPass)) {
-          set({ isLoggedIn: true, role: 'staff', adminId: trimmedId })
+        // 2. Staff passcode
+        if (await verifyPortalPassword('staff', trimmedPass)) {
+          const staffId = String(import.meta.env.VITE_STAFF_ID || 'staff').trim()
+          set({ isLoggedIn: true, role: 'staff', adminId: staffId })
           return 'staff'
         }
 

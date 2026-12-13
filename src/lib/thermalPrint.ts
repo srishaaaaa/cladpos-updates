@@ -1,8 +1,7 @@
 import { memberHeaderLines, type MemberReceipt } from './memberReceipt'
 import { gstBreakup } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_LOGO, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
-import { LOGO_BASE64 } from './logoBase64'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { formatCurrency, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
 import { isExchange, refundMethodText, type OrderReturn } from './returns'
@@ -46,7 +45,6 @@ const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&
 const row = (l: string, v: string, cls = '') => `<div class="row ${cls}"><span>${esc(l)}</span><span class="v">${esc(v)}</span></div>`
 const dash = '<div class="dash"></div>'
 const dbl = '<div class="dbl"></div>'
-const logo = () => (BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64)
 
 const stamp = (value: string) => {
   const d = new Date(value)
@@ -59,7 +57,6 @@ const stamp = (value: string) => {
 
 const shopHeader = (data: Partial<ThermalReceiptData>, gstin: boolean) => `
   <div class="center">
-    <img src="${logo()}" style="display:block;margin:0 auto 4px;max-height:20mm;max-width:70%;object-fit:contain" alt="" />
     <p class="strong" style="font-size:1.3em;text-transform:uppercase">${esc(data.storeName || BRAND_EN)}</p>
     <p>${esc(data.storeAddress || BRAND_ADDRESS)}</p>
     <p>Ph: ${esc(data.storePhone || BRAND_PRIMARY_PHONE_DISPLAY)}</p>

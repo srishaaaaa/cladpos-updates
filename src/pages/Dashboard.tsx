@@ -3446,7 +3446,14 @@ export default function Dashboard() {
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
                                 <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Reference No</p><p className="font-semibold text-[#111111]">{(o as unknown as Record<string,unknown>).reference_number as string || '—'}</p></div>
                                 <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Remarks</p><p className="font-semibold text-[#374151] break-words">{(o as unknown as Record<string,unknown>).remarks as string || '—'}</p></div>
-                                <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Coupon / discount / delivery</p><p className="font-semibold text-[#374151]">{o.coupon_code ? `${o.coupon_code} · ` : ''}{o.discount_amount > 0 || o.manual_discount_amount > 0 ? `−${formatCurrency(o.discount_amount + o.manual_discount_amount)}` : 'No discount'}{o.delivery_charge > 0 ? ` · delivery ${formatCurrency(o.delivery_charge)}` : ''}</p></div>
+                                <div>
+                                  <p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Coupon / discount / delivery</p>
+                                  <div className="max-w-[220px] space-y-0.5 font-semibold text-[#374151]">
+                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Coupon</span><span>{o.coupon_code || '—'}</span></div>
+                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Discount</span><span className={o.discount_amount + o.manual_discount_amount > 0 ? 'text-red-600' : ''}>{o.discount_amount + o.manual_discount_amount > 0 ? `−${formatCurrency(o.discount_amount + o.manual_discount_amount)}` : '—'}</span></div>
+                                    <div className="flex justify-between gap-3"><span className="text-gray-500">Delivery</span><span>{o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—'}</span></div>
+                                  </div>
+                                </div>
                                 <div><p className="text-[10px] font-black uppercase text-gray-500 tracking-wider mb-1">Address</p><p className="font-semibold text-[#374151] break-words">{o.address || '—'}</p></div>
                               </div>
                             </td>
