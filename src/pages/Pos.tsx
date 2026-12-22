@@ -1745,45 +1745,45 @@ export default function Pos(props: PosProps = {}) {
           {/* Order Items Card */}
           <div className="bg-white rounded-xl border border-black/10 shadow-sm flex-1 flex flex-col min-h-[400px]">
             {/* Card Header & Barcode Scanner */}
-            <div className="flex flex-col gap-3 px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-base font-black tracking-tight text-black flex items-center gap-3">
-                  <Receipt size={16} className="text-accent" />
-                  Order Items ({items.length})
+            <div className="flex flex-col">
+              <div className="flex-shrink-0 flex flex-col min-[1500px]:flex-row justify-between items-start min-[1500px]:items-center px-4 sm:px-6 pt-4 sm:pt-6 pb-2 gap-3">
+                <h3 className="text-base font-black tracking-tight text-black flex items-center gap-3 shrink-0">
+                  <Receipt size={16} className="text-accent-dark" />
+                  Order Items
                 </h3>
-                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                  <button type="button" onClick={clearAll} disabled={items.length === 0}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black disabled:opacity-40">
+                <div className="flex flex-wrap min-[1500px]:flex-nowrap gap-2 w-full min-[1500px]:w-auto justify-start min-[1500px]:justify-end">
+                  <button type="button" onClick={clearAll}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black">
                     <Trash2 className="w-3.5 h-3.5" /> Clear Order
                   </button>
                   <button type="button" onClick={() => setCatalogOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
                     <List className="w-3.5 h-3.5 text-accent-dark" /> Catalog
                   </button>
                   {role === 'admin' && (
                     <button type="button" onClick={() => setAddToCatalogOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
                       <PackagePlus className="w-3.5 h-3.5 text-accent" /> Add To Catalog
                     </button>
                   )}
                   <button type="button" onClick={() => setAddUnregisteredOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
                     <Plus className="w-3.5 h-3.5" /> Add Custom Item
                   </button>
                 </div>
               </div>
 
               {/* Barcode Scanner Bar */}
-              <div className="w-full">
+              <div className="w-full px-4 sm:px-6 pt-2">
                 {/* Inside Dashboard, its global scanner hook already handles hardware scans */}
                 <BarcodeScannerInput onItemScanned={handleScannedItem} listenForHardwareScanner={!embeddedMode} />
               </div>
             </div>
 
             {/* Table Header */}
-            <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] gap-3 mx-4 sm:mx-6 px-2 pb-3 border-b border-black/10">
+            <div className="hidden md:grid grid-cols-[1fr_100px_120px_40px] gap-3 mx-4 sm:mx-6 mt-4 mb-2 pl-2 pb-3 border-b border-black/10">
               <span className="text-[9px] font-black text-black uppercase tracking-[0.15em]">Item Name / Description</span>
-              <span className="text-[9px] font-black text-black uppercase tracking-[0.15em] text-right">Price (₹)</span>
+              <span className="text-[9px] font-black text-black uppercase tracking-[0.15em] text-center">Price (₹)</span>
               <span className="text-[9px] font-black text-black uppercase tracking-[0.15em] text-center">Qty</span>
               <span></span>
             </div>

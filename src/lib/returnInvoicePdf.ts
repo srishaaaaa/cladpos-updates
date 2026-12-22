@@ -1,10 +1,10 @@
 import { jsPDF } from 'jspdf'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_LOGO, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
 import { amountInWords } from './invoiceTax'
 import { returnExchangeRows, returnTotalRows } from './returnRows'
 import { formatCurrency, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
-import { LOGO_BASE64 } from './logoBase64'
+import { LOGO_MARK_BASE64 } from './logoMarkBase64'
 import { isExchange, refundMethodText, type OrderReturn } from './returns'
 
 // jsPDF's built-in font has no rupee glyph, so amounts are written as "Rs. 1,234.00" (same as the sales invoice).
@@ -34,7 +34,7 @@ export function createReturnInvoicePdf(ret: OrderReturn): Blob {
   const plain = (value: string) => value.replace(/₹\s*/g, 'Rs. ').replace(/·/g, '-')
 
   try {
-    doc.addImage(BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64, 'PNG', left, 12, 18, 18)
+    doc.addImage(LOGO_MARK_BASE64, 'PNG', left, 12, 16.4, 18)
   } catch { /* an unreadable logo just leaves the space empty */ }
   text(BRAND_EN.toUpperCase(), left, 37, 14, ink, true)
   const address = wrap(BRAND_ADDRESS, 95)

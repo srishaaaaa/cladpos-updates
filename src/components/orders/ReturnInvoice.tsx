@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../../lib/supabase'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_ICON, BRAND_INSTAGRAM, BRAND_LOGO, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_TAGLINE } from '../../lib/brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_TAGLINE } from '../../lib/brand'
+import { LOGO_MARK_BASE64 } from '../../lib/logoMarkBase64'
 import { amountInWords } from '../../lib/invoiceTax'
 import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
 import { formatPhone } from '../../lib/phone'
@@ -43,7 +44,8 @@ export const ReturnInvoice: React.FC<{ ret: OrderReturn }> = ({ ret }) => {
   const original = bills[ret.order_id]
   const fresh = ret.exchange_order_id ? bills[ret.exchange_order_id] : undefined
   const dateStr = new Date(ret.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-  const logo = BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : BRAND_ICON
+  // invoices show only the gold C, on a transparent background
+  const logo = LOGO_MARK_BASE64
 
   return (
     <div id="invoice-print-root" className="mx-auto box-border w-full max-w-[210mm] rounded-lg border border-zinc-200 bg-white p-3.5 font-sans text-black sm:p-8 print:m-0 print:max-w-full print:border-none print:p-0">

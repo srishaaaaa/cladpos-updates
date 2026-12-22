@@ -2,10 +2,10 @@ import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from './me
 import { amountInWords, gstBreakup, invoiceTerms } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
 import { jsPDF } from 'jspdf'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_LOGO, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_PHONE_DISPLAY, BRAND_ACCENT } from './brand'
 import { formatCurrency, formatQuantityDisplay, normalizeStructuredOrderItem, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
-import { LOGO_BASE64 } from './logoBase64'
+import { LOGO_MARK_BASE64 } from './logoMarkBase64'
 
 export type InvoicePdfData = {
   invoiceNo: string
@@ -65,7 +65,7 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
 
   // Header
   try {
-    doc.addImage(BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : LOGO_BASE64, 'PNG', left, 12, 18, 18)
+    doc.addImage(LOGO_MARK_BASE64, 'PNG', left, 12, 16.4, 18)
   } catch { /* an unreadable logo just leaves the space empty */ }
   text(BRAND_EN.toUpperCase(), left, 37, 14, ink, true)
   const addressLines = wrap(BRAND_ADDRESS, 95)

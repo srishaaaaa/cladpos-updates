@@ -2,7 +2,8 @@ import { memberDiscountLabel, memberHeaderLines, type MemberReceipt } from '../l
 import { amountInWords, gstBreakup, invoiceTerms } from '../lib/invoiceTax'
 import type { LoyaltyReceipt } from '../lib/loyaltyReceipt'
 import React from 'react'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_LOGO, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_ICON, BRAND_TAGLINE } from '../lib/brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY, BRAND_TAGLINE } from '../lib/brand'
+import { LOGO_MARK_BASE64 } from '../lib/logoMarkBase64'
 import { formatCurrency, formatQuantityDisplay, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
 import { formatPhone } from '../lib/phone'
 
@@ -91,7 +92,8 @@ export const Invoice: React.FC<InvoiceProps> = ({
   const goods = subtotal - discountAmount - manualDiscountAmount - (loyalty?.discount || 0)
   const tax = gstBreakup(goods, gstAmount, gstInclusiveRate)
   const done = status === 'completed'
-  const logo = BRAND_LOGO.startsWith('data:') ? BRAND_LOGO : BRAND_ICON
+  // invoices show only the gold C, on a transparent background
+  const logo = LOGO_MARK_BASE64
 
   const line = (text: string, value: string, tone = 'text-zinc-600', key?: string) => (
     <div key={key || text} className={`flex justify-between items-center gap-3 ${tone}`}>

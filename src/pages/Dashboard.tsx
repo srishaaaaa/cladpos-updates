@@ -395,6 +395,7 @@ export default function Dashboard() {
 
   // Order Management bill type filter
   const [billTypeFilter, setBillTypeFilter] = useState<'all' | 'offline' | 'online' | 'manual'>('all')
+  const [historyGstFilter, setHistoryGstFilter] = useState<'all' | 'gst' | 'nongst'>('all')
 
   // Users tab
   const [allUsers, setAllUsers] = useState<ProfileUser[]>([])
@@ -522,6 +523,8 @@ export default function Dashboard() {
       if (data) setInclusiveRates(Object.fromEntries(data.map(r => [String(r.id), Number(r.gst_inclusive_rate)])))
     })
   }, [tab])
+  /** GST added on top, or GST already inside the price */
+  const isGstBill = (o: DashboardOrder) => toNumber(o.total_gst, 0) > 0 || (inclusiveRates[o.id] || 0) > 0
   const [analyticsGstFilter, setAnalyticsGstFilter] = useState<'all' | 'gst' | 'nongst'>('all')
   const analyticsDateRange = useMemo(() => {
     return getDateRange(analyticsDatePreset, new Date(), {
@@ -986,6 +989,7 @@ export default function Dashboard() {
       if (billTypeFilter === 'manual' && type !== 'manual_sale') return false
       if (billTypeFilter === 'offline' && !(type === 'pos_sale' && mode !== 'online')) return false
       if (billTypeFilter === 'online' && !(type === 'pos_sale' && mode === 'online')) return false
+      if (historyGstFilter !== 'all' && (historyGstFilter === 'gst') !== isGstBill(o)) return false
 
       // Date Range filter
       if (historyDateRange && !isInRange(o.created_at, historyDateRange)) {
@@ -1031,7 +1035,7 @@ export default function Dashboard() {
 
       return true
     })
-  }, [orders, billTypeFilter, historyDateRange, debouncedQuickSearch, debouncedSearch])
+  }, [orders, billTypeFilter, historyGstFilter, inclusiveRates, historyDateRange, debouncedQuickSearch, debouncedSearch])
 
   // Load dashboard data
   const loadData = useCallback(async () => {
@@ -1481,18 +1485,20 @@ export default function Dashboard() {
     setSearch({ invoiceNo: '', phone: '', customerName: '', dateFrom: '', dateTo: '' })
     setDatePreset('')
     setBillTypeFilter('all')
+    setHistoryGstFilter('all')
     setShowAdvancedFilters(false)
   }
 
   const activeHistoryFiltersCount = useMemo(() => {
     let count = 0
     if (billTypeFilter !== 'all') count++
+    if (historyGstFilter !== 'all') count++
     if (datePreset || search.dateFrom || search.dateTo) count++
     if (search.invoiceNo.trim()) count++
     if (search.customerName.trim()) count++
     if (search.phone.trim()) count++
     return count
-  }, [billTypeFilter, datePreset, search])
+  }, [billTypeFilter, historyGstFilter, datePreset, search])
 
   // Order search - POS bills only (online_request excluded)
   const runSearch = async (e?: FormEvent) => {
@@ -1567,6 +1573,7 @@ export default function Dashboard() {
       if (error) throw error
 
       let results = (data || []).map(r => toDashboardOrder(r as Record<string, unknown>))
+      if (historyGstFilter !== 'all') results = results.filter(o => (historyGstFilter === 'gst') === isGstBill(o))
 
       // Client-side match filter to handle formatted invoice numbers (e.g. INV0000013 vs PB-20260716-000013)
       const matchOrder = (o: DashboardOrder) => {
@@ -3293,7 +3300,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <form onSubmit={runSearch} className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <form onSubmit={runSearch} className="grid gap-2.5 rounded-xl border border-black/10 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Search Order ID</span>
                 <span className="relative block"><Search size={14} className="absolute left-3 top-3 text-gray-400" />
                   <input className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent pl-9 pr-3" value={search.invoiceNo} onChange={e => setSearch(sv => ({ ...sv, invoiceNo: e.target.value }))} placeholder="e.g. INV-..." /></span></label>
@@ -3305,8 +3312,12 @@ export default function Dashboard() {
                 <select value={billTypeFilter} onChange={e => setBillTypeFilter(e.target.value as typeof billTypeFilter)} className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3 font-bold cursor-pointer">
                   <option value="all">All Sources</option><option value="online">Online Orders</option><option value="offline">Offline POS</option><option value="manual">Manual</option>
                 </select></label>
+              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[#0A0A0A]">Bill Type</span>
+                <select value={historyGstFilter} onChange={e => setHistoryGstFilter(e.target.value as typeof historyGstFilter)} className="w-full rounded-xl border border-black/10 bg-white py-2.5 text-xs font-semibold text-black outline-none focus:border-accent px-3 font-bold cursor-pointer">
+                  <option value="all">GST &amp; Non-GST</option><option value="gst">GST bills</option><option value="nongst">Non-GST bills</option>
+                </select></label>
               {(activeHistoryFiltersCount > 0 || historyQuickSearch) && (
-                <div className="flex items-center justify-between sm:col-span-2 lg:col-span-4 border-t border-black/5 pt-2">
+                <div className="flex items-center justify-between sm:col-span-2 lg:col-span-5 border-t border-black/5 pt-2">
                   <span className="text-[11px] font-semibold text-gray-600">{filteredSearchResults.length} bill{filteredSearchResults.length === 1 ? '' : 's'} shown</span>
                   <button type="button" onClick={handleClearHistoryFilters} className="cursor-pointer text-[11px] font-black uppercase tracking-wide text-accent-dark hover:underline">Clear filters</button>
                 </div>
@@ -3427,6 +3438,17 @@ export default function Dashboard() {
                             <div className="flex flex-col items-start gap-1">
                               <span className="rounded border border-black/10 bg-gray-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-gray-700">{billTypeLabel}</span>
                               <span className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase ${hasGst ? 'border-red-200 bg-red-50 text-red-600' : 'border-black/10 bg-gray-100 text-gray-700'}`}>{hasGst ? 'GST' : 'NON-GST'}</span>
+                              {(returnsByOrder[o.id]?.length || 0) > 0 && (() => {
+                                const rets = returnsByOrder[o.id]
+                                const ex = rets.every(r => isExchange(r))
+                                const label = rets.some(r => isExchange(r)) && !ex ? 'Return + Exch.' : ex ? 'Exchanged' : 'Returned'
+                                return (
+                                  <button type="button" onClick={e => { e.stopPropagation(); openReturnInvoices(o) }} title="View the return / exchange invoices"
+                                    className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-black uppercase text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                    <RotateCcw size={10} /> {label}{rets.length > 1 ? ` ×${rets.length}` : ''}
+                                  </button>
+                                )
+                              })()}
                             </div>
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-sm font-black text-red-600">{formatCurrency(getOrderTotal(o))}</td>
