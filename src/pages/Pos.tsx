@@ -774,6 +774,36 @@ export default function Pos(props: PosProps = {}) {
     }
   }
 
+  // A custom item typed straight into the bill (as in Mr. Black / Thennadu). It is not saved as a
+  // product: the bill records it as a manual line, like any other unregistered item.
+  const manualPosItem = (id: string, name: string, price: number, qty = 1): PosItem => ({
+    id, name, nameTa: undefined, tamilName: undefined, category: 'Unregistered', categoryId: '4', remedy: [],
+    price, offerPrice: null, stock: 999999, stockQuantity: 999999, hasVariants: false, unitType: 'unit', unitLabel: 'piece',
+    baseQuantity: 1, stockUnit: 'piece', allowDecimalQuantity: false, predefinedOptions: [], isActive: true, sortOrder: 999,
+    unit: 'piece', rating: 5, description: '', benefits: '', image: '/product-placeholder.svg', imageUrl: '/product-placeholder.svg',
+    qty, selectedUnit: 'piece', basePrice: price, lineTotal: calculateLineTotal(qty, 'unit', 1, price), source: 'manual', note: null,
+  } as PosItem)
+  const newDraftId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  const [draftId, setDraftId] = useState(newDraftId)
+  const [showDraft, setShowDraft] = useState(false)
+  const [catalogTargetId, setCatalogTargetId] = useState<string | number | null>(null)
+  const focusItemRef = useRef<string | number | null>(null)
+  /** puts the cursor back in a row's name box after the draft row turns into a real line */
+  const focusIfNew = (id: string | number) => (el: HTMLInputElement | null) => {
+    if (!el || focusItemRef.current !== id || el.offsetParent === null) return
+    focusItemRef.current = null
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }
+  /** the first keystroke in the blank row makes it a real bill line */
+  const fillDraft = (patch: { name?: string; price?: number; qty?: number }) => {
+    const item = manualPosItem(draftId, patch.name ?? '', patch.price ?? 0, patch.qty ?? 1)
+    focusItemRef.current = patch.name !== undefined ? draftId : null
+    setItems(cur => [...cur, item])
+    setDraftId(newDraftId())
+    setShowDraft(false)
+  }
+
   const removeItem = (id: string | number) => setItems(cur => cur.filter(i => i.id !== id))
 
   const updateItem = (id: string | number, field: 'name' | 'basePrice' | 'qty', value: string | number) => {
@@ -1135,6 +1165,9 @@ export default function Pos(props: PosProps = {}) {
   // ── Generate bill ─────────────────────────────────────────────────────
   const generateBill = async () => {
     if (!items.length) { setError('Add at least one product.'); return }
+    if (items.some(i => i.source === 'manual' && (!String(i.name || '').trim() || !(Number(i.basePrice) > 0)))) {
+      setError('Give every custom item a name and a price.'); return
+    }
     // Validate required phone
     const normalizedPhone = normalizePhone(customer.phone || '')
     if (!normalizedPhone) { setError('Please enter a valid Indian mobile number (e.g. 9876543210 or +91 9876543210)'); return }
@@ -1756,17 +1789,13 @@ export default function Pos(props: PosProps = {}) {
                     className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black">
                     <Trash2 className="w-3.5 h-3.5" /> Clear Order
                   </button>
-                  <button type="button" onClick={() => setCatalogOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
-                    <List className="w-3.5 h-3.5 text-accent-dark" /> Catalog
-                  </button>
                   {role === 'admin' && (
                     <button type="button" onClick={() => setAddToCatalogOpen(true)}
                       className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-black/10 bg-white text-black hover:border-accent">
                       <PackagePlus className="w-3.5 h-3.5 text-accent" /> Add To Catalog
                     </button>
                   )}
-                  <button type="button" onClick={() => setAddUnregisteredOpen(true)}
+                  <button type="button" onClick={() => setShowDraft(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-colors shrink-0 cursor-pointer border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10">
                     <Plus className="w-3.5 h-3.5" /> Add Custom Item
                   </button>
@@ -1790,13 +1819,6 @@ export default function Pos(props: PosProps = {}) {
 
             {/* Table Body */}
             <div className="flex-1 px-4 sm:px-6 pt-3 pb-4 sm:pb-6 space-y-3 md:space-y-2">
-              {items.length === 0 && (
-                <div className="flex flex-col items-center justify-center h-full text-[#374151]/60">
-                  <ShoppingBag size={40} className="mb-3 opacity-20" />
-                  <p className="text-[13px] font-bold">No items added yet</p>
-                </div>
-              )}
-
               {items.map(item => (
                 <div key={item.id}>
                   <div className="md:hidden bg-white border border-black/10 rounded-2xl p-3.5 shadow-sm hover:border-accent/50 transition-all space-y-3">
@@ -1890,13 +1912,19 @@ export default function Pos(props: PosProps = {}) {
                     {/* Item Name */}
                     <div className="min-w-0 flex items-center gap-2">
                       {item.source === 'manual' ? (
-                        <input
-                          type="text"
-                          value={item.name}
-                          onChange={e => updateItem(item.id, 'name', e.target.value)}
-                          placeholder="Enter item name..."
-                          className="w-full px-3 py-2 bg-[#FCFCFC] border border-black/10 rounded-lg text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-accent"
-                        />
+                        <>
+                          <input
+                            ref={focusIfNew(item.id)}
+                            type="text"
+                            value={item.name}
+                            onChange={e => updateItem(item.id, 'name', e.target.value)}
+                            placeholder="Type custom item name..."
+                            className="flex-1 h-9 bg-white border border-black/10 focus:border-accent rounded-lg px-3 text-xs font-semibold text-black focus:outline-none transition-colors placeholder:text-black/40 placeholder:font-medium min-w-0"
+                          />
+                          <button type="button" onClick={() => { setCatalogTargetId(item.id); setCatalogOpen(true) }} className="inline-flex h-9 items-center justify-center gap-1.5 border border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0 cursor-pointer">
+                            <List className="w-3.5 h-3.5" /> Catalog
+                          </button>
+                        </>
                       ) : (
                         <div className="px-3 py-2 w-full border border-transparent flex items-center gap-2 min-w-0">
                           <span className="text-[13px] font-bold text-[#111111] whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">{item.name} {item.variantName ? `- ${item.variantName}` : ''}</span>
@@ -1911,6 +1939,12 @@ export default function Pos(props: PosProps = {}) {
 
                     {/* Price */}
                     <div className="flex items-center justify-end px-2 py-1 text-right">
+                      {item.source === 'manual' ? (
+                        <input type="number" min="0" onWheel={e => (e.target as HTMLInputElement).blur()}
+                          value={item.basePrice || ''} placeholder="0"
+                          onChange={e => updateItem(item.id, 'basePrice', e.target.value)}
+                          className="w-full text-center h-9 bg-white border border-black/10 focus:border-accent rounded-lg px-3 text-xs font-semibold text-black focus:outline-none transition-colors placeholder:text-black/40 placeholder:font-medium min-w-0" />
+                      ) : (
                       <button
                         type="button"
                         onClick={() => handleOpenPriceEdit(item)}
@@ -1922,6 +1956,7 @@ export default function Pos(props: PosProps = {}) {
                         </span>
                         <Edit2 size={12} className="text-gray-400 group-hover:text-accent-dark transition-colors shrink-0" />
                       </button>
+                      )}
                     </div>
 
                     {/* Quantity Controls */}
@@ -1947,6 +1982,37 @@ export default function Pos(props: PosProps = {}) {
                   </div>
                 </div>
               ))}
+
+              {/* The blank row: type a custom item, or pick one from the catalog (as in Mr. Black / Thennadu) */}
+              {(items.length === 0 || showDraft) && (
+                <div key={draftId} className="grid grid-cols-1 md:grid-cols-[1fr_100px_120px_40px] items-center gap-2 md:gap-3 p-2 bg-white border border-dashed border-black/15 rounded-xl">
+                  <div className="min-w-0 flex items-center gap-2">
+                    <input
+                      type="text" value="" autoFocus={showDraft}
+                      onChange={e => fillDraft({ name: e.target.value })}
+                      placeholder="Type custom item name..."
+                      className="flex-1 h-9 bg-white border border-black/10 focus:border-accent rounded-lg px-3 text-xs font-semibold text-black focus:outline-none transition-colors placeholder:text-black/40 placeholder:font-medium min-w-0"
+                    />
+                    <button type="button" onClick={() => { setCatalogTargetId(null); setCatalogOpen(true) }} className="inline-flex h-9 items-center justify-center gap-1.5 border border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0 cursor-pointer">
+                      <List className="w-3.5 h-3.5" /> Catalog
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-[1fr_120px_40px] md:contents gap-2">
+                    <input type="number" min="0" value="" placeholder="0" onWheel={e => (e.target as HTMLInputElement).blur()}
+                      onChange={e => fillDraft({ price: Math.max(0, Number(e.target.value) || 0) })}
+                      className="w-full text-center h-9 bg-white border border-black/10 focus:border-accent rounded-lg px-3 text-xs font-semibold text-black focus:outline-none transition-colors placeholder:text-black/40 placeholder:font-medium min-w-0" />
+                    <div className="flex items-center justify-between border border-black/10 rounded-lg px-2 py-1 bg-white opacity-60">
+                      <span className="w-6 h-6 flex items-center justify-center text-[#374151] font-bold">-</span>
+                      <span className="text-[13px] font-black text-[#111111] min-w-[20px] text-center">1</span>
+                      <span className="w-6 h-6 flex items-center justify-center text-[#374151] font-bold">+</span>
+                    </div>
+                    <button type="button" onClick={() => setShowDraft(false)} disabled={items.length === 0} title="Remove this row"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-black/10 text-[#374151] hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors disabled:opacity-40 cursor-pointer">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -2466,13 +2532,20 @@ export default function Pos(props: PosProps = {}) {
       {catalogOpen && (
         <CatalogModal
           isOpen={catalogOpen}
-          onClose={() => setCatalogOpen(false)}
+          onClose={() => { setCatalogOpen(false); setCatalogTargetId(null) }}
           onAdd={(p) => {
+            // picked from a custom row: the product takes that row's place
+            if (catalogTargetId !== null) setItems(cur => cur.filter(i => i.id !== catalogTargetId))
             void addItem(p)
+            setShowDraft(false)
+            setCatalogTargetId(null)
             setCatalogOpen(false)
           }}
           onAddMany={(list) => {
+            if (catalogTargetId !== null) setItems(cur => cur.filter(i => i.id !== catalogTargetId))
             void (async () => { for (const p of list) await addItem(p) })()
+            setShowDraft(false)
+            setCatalogTargetId(null)
             setCatalogOpen(false)
           }}
         />

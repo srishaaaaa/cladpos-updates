@@ -379,18 +379,18 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
           }}
           className="relative flex-1 flex items-center"
         >
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-accent flex items-center pointer-events-none">
-            <ScanLine size={18} />
+          <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg bg-accent-dark text-white pointer-events-none">
+            <ScanLine size={16} />
           </div>
 
           <input
             ref={inputRef}
             type="text"
-            placeholder="Scan barcode with machine, camera, or type code..."
+            placeholder="Scan or type a barcode / product code"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             disabled={disabled || loading}
-            className={`w-full pl-10 ${manualCode ? 'pr-24' : 'pr-12'} py-2.5 sm:py-3 rounded-2xl border-2 border-black/10 bg-white font-medium text-xs sm:text-xs text-black placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white shadow-xs transition-all`}
+            className={`w-full pl-12 ${manualCode ? 'pr-40' : 'pr-28'} h-11 rounded-xl border border-black/15 bg-white font-medium text-xs sm:text-xs text-black placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white shadow-xs transition-all`}
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -398,7 +398,7 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-3 py-1.5 rounded-xl bg-accent-dark text-white text-xs font-black hover:brightness-90 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-accent-dark text-white text-xs font-black hover:brightness-90 cursor-pointer"
               >
                 {loading ? '...' : 'Add'}
               </button>
@@ -407,9 +407,9 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
               type="button"
               onClick={() => setIsCameraOpen(true)}
               title="Scan with Camera"
-              className="p-2 rounded-xl bg-white border border-black/10 text-gray-700 hover:text-black hover:border-black transition-all cursor-pointer shadow-xs"
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-white border border-black/10 text-[10px] font-black uppercase tracking-wider text-black hover:border-black transition-all cursor-pointer"
             >
-              <Camera size={16} />
+              <Camera size={14} /> Camera
             </button>
           </div>
         </form>
