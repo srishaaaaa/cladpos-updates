@@ -40,7 +40,7 @@ export default function MemberCardPage() {
       })
       setState('ready')
     }
-    void load()
+    load().catch(() => { if (!cancelled) setState('missing') })
     return () => { cancelled = true }
   }, [id])
 
