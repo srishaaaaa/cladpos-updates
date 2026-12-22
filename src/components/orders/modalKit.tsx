@@ -1,9 +1,10 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Search, Trash2, X } from 'lucide-react'
-import { formatCurrency } from '../../lib/retail'
+import { ArrowLeftRight, History, Minus, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
 import { DraftNumber } from '../common/DraftNumber'
 import { PAYMENT_MODES, SPLIT_PARTS } from '../../lib/paymentModes'
+import { isExchange, refundMethodText, type OrderReturn } from '../../lib/returns'
 
 /* One look for the Return / Refund, Exchange and Edit bill windows: the same frame, section cards, field height
    (36px), label style and column widths, so everything lines up across all three. */
@@ -12,39 +13,136 @@ export const fieldCls =
   'w-full min-w-0 h-8 px-2.5 rounded-lg border border-black/10 bg-white text-xs font-semibold text-gray-900 outline-none focus:border-accent disabled:bg-gray-50 disabled:text-gray-500 placeholder:font-normal placeholder:text-gray-400'
 export const labelCls = 'block text-[10px] font-black tracking-wider text-[#0A0A0A] uppercase mb-1'
 
-/** The window: header with icon and title, a scrolling body, and a footer for the buttons. */
+export type BillTab = 'edit' | 'return' | 'exchange'
+
+/** The bill the window is about: shown in the header of the Edit / Return / Exchange window. */
+export type BillInfo = { invoiceNo: string; customerName: string; createdAt?: string; itemCount: number; total: number }
+
+const TABS: { id: BillTab; text: string; hint: string; Icon: typeof Pencil }[] = [
+  { id: 'edit', text: 'Edit', hint: 'Fix details, items or payment', Icon: Pencil },
+  { id: 'return', text: 'Return', hint: 'Take items back and refund', Icon: Undo2 },
+  { id: 'exchange', text: 'Exchange', hint: 'Swap items, settle the difference', Icon: ArrowLeftRight },
+]
+
+/**
+ * The window: a header with the bill (number, customer, date, items, total) and the Edit / Return / Exchange
+ * tabs, a scrolling body, and a footer for the buttons.
+ */
 export const ModalFrame: React.FC<{
-  icon: React.ReactNode
-  title: string
+  bill: BillInfo
+  tab: BillTab
+  onTab?: (tab: BillTab) => void
   onClose: () => void
   children: React.ReactNode
   footer: React.ReactNode
-}> = ({ icon, title, onClose, children, footer }) =>
-  createPortal(
+}> = ({ bill, tab, onTab, onClose, children, footer }) => {
+  const date = bill.createdAt ? new Date(bill.createdAt) : null
+  return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4">
       <div className="absolute inset-0" onClick={onClose} />
       <div className="relative z-10 w-full max-w-5xl max-h-[94dvh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-black/10">
-        <div className="shrink-0 h-14 px-4 border-b border-black/10 bg-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0 text-accent">
-            {icon}
-            <h3 className="text-base font-black tracking-tight text-black truncate">{title}</h3>
+        <div className="shrink-0 px-4 pt-3 pb-3 border-b border-black/10 bg-white">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black tracking-wider text-black/50 uppercase">Bill</p>
+              <h3 className="text-base font-black text-black truncate font-mono">{formatInvoiceNo(bill.invoiceNo)}</h3>
+              <p className="text-[11px] font-semibold text-black/60 truncate">
+                {bill.customerName || 'Walk-in Customer'}
+                {date && !Number.isNaN(date.getTime()) ? ` · ${date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                {` · ${bill.itemCount} ${bill.itemCount === 1 ? 'item' : 'items'}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="text-right">
+                <p className="text-[10px] font-black tracking-wider text-black/50 uppercase">Total</p>
+                <p className="text-base font-black tabular-nums">{formatCurrency(bill.total)}</p>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 shrink-0 rounded-xl border border-black/10 bg-white hover:bg-accent-dark hover:border-accent-dark hover:text-white flex items-center justify-center cursor-pointer text-black transition-colors">
+                <X size={15} />
+              </button>
+            </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 shrink-0 rounded-xl border border-black/10 bg-white hover:bg-accent-dark hover:border-accent-dark hover:text-white flex items-center justify-center cursor-pointer text-black transition-colors">
-            <X size={15} />
-          </button>
+          <div role="tablist" className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-black/5 p-1">
+            {TABS.map(({ id, text, hint, Icon }) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => tab !== id && onTab?.(id)}
+                className={`rounded-lg px-2 py-1.5 flex flex-col items-center sm:flex-row sm:justify-center sm:gap-2 cursor-pointer transition-colors ${tab === id ? 'bg-white shadow-sm text-accent-dark' : 'text-black/60 hover:text-black'}`}>
+                <Icon size={16} />
+                <span className="text-xs font-black">{text}</span>
+                <span className={`hidden md:inline text-[10px] font-semibold ${tab === id ? 'text-black/50' : 'text-black/40'}`}>· {hint}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="overflow-y-auto min-h-0 flex-1 p-3 space-y-2.5">{children}</div>
-        <div className="shrink-0 px-4 py-2.5 border-t border-black/5 bg-white flex items-center justify-end gap-2">{footer}</div>
+        <div className="overflow-y-auto min-h-0 flex-1 p-3 space-y-2.5 bg-[#FAFAFA]">{children}</div>
+        <div className="shrink-0 px-4 py-2.5 border-t border-black/10 bg-white flex items-center justify-end gap-2">{footer}</div>
       </div>
     </div>,
     document.body,
   )
+}
+
+/** − n + for how many of a line come back */
+export const Stepper: React.FC<{ value: number; max: number; onChange: (v: number) => void }> = ({ value, max, onChange }) => {
+  const btn = 'w-7 h-7 rounded-md flex items-center justify-center cursor-pointer hover:bg-black/5 disabled:opacity-30 disabled:cursor-not-allowed'
+  return (
+    <div className={`inline-flex items-center rounded-lg border p-0.5 ${value > 0 ? 'border-accent-dark bg-accent/10' : 'border-black/15 bg-white'}`}>
+      <button type="button" aria-label="One less" disabled={value <= 0} onClick={() => onChange(value - 1)} className={btn}><Minus size={14} /></button>
+      <span className="w-7 text-center text-xs font-black tabular-nums">{value}</span>
+      <button type="button" aria-label="One more" disabled={value >= max} onClick={() => onChange(value + 1)} className={btn}><Plus size={14} /></button>
+    </div>
+  )
+}
+
+const REASONS = ['Wrong size', 'Defect / damage', 'Changed mind', 'Colour / design']
+
+/** Quick reasons as chips, or a typed note */
+export const ReasonPicker: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
+  <Section title="Reason (optional)">
+    <div className="flex flex-wrap gap-1.5 mb-2">
+      {REASONS.map((r) => (
+        <button key={r} type="button" onClick={() => onChange(value === r ? '' : r)}
+          className={`h-7 px-2.5 rounded-full border text-[11px] font-bold cursor-pointer ${value === r ? 'border-accent-dark bg-accent-dark text-white' : 'border-black/15 bg-white hover:bg-black/5'}`}>
+          {r}
+        </button>
+      ))}
+    </div>
+    <input className={fieldCls} value={value} maxLength={200} onChange={(e) => onChange(e.target.value)} placeholder="Or type a note" />
+  </Section>
+)
+
+/** Returns and exchanges already made on the bill */
+export const ReturnHistory: React.FC<{ returns: OrderReturn[] }> = ({ returns }) =>
+  returns.length === 0 ? null : (
+    <Section title="Return & exchange history" right={<History size={14} className="text-black/40" />}>
+      <div className="space-y-2">
+        {returns.map((r) => {
+          const ex = isExchange(r)
+          return (
+            <div key={r.id} className="rounded-lg border border-black/10 bg-[#FAFAFA] p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${ex ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'}`}>{ex ? 'Exchange' : 'Return'}</span>
+                <span className="text-[10px] font-semibold text-black/50">
+                  {r.return_no} · {new Date(r.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] font-semibold text-black/70">Back: {r.items.map((l) => `${l.name} ×${l.quantity}`).join(', ') || '—'}</p>
+              {ex && r.exchange_invoice_no && <p className="text-[11px] font-semibold text-black/70">New bill: {formatInvoiceNo(r.exchange_invoice_no)} · {formatCurrency(r.exchange_total)}</p>}
+              <p className="mt-0.5 text-[11px] font-black tabular-nums">
+                {ex ? `Credit ${formatCurrency(r.credit_applied || r.refund_total)}` : `Refunded ${formatCurrency(r.refund_total)}`} · {refundMethodText(r)}
+                {r.reason ? <span className="font-semibold text-black/50"> · {r.reason}</span> : null}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+    </Section>
+  )
 
 export const CancelButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button type="button" onClick={onClick} className="h-8 px-4 rounded-lg border border-black/10 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer">Cancel</button>
+  <button type="button" onClick={onClick} className="h-9 px-4 rounded-lg border border-black/15 text-xs font-bold text-gray-800 hover:bg-black/5 cursor-pointer">Cancel</button>
 )
 export const PrimaryButton: React.FC<{ onClick: () => void; disabled?: boolean; children: React.ReactNode }> = ({ onClick, disabled, children }) => (
-  <button type="button" disabled={disabled} onClick={onClick} className="h-8 px-5 rounded-lg bg-accent-dark text-white text-xs font-black tracking-wide disabled:opacity-50 cursor-pointer">{children}</button>
+  <button type="button" disabled={disabled} onClick={onClick} className="h-9 px-5 rounded-lg bg-accent-dark hover:brightness-95 text-white text-xs font-black tracking-wide disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5">{children}</button>
 )
 
 export const ErrorBanner: React.FC<{ text: string }> = ({ text }) => (
@@ -64,7 +162,7 @@ export const Section: React.FC<{ title: React.ReactNode; right?: React.ReactNode
 
 /** The window's body: items on the left, options and totals on the right (one column on a phone). */
 export const Columns: React.FC<{ left: React.ReactNode; right: React.ReactNode }> = ({ left, right }) => (
-  <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-stretch">
+  <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start">
     <div className="modal-col min-w-0 flex flex-col gap-2.5">{left}</div>
     <div className="modal-col min-w-0 flex flex-col gap-2.5">{right}</div>
   </div>

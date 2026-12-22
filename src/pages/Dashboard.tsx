@@ -334,6 +334,7 @@ export default function Dashboard() {
   }, [invoicePreviewOrder?.id])
   const [editingOrder, setEditingOrder] = useState<DashboardOrder | null>(null)
   const [returningOrder, setReturningOrder] = useState<DashboardOrder | null>(null)
+  const [returnTab, setReturnTab] = useState<'return' | 'exchange'>('return')
   const [orderReturns, setOrderReturns] = useState<OrderReturn[]>([])
   const [invoiceView, setInvoiceView] = useState('original') // 'original' or a return id
   const [deductRefunds, setDeductRefundsState] = useState<boolean>(() => {
@@ -1229,6 +1230,25 @@ export default function Dashboard() {
       if (!(await verifyAdminPassword(pwd))) { alert('Incorrect admin password. Edit cancelled.'); return }
     }
     setEditingOrder(order)
+  }
+
+  // One bill window with Edit / Return / Exchange tabs: the header shows the bill, a tab swaps the body
+  const billInfo = (o: DashboardOrder) => ({
+    invoiceNo: o.invoice_no, customerName: o.customer_name, createdAt: o.created_at, total: getOrderTotal(o),
+    itemCount: getEditableItems(o).reduce((n, it) => n + (Number((it as Record<string, unknown>).quantity ?? (it as Record<string, unknown>).qty) || 0), 0),
+  })
+  const openReturn = (o: DashboardOrder, tab: 'return' | 'exchange' = 'return') => {
+    setReturnTab(tab)
+    setReturningOrder(o)
+  }
+  const switchBillTab = (o: DashboardOrder, tab: 'edit' | 'return' | 'exchange') => {
+    if (tab === 'edit') {
+      setReturningOrder(null)
+      void requestEditOrder(o)
+    } else {
+      setEditingOrder(null)
+      openReturn(o, tab)
+    }
   }
 
   const openReturnInvoices = (order: DashboardOrder, returnId?: string) => {
@@ -3354,7 +3374,7 @@ export default function Dashboard() {
                             {normalizeStatus(o.status) === 'completed' ? l('Completed', 'முடிந்தது') : l('Pending', 'நிலுவை')}
                           </span>
                         )}
-                        <button onClick={() => setReturningOrder(o)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-rose-200 text-rose-600 transition-colors hover:bg-rose-50" title="Return / refund">
+                        <button onClick={() => openReturn(o)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-rose-200 text-rose-600 transition-colors hover:bg-rose-50" title="Return / refund">
                           <RotateCcw size={14} className="mx-auto" />
                         </button>
                         {(returnsByOrder[o.id]?.length || 0) > 0 && (
@@ -3427,7 +3447,7 @@ export default function Dashboard() {
                               <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-[#10B981]/10 text-[#10B981] hover:bg-[#10B981]/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
                               <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-accent/10 text-accent-dark hover:bg-accent/20`} title="View invoice"><FileText size={16} /></button>
                               <button onClick={() => setDetailsOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Order details"><Eye size={16} /></button>
-                              <button onClick={() => setReturningOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Return / refund"><RotateCcw size={16} /></button>
+                              <button onClick={() => openReturn(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Return / refund"><RotateCcw size={16} /></button>
                               {(returnsByOrder[o.id]?.length || 0) > 0 && (
                                 <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md bg-[#DC2626]/10 px-2 text-[10px] font-bold text-[#DC2626] hover:bg-[#DC2626]/20 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
                               )}
@@ -4190,6 +4210,10 @@ export default function Dashboard() {
         )}
         {returningOrder && (
           <ReturnOrderModal
+            key={returnTab}
+            mode={returnTab}
+            bill={billInfo(returningOrder)}
+            onTab={tab => switchBillTab(returningOrder, tab)}
             order={{
               id: returningOrder.id,
               invoice_no: returningOrder.invoice_no,
@@ -4217,6 +4241,8 @@ export default function Dashboard() {
         )}
         {editingOrder && (
           <EditOrderModal
+            bill={billInfo(editingOrder)}
+            onTab={tab => switchBillTab(editingOrder, tab)}
             itemsLocked={(returnsByOrder[editingOrder.id] || []).length > 0}
             order={{
               id: editingOrder.id,

@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, RotateCcw, ShieldCheck } from 'lucide-react'
+import { ArrowLeftRight, ShieldCheck, Undo2 } from 'lucide-react'
 import { computeRefund, exchangeSettlement, returnableLines, type OrderReturn } from '../../lib/returns'
 import { ExchangeItemsEditor, type ExchangeRow } from './ExchangeItemsEditor'
 import { ExchangeBillPanel } from './ExchangeBillPanel'
-import { DraftNumber } from '../common/DraftNumber'
 import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
-import { formatCurrency, formatInvoiceNo } from '../../lib/retail'
+import { formatCurrency } from '../../lib/retail'
 import { splitDifference, type SplitAmounts } from '../../lib/paymentModes'
-import { CancelButton, ErrorBanner, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls } from './modalKit'
+import { CancelButton, ErrorBanner, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, ReasonPicker, ReturnHistory, Section, Stepper, SumRow, fieldCls, type BillInfo, type BillTab } from './modalKit'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { verifyAdminPassword } from '../../lib/adminConfirm'
 import { returnService } from '../../services/returnService'
@@ -30,12 +29,16 @@ export interface ReturnableOrder {
 export const ReturnOrderModal: React.FC<{
   order: ReturnableOrder
   previousReturns: OrderReturn[]
+  /** the window header: bill number, customer, date, items and total */
+  bill: BillInfo
+  mode: 'return' | 'exchange'
+  onTab: (tab: BillTab) => void
   /** 'admin' confirms with a tick; anyone else needs the admin password */
   role: 'admin' | 'staff' | null
   adminName: string
   onClose: () => void
   onCreated: (ret: OrderReturn) => void
-}> = ({ order, previousReturns, role, adminName, onClose, onCreated }) => {
+}> = ({ order, previousReturns, bill, mode, onTab, role, adminName, onClose, onCreated }) => {
   const lines = useMemo(() => returnableLines(order.items, previousReturns), [order.items, previousReturns])
   const [qty, setQty] = useState<Record<number, number>>({})
   // Only the admin decides whether returned items go back into stock. Staff see the choices locked
@@ -45,7 +48,6 @@ export const ReturnOrderModal: React.FC<{
     Object.fromEntries(lines.map((l) => [l.line_index, role === 'admin' && !l.is_manual])),
   )
   // 'exchange' = return items and take new ones; the difference is paid by the customer or paid back by the shop
-  const [mode, setMode] = useState<'return' | 'exchange'>('return')
   const [newRows, setNewRows] = useState<ExchangeRow[]>([])
   const [billState, setBillState] = useState<ExchangeBillState>(emptyBillState)
   const [method, setMethod] = useState<'cash' | 'card' | 'qr' | 'split'>('cash')
@@ -83,6 +85,12 @@ export const ReturnOrderModal: React.FC<{
   const splitDiff = splitDifference(splitAmounts, moneyDue)
   const nothingLeft = lines.every((l) => l.available <= 0)
   const isAdmin = role === 'admin'
+  const backCount = Object.values(qty).reduce((n, v) => n + v, 0)
+  const availableCount = lines.reduce((n, l) => n + Math.max(0, l.available), 0)
+  const selectAll = () => setQty(backCount === availableCount ? {} : Object.fromEntries(lines.map((l) => [l.line_index, Math.max(0, l.available)])))
+  const ready = refund.lines.length > 0 && (!isExchange || newRows.length > 0)
+  const collect = isExchange && settle.pay > 0.004
+  const even = isExchange && moneyDue <= 0.004
 
   const unlockAdmin = async () => {
     if (!(await verifyAdminPassword(adminPassword))) return setError('Admin password is not correct.')
@@ -179,74 +187,56 @@ export const ReturnOrderModal: React.FC<{
 
   return (
     <ModalFrame
-      icon={isExchange ? <ArrowLeftRight size={16} /> : <RotateCcw size={16} />}
-      title={`${isExchange ? 'Exchange' : 'Return / refund'} · bill ${formatInvoiceNo(order.invoice_no)}`}
+      bill={bill}
+      tab={mode}
+      onTab={onTab}
       onClose={onClose}
       footer={
         <>
           <CancelButton onClick={onClose} />
           <PrimaryButton onClick={() => void submit()} disabled={saving || nothingLeft || refund.lines.length === 0 || (isExchange && newRows.length === 0)}>
-            {saving ? 'Processing…' : isExchange ? 'Confirm exchange' : `Confirm refund ${formatCurrency(finalRefund)}`}
+            {isExchange ? <ArrowLeftRight size={14} /> : <Undo2 size={14} />}
+            {saving ? 'Saving…' : isExchange ? 'Complete exchange' : backCount > 0 ? `Return & refund ${formatCurrency(finalRefund)}` : 'Process return'}
           </PrimaryButton>
         </>
       }
     >
       {error && <ErrorBanner text={error} />}
 
-      <div className="inline-flex rounded-lg border border-black/10 p-0.5 gap-0.5">
-        {([['return', 'Return / refund'], ['exchange', 'Exchange']] as const).map(([id, text]) => (
-          <button key={id} type="button" onClick={() => { setMode(id); setError(''); setBillState(emptyBillState) }}
-            className={`h-8 px-4 rounded-md text-[10px] font-black tracking-wider uppercase cursor-pointer ${mode === id ? 'bg-accent-dark text-white' : 'text-gray-700 hover:bg-gray-50'}`}>
-            {text}
-          </button>
-        ))}
-      </div>
-
       <Columns
         left={<>
-      {/* Exchange: the search for the new items comes first */}
-      {isExchange && (
-        <Section title="New items the customer takes">
-          <ExchangeItemsEditor rows={newRows} onChange={setNewRows} />
-        </Section>
-      )}
-
-      <Section title={isExchange ? 'Items coming back' : 'Items being returned'}>
+      <Section
+        title={isExchange ? '1 · Coming back' : 'Items coming back'}
+        right={!nothingLeft && (
+          <button type="button" onClick={selectAll} className="text-[10px] font-black uppercase text-accent-dark hover:underline cursor-pointer">
+            {backCount > 0 && backCount === availableCount ? 'Clear' : 'Select all'}
+          </button>
+        )}
+      >
         {nothingLeft ? (
           <p className="text-sm font-bold text-gray-600">Everything on this bill has already been returned.</p>
         ) : (
           <>
-            <div className="rounded-lg border border-black/10 overflow-hidden">
-              <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_104px_132px] gap-2 px-2.5 h-7 items-center bg-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-600">
-                <span>Item</span><span>Return</span><span>Stock</span>
-              </div>
+            <div className="divide-y divide-black/5">
               {lines.map((l) => (
-                <div key={l.line_index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_104px_132px] gap-x-2 gap-y-1 items-center px-2.5 py-1.5 border-t border-black/5 first:border-t-0 sm:first:border-t">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0A0A0A] truncate" title={l.name}>{l.name}</p>
-                    <p className="text-[10px] font-semibold text-gray-500">
-                      Bought {l.ordered} · {formatCurrency(l.unit_price)} each{l.returned > 0 && ` · already returned ${l.returned}`}
+                <div key={l.line_index} className="flex items-center gap-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-black truncate" title={l.name}>{l.name}</p>
+                    <p className="text-[11px] font-semibold text-black/50 tabular-nums">
+                      {formatCurrency(l.unit_price)} × {l.ordered} sold{l.returned > 0 && ` · ${l.returned} already returned`}
                     </p>
+                    {l.available > 0 && (
+                      <label className={`mt-1 inline-flex items-center gap-1.5 text-[10px] font-bold ${l.is_manual || !adminUnlocked ? 'text-black/35' : 'text-black/70 cursor-pointer'}`}>
+                        <input type="checkbox" className="h-3 w-3" disabled={l.is_manual || !adminUnlocked} checked={Boolean(restock[l.line_index]) && !l.is_manual}
+                          onChange={(e) => setRestock({ ...restock, [l.line_index]: e.target.checked })} />
+                        {l.is_manual ? 'Manual item (no stock)' : adminUnlocked ? 'Back to stock' : 'Stock: admin decides'}
+                      </label>
+                    )}
                   </div>
                   {l.available > 0 ? (
-                    <>
-                      <div className="flex items-center gap-2">
-                        <DraftNumber
-                          min="0" max={String(l.available)} step="1" className={`${fieldCls} !w-14 text-center`} value={qty[l.line_index] ?? 0}
-                          onValue={(n) => setQty({ ...qty, [l.line_index]: Math.min(l.available, Math.max(0, Math.round(n))) })}
-                        />
-                        <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">of {l.available}</span>
-                      </div>
-                      <label className={`flex items-center gap-2 text-[11px] font-bold ${l.is_manual || !adminUnlocked ? 'text-gray-400' : 'text-gray-800 cursor-pointer'}`}>
-                        <input
-                          type="checkbox" disabled={l.is_manual || !adminUnlocked} checked={Boolean(restock[l.line_index]) && !l.is_manual}
-                          onChange={(e) => setRestock({ ...restock, [l.line_index]: e.target.checked })}
-                        />
-                        {l.is_manual ? 'Manual item (no stock)' : adminUnlocked ? 'Add back to stock' : 'Not added (admin decides)'}
-                      </label>
-                    </>
+                    <Stepper value={qty[l.line_index] || 0} max={l.available} onChange={(v) => setQty({ ...qty, [l.line_index]: v })} />
                   ) : (
-                    <span className="text-[11px] font-bold text-gray-400 sm:col-span-2">Fully returned</span>
+                    <span className="text-[11px] font-bold text-black/35">Fully returned</span>
                   )}
                 </div>
               ))}
@@ -257,9 +247,13 @@ export const ReturnOrderModal: React.FC<{
       </Section>
 
 
-        <Section title="Reason (optional)">
-          <input className={fieldCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong size, damaged, customer changed mind" />
+      {isExchange && (
+        <Section title="2 · Going out">
+          <ExchangeItemsEditor rows={newRows} onChange={setNewRows} />
         </Section>
+      )}
+
+      <ReasonPicker value={reason} onChange={setReason} />
       {!isExchange && adminBlock}
         </>}
         right={<>
@@ -270,7 +264,7 @@ export const ReturnOrderModal: React.FC<{
             <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} phone={order.phone || ''} />
           </Section>
 
-          <Section title="Summary" tone="soft">
+          <Section title={isExchange ? 'Settle difference' : 'Refund'} tone="soft">
             <div className="space-y-1">
               <SumRow label="Returned items" value={formatCurrency(refund.items_total)} />
               {refund.discount_share > 0 && <SumRow label="Less: their share of the bill discount" value={`− ${formatCurrency(refund.discount_share)}`} />}
@@ -284,10 +278,6 @@ export const ReturnOrderModal: React.FC<{
                   {billCalc.totalGst > 0 && <SumRow label="GST" value={`+ ${formatCurrency(billCalc.totalGst)}`} />}
                   {billCalc.delivery > 0 && <SumRow label="Delivery" value={`+ ${formatCurrency(billCalc.delivery)}`} />}
                   <SumRow strong label="New bill total" value={formatCurrency(newTotal)} />
-                  <div className={`mt-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 h-8 text-[11px] font-black ${settle.pay > 0 ? 'bg-rose-50 text-rose-700' : settle.back > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-white border border-black/10 text-gray-700'}`}>
-                    <span>{refund.lines.length === 0 || newRows.length === 0 ? 'Pick the items to see the difference' : settle.pay > 0 ? 'Customer pays the difference' : settle.back > 0 ? 'Shop pays back the difference' : 'Even exchange, no money changes hands'}</span>
-                    <span className="tabular-nums">{formatCurrency(settle.pay > 0 ? settle.pay : settle.back)}</span>
-                  </div>
                 </>
               ) : (
                 <>
@@ -302,27 +292,37 @@ export const ReturnOrderModal: React.FC<{
                 <p className="pt-1 text-[10px] font-semibold text-amber-700">Delivery charge {formatCurrency(order.delivery_charge)} on the original bill is not refunded.</p>
               )}
             </div>
+            <div className={`mt-3 rounded-xl px-3 py-3 text-center ${!ready ? 'bg-black/5 text-black/50' : even ? 'bg-emerald-50 text-emerald-800' : collect ? 'bg-amber-50 text-amber-900' : 'bg-accent/10 text-black'}`}>
+              <p className="text-[10px] font-black uppercase tracking-wider">
+                {!ready ? (isExchange ? 'Choose items both ways' : 'Choose items to return') : even ? 'Even exchange' : collect ? 'Collect from customer' : 'Refund to customer'}
+              </p>
+              <p className="text-2xl font-black tabular-nums mt-0.5">{formatCurrency(ready && !even ? moneyDue : 0)}</p>
+            </div>
+            <p className="mt-2 text-[10px] font-semibold text-black/50">
+              Returned stock goes back to inventory when ticked{isExchange ? ', and exchange items come out of it' : ''}. The original invoice number and date stay the same.
+            </p>
           </Section>
         </>
       )}
 
         {/* Refund method (or, in an exchange, how the difference is paid) */}
-        {(!isExchange || moneyDue > 0.004) ? (
-          <Section title={!isExchange ? 'Refund paid as' : settle.pay > 0 ? 'Customer pays the difference by' : 'Shop pays back by'}>
+        {(!isExchange || (ready && moneyDue > 0.004)) ? (
+          <Section title={!isExchange ? 'Refunded by' : settle.pay > 0 ? 'Collected by' : 'Refunded by'}>
             <PaymentPicker
               value={method} onChange={setMethod} split={splitInputs} onSplit={setSplitInputs} splitDiff={splitDiff}
               matchText="Matches the amount" shortText={(n) => `Still to cover ${formatCurrency(n)}`} overText={(n) => `Over the amount by ${formatCurrency(n)}`}
             />
           </Section>
         ) : (
-          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">{refund.lines.length === 0 || newRows.length === 0 ? 'Pick the items coming back and the new items first.' : 'No money changes hands, so there is nothing to pay.'}</p></Section>
+          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">{!ready ? 'Pick the items coming back and the items going out first.' : 'No money changes hands, so there is nothing to pay.'}</p></Section>
         )}
 
       {isExchange && adminBlock}
+      <ReturnHistory returns={previousReturns} />
         </>}
       />
 
-      {(!isExchange || moneyDue > 0.004) && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && (
+      {(!isExchange || (ready && moneyDue > 0.004)) && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && (
         <BelowColumns>
           {isExchange && settle.pay > 0 ? (
             <UpiCollect wide amount={method === 'qr' ? moneyDue : splitAmounts.qr} name={order.customer_name} phone={order.phone || ''} via={upiVia} onVia={setUpiVia} />

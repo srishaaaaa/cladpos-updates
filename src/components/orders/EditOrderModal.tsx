@@ -1,11 +1,10 @@
 import React,{ useEffect, useMemo, useState } from 'react'
-import { Pencil } from 'lucide-react'
 import { useProductStore, useVariantStore } from '../../store/store'
 import { buildStructuredOrderItem, calculateLineTotal, formatCurrency, normalizeStructuredOrderItem, type StructuredOrderItem } from '../../lib/retail'
 import { normalizePhone } from '../../lib/phone'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 import { splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/paymentModes'
-import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls } from './modalKit'
+import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls, type BillInfo, type BillTab } from './modalKit'
 import { updateOrderWithStock } from '../../services/orderEditService'
 import { supabase } from '../../lib/supabase'
 import { UpiCollect } from '../common/UpiCollect'
@@ -61,9 +60,12 @@ export const EditOrderModal: React.FC<{
   order: EditableOrder
   /** a bill with returns keeps its products: only customer, charges and payment can change */
   itemsLocked?: boolean
+  /** the window header: bill number, customer, date, items and total */
+  bill: BillInfo
+  onTab: (tab: BillTab) => void
   onClose: () => void
   onSaved: (edit: SavedOrderEdit) => void
-}> = ({ order, itemsLocked = false, onClose, onSaved }) => {
+}> = ({ order, itemsLocked = false, bill, onTab, onClose, onSaved }) => {
   const { products, fetchProducts } = useProductStore()
   const { variantsMap, fetchVariants } = useVariantStore()
 
@@ -219,8 +221,9 @@ export const EditOrderModal: React.FC<{
 
   return (
     <ModalFrame
-      icon={<Pencil size={16} />}
-      title={`Edit bill ${order.invoice_no}`}
+      bill={bill}
+      tab="edit"
+      onTab={onTab}
       onClose={onClose}
       footer={
         <>
@@ -242,12 +245,12 @@ export const EditOrderModal: React.FC<{
 
       {/* Add products: the search comes first, above the item list */}
       {itemsLocked ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">This bill has returns, so its products and prices are locked.</p>
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">This bill has returns, so its products and prices are locked. Use the Return or Exchange tab to change items.</p>
       ) : (
         <AddItemCard search={search} onSearch={setSearch} results={results} manual={manual} onManual={setManual} onAddManual={addManual} />
       )}
 
-      <Section title="Products on this bill">
+      <Section title="Items on this bill">
         <ItemRows
           rows={rows} locked={itemsLocked} emptyText="No items. Add at least one above."
           onName={(key, name) => updateRow(key, { name })}
@@ -285,6 +288,11 @@ export const EditOrderModal: React.FC<{
             {order.discount_amount > 0 && <SumRow tone="good" label="Coupon discount (kept as billed)" value={`− ${formatCurrency(order.discount_amount)}`} />}
             {num(manualDiscount) > 0 && <SumRow tone="good" label="Extra discount" value={`− ${formatCurrency(num(manualDiscount))}`} />}
             <SumRow strong label="Bill total" value={formatCurrency(total)} />
+            {Math.abs(total - bill.total) > 0.004 && (
+              <p className="text-[11px] font-black text-amber-700">
+                Was {formatCurrency(bill.total)}: {total > bill.total ? `collect ${formatCurrency(total - bill.total)}` : `return ${formatCurrency(bill.total - total)}`}
+              </p>
+            )}
           </div>
           <p className="mt-1.5 text-[10px] font-semibold text-gray-500">Stock is adjusted for the quantity changes. The invoice number, date and status stay the same.</p>
         </Section>
