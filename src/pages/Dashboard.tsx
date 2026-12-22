@@ -47,7 +47,6 @@ import { ReturnInvoice } from '../components/orders/ReturnInvoice'
 import { returnService } from '../services/returnService'
 import { isExchange, type OrderReturn } from '../lib/returns'
 import { orderPaymentLabel } from '../lib/paymentModes'
-import { returnInvoicePdfFile } from '../lib/returnInvoicePdf'
 import { computeCollections } from '../lib/collections'
 import { verifyAdminPassword } from '../lib/adminConfirm'
 import { SettingsView } from '../components/settings/SettingsView'
@@ -1236,13 +1235,6 @@ export default function Dashboard() {
     const list = returnsByOrder[order.id] || []
     setInvoiceView(returnId || list[0]?.id || 'original')
     setInvoicePreviewOrder(order)
-  }
-
-  const downloadReturnPdf = (ret: OrderReturn) => {
-    const file = returnInvoicePdfFile(ret)
-    const url = URL.createObjectURL(file)
-    const link = document.createElement('a'); link.href = url; link.download = file.name; link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const printReturn = (ret: OrderReturn) => askPrint({
@@ -4054,14 +4046,25 @@ export default function Dashboard() {
                 <div>
                   <label className={couponLabelCls}>Coupon Image (optional)</label>
                   {couponImageUrl ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-white p-2.5">
-                      <img src={couponImageUrl} alt="Coupon" className="h-16 w-24 rounded-lg object-cover border border-black/10 bg-white" />
-                      <button type="button" onClick={() => setCouponImageUrl('')} className="ml-auto rounded-lg border border-black/10 px-3 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-100 cursor-pointer">Remove</button>
+                    <div className="overflow-hidden rounded-xl border border-black/10 bg-white">
+                      <div className="flex h-44 items-center justify-center bg-[#FAF7F2] p-2">
+                        <img src={couponImageUrl} alt="Coupon" className="max-h-full max-w-full rounded-lg object-contain shadow-sm" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 border-t border-black/10 p-2">
+                        <label className={`flex items-center justify-center gap-1.5 rounded-lg border border-black/10 py-2 text-[10px] font-black uppercase tracking-wider text-black hover:bg-black/5 ${couponImageBusy ? 'opacity-60' : 'cursor-pointer'}`}>
+                          <ImageIcon size={13} className="text-accent-dark" /> {couponImageBusy ? 'Uploading…' : 'Change'}
+                          <input type="file" accept="image/*" className="hidden" disabled={couponImageBusy} onChange={e => { void handleCouponImage(e.target.files?.[0]); e.target.value = '' }} />
+                        </label>
+                        <button type="button" onClick={() => setCouponImageUrl('')} className="flex items-center justify-center gap-1.5 rounded-lg bg-[#DC2626]/10 py-2 text-[10px] font-black uppercase tracking-wider text-[#DC2626] hover:bg-[#DC2626]/15 cursor-pointer">
+                          <X size={13} /> Remove
+                        </button>
+                      </div>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 bg-white px-3 py-2.5 text-xs font-bold text-gray-700 hover:border-accent hover:bg-black/5">
-                      <ImageIcon size={15} className="text-accent-dark" />
+                    <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-black/10 bg-[#FAF7F2] px-3 text-xs font-bold text-gray-700 hover:border-accent hover:bg-accent/5">
+                      <ImageIcon size={18} className="text-accent-dark" />
                       {couponImageBusy ? 'Uploading…' : 'Upload coupon image'}
+                      <span className="text-[10px] font-medium text-black/50">Sent with the coupon on WhatsApp</span>
                       <input type="file" accept="image/*" className="hidden" disabled={couponImageBusy} onChange={e => { void handleCouponImage(e.target.files?.[0]); e.target.value = '' }} />
                     </label>
                   )}
@@ -4111,9 +4114,8 @@ export default function Dashboard() {
                     const isEditing = editingCouponId === coupon.id
                     const sentTo = couponSendCounts[coupon.id] || 0
                     return (
-                      <div key={coupon.id} className={`rounded-2xl border p-4 shadow-sm transition-all ${isEditing ? 'border-accent-dark bg-white ring-1 ring-accent/20' : 'border-gray-200 bg-white'}`}>
+                      <div key={coupon.id} className={`relative rounded-2xl border p-4 shadow-sm transition-all ${coupon.image_url ? 'pr-24' : ''} ${isEditing ? 'border-accent-dark bg-white ring-1 ring-accent/20' : 'border-gray-200 bg-white'}`}>
                         <div className="flex flex-wrap items-center gap-2">
-                          {coupon.image_url && <img src={coupon.image_url} alt="Coupon" className="h-9 w-14 shrink-0 rounded-md border border-black/10 object-contain" />}
                           <p className="font-mono text-sm font-black tracking-[0.12em] text-black">{coupon.code}</p>
                           <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${coupon.is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600'}`}>
                             {coupon.is_active ? l('Active', 'செயலில்') : l('Inactive', 'செயலற்ற')}
@@ -4122,6 +4124,11 @@ export default function Dashboard() {
                           {!isExpired && isExhausted && <span className="rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">Limit reached</span>}
                         </div>
 
+                        {coupon.image_url && (
+                          <a href={coupon.image_url} target="_blank" rel="noreferrer" title="Open the coupon image" className="absolute right-4 top-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-[#FAF7F2]">
+                            <img src={coupon.image_url} alt="Coupon" className="h-full w-full object-cover" />
+                          </a>
+                        )}
                         <p className="mt-1.5 text-sm font-black text-accent-dark">
                           {coupon.percentage}% OFF
                           {coupon.min_order_value > 0 ? <span className="font-semibold text-gray-700"> · min ₹{Number(coupon.min_order_value).toLocaleString('en-IN')}</span> : null}
@@ -4391,7 +4398,6 @@ export default function Dashboard() {
             invoiceNo={activeReturn ? activeReturn.return_no : billProps.invoiceNo}
             onClose={() => setInvoicePreviewOrder(null)}
             onPrint={() => activeReturn ? printReturn(activeReturn) : printInvoice(billProps)}
-            onDownload={activeReturn ? () => downloadReturnPdf(activeReturn) : undefined}
             fullPageHref={activeReturn ? undefined : `/invoice/${invoicePreviewOrder.invoice_no || invoicePreviewOrder.id}`}
             bars={<>
               {previewReturns.length > 0 && (
