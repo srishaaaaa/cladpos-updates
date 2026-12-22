@@ -295,7 +295,7 @@ async function registerMember(i: RegisterInput): Promise<MemberResult> {
   const event = await logPayment(member.id, plan, payment, 'join', source)
   const message = await queue(await getSettings(), {
     kind: 'activation', memberId: member.id, phone, name,
-    text: msgActivation({ shop: shop(), name, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt, offer: plan.offerText }),
+    text: msgActivation({ shop: shop(), name, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt, offer: plan.offerText, memberId: member.id }),
   })
   return { member, revenueDelta: payment === 'paid' ? plan.fee : 0, event, message }
 }
@@ -321,7 +321,7 @@ async function renewMember(id: string, planId: string, payment: PaymentStatus, s
   const event = await logPayment(id, plan, pay, 'renewal', cleanSource(source))
   const message = await queue(await getSettings(), {
     kind: 'renewal', memberId: id, phone: member.phone, name: member.name,
-    text: msgRenewal({ shop: shop(), name: member.name, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt }),
+    text: msgRenewal({ shop: shop(), name: member.name, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt, memberId: id }),
   })
   return { member, revenueDelta: pay === 'paid' ? plan.fee : 0, event, message }
 }
@@ -344,7 +344,7 @@ async function upgradeMember(id: string, planId: string, payment: PaymentStatus,
   const event = await logPayment(id, plan, pay, 'upgrade', cleanSource(source), before.planName)
   const message = await queue(await getSettings(), {
     kind: 'upgrade', memberId: id, phone: member.phone, name: member.name,
-    text: msgUpgrade({ shop: shop(), name: member.name, from: before.planName, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt, offer: plan.offerText }),
+    text: msgUpgrade({ shop: shop(), name: member.name, from: before.planName, plan: plan.name, memberNo: member.memberNo, discountPct: plan.discountPct, expiresAt: member.expiresAt, offer: plan.offerText, memberId: id }),
   })
   return { member, revenueDelta: pay === 'paid' ? plan.fee : 0, event, message }
 }

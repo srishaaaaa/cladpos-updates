@@ -41,6 +41,7 @@ const Pos = lazyWithRetry(() => import('./pages/Pos'))
 const DigitalInvoice = lazyWithRetry(() => import('./pages/DigitalInvoice'))
 const PayPage = lazyWithRetry(() => import('./pages/PayPage'))
 const CouponPage = lazyWithRetry(() => import('./pages/CouponPage'))
+const MemberCardPage = lazyWithRetry(() => import('./pages/MemberCardPage'))
 const Login = lazyWithRetry(() => import('./pages/Login'))
 const AdminLogin = lazyWithRetry(() => import('./pages/AdminLogin'))
 
@@ -229,6 +230,14 @@ function AppShell() {
             element={
               <Suspense fallback={<LoadingSpinner />}>
                 <CouponPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/card/:id"
+            element={
+              <Suspense fallback={<LoadingSpinner />}>
+                <MemberCardPage />
               </Suspense>
             }
           />
