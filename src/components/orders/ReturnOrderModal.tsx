@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, ShieldCheck, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ShieldCheck, Undo2 } from 'lucide-react'
 import { computeRefund, exchangeSettlement, returnableLines, type OrderReturn } from '../../lib/returns'
 import { ExchangeItemsEditor, type ExchangeRow } from './ExchangeItemsEditor'
 import { ExchangeBillPanel } from './ExchangeBillPanel'
 import { computeBill, emptyBillState, type ExchangeBillState } from '../../lib/exchangeBill'
-import { formatCurrency } from '../../lib/retail'
+import { formatCurrency, normalizeStructuredOrderItem } from '../../lib/retail'
 import { splitDifference, type SplitAmounts } from '../../lib/paymentModes'
 import { CancelButton, ErrorBanner, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, ReasonPicker, ReturnHistory, Section, Stepper, SumRow, fieldCls, type BillInfo, type BillTab } from './modalKit'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
@@ -49,7 +49,18 @@ export const ReturnOrderModal: React.FC<{
   )
   // 'exchange' = return items and take new ones; the difference is paid by the customer or paid back by the shop
   const [newRows, setNewRows] = useState<ExchangeRow[]>([])
-  const [billState, setBillState] = useState<ExchangeBillState>(emptyBillState)
+  // An exchange bill keeps the original bill's GST rate, worked out again on the new total (as in Thennadu)
+  const [billState, setBillState] = useState<ExchangeBillState>(() => {
+    if (mode !== 'exchange' || !(order.total_gst > 0)) return emptyBillState
+    const items = order.items.reduce((n, it) => n + normalizeStructuredOrderItem(it).line_total, 0)
+    const base = items - (order.discount_amount || 0) - (order.manual_discount_amount || 0)
+    if (base <= 0) return emptyBillState
+    let rate = Math.round((order.total_gst / base) * 10000) / 100
+    const near = [3, 5, 12, 18, 28].find((r) => Math.abs(r - rate) <= 0.3)
+    if (near) rate = near
+    return { ...emptyBillState, gstOn: true, gstType: 'percent', gstValue: String(rate) }
+  })
+  const [moreOpen, setMoreOpen] = useState(false)
   const [method, setMethod] = useState<'cash' | 'card' | 'qr' | 'split'>('cash')
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
   const [reason, setReason] = useState('')
@@ -164,7 +175,7 @@ export const ReturnOrderModal: React.FC<{
 
   // the admin confirmation sits under the items for a return, and beside the totals for an exchange
   const adminBlock = (
-      <Section title={<><ShieldCheck size={13} className="text-accent-dark" /> Admin confirmation</>} tone="accent">
+      <Section title={<><ShieldCheck size={13} className="text-accent-dark" /> Admin approval</>} tone="accent">
         {isAdmin ? (
           <label className="flex items-start gap-2 text-xs font-bold text-gray-800 cursor-pointer">
             <input type="checkbox" className="mt-0.5" checked={adminTick} onChange={(e) => setAdminTick(e.target.checked)} />
@@ -174,7 +185,7 @@ export const ReturnOrderModal: React.FC<{
           <p className="text-xs font-black text-emerald-700">Admin verified ✓ The admin can now choose which items go back into stock.</p>
         ) : (
           <>
-            <p className="text-[11px] font-semibold text-gray-600 mb-2">A refund or exchange must be approved by the admin. Ask the admin to enter their password; the admin also decides whether the returned items go back into stock.</p>
+            <p className="text-[11px] font-semibold text-gray-600 mb-2">Ask the admin to enter their password. The admin also decides what goes back into stock.</p>
             <div className="flex gap-2">
               <input type="password" className={fieldCls} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void unlockAdmin() }} placeholder="Admin password" autoComplete="off" />
@@ -241,7 +252,6 @@ export const ReturnOrderModal: React.FC<{
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[10px] font-semibold text-gray-500">Only the admin chooses whether returned items go back into stock. Untick “Add back to stock” for damaged items that cannot be sold again.</p>
           </>
         )}
       </Section>
@@ -254,75 +264,69 @@ export const ReturnOrderModal: React.FC<{
       )}
 
       <ReasonPicker value={reason} onChange={setReason} />
-      {!isExchange && adminBlock}
         </>}
         right={<>
-      {/* Coupon, discount, GST, delivery and the totals */}
       {!nothingLeft && (
-        <>
-          <Section title={isExchange ? 'New bill options' : 'Refund options'}>
-            <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} phone={order.phone || ''} />
-          </Section>
-
-          <Section title={isExchange ? 'Settle difference' : 'Refund'} tone="soft">
-            <div className="space-y-1">
-              <SumRow label="Returned items" value={formatCurrency(refund.items_total)} />
-              {refund.discount_share > 0 && <SumRow label="Less: their share of the bill discount" value={`− ${formatCurrency(refund.discount_share)}`} />}
-              {refund.gst_share > 0 && <SumRow label="Add: their share of GST" value={`+ ${formatCurrency(refund.gst_share)}`} />}
-              {isExchange ? (
-                <>
-                  <SumRow strong label="Credit from returned items" value={formatCurrency(refund.refund_total)} />
-                  <SumRow label={`New items (${newRows.length})`} value={formatCurrency(newItemsTotal)} />
-                  {billCalc.couponDiscount > 0 && <SumRow tone="good" label="Coupon" value={`− ${formatCurrency(billCalc.couponDiscount)}`} />}
-                  {billCalc.manualDiscount > 0 && <SumRow tone="good" label="Discount" value={`− ${formatCurrency(billCalc.manualDiscount)}`} />}
-                  {billCalc.totalGst > 0 && <SumRow label="GST" value={`+ ${formatCurrency(billCalc.totalGst)}`} />}
-                  {billCalc.delivery > 0 && <SumRow label="Delivery" value={`+ ${formatCurrency(billCalc.delivery)}`} />}
-                  <SumRow strong label="New bill total" value={formatCurrency(newTotal)} />
-                </>
-              ) : (
-                <>
-                  {refundCalc.couponDiscount > 0 && <SumRow tone="good" label="Less: coupon" value={`− ${formatCurrency(refundCalc.couponDiscount)}`} />}
-                  {refundCalc.manualDiscount > 0 && <SumRow tone="good" label="Less: discount" value={`− ${formatCurrency(refundCalc.manualDiscount)}`} />}
-                  {refundCalc.totalGst > 0 && <SumRow label="Add: GST" value={`+ ${formatCurrency(refundCalc.totalGst)}`} />}
-                  {refundCalc.delivery > 0 && <SumRow label="Less: delivery" value={`− ${formatCurrency(refundCalc.delivery)}`} />}
-                  <SumRow strong label="Refund to customer" value={formatCurrency(finalRefund)} />
-                </>
-              )}
-              {order.delivery_charge > 0 && (
-                <p className="pt-1 text-[10px] font-semibold text-amber-700">Delivery charge {formatCurrency(order.delivery_charge)} on the original bill is not refunded.</p>
-              )}
-            </div>
-            <div className={`mt-3 rounded-xl px-3 py-3 text-center ${!ready ? 'bg-black/5 text-black/50' : even ? 'bg-emerald-50 text-emerald-800' : collect ? 'bg-amber-50 text-amber-900' : 'bg-accent/10 text-black'}`}>
-              <p className="text-[10px] font-black uppercase tracking-wider">
-                {!ready ? (isExchange ? 'Choose items both ways' : 'Choose items to return') : even ? 'Even exchange' : collect ? 'Collect from customer' : 'Refund to customer'}
-              </p>
-              <p className="text-2xl font-black tabular-nums mt-0.5">{formatCurrency(ready && !even ? moneyDue : 0)}</p>
-            </div>
-            <p className="mt-2 text-[10px] font-semibold text-black/50">
-              Returned stock goes back to inventory when ticked{isExchange ? ', and exchange items come out of it' : ''}. The original invoice number and date stay the same.
+        <Section title={isExchange ? 'Settle difference' : 'Refund'}>
+          <div className="space-y-1">
+            <SumRow label="Bill total now" value={formatCurrency(bill.total)} />
+            <SumRow label="Items coming back" value={`− ${formatCurrency(refund.refund_total)}`} />
+            {isExchange && <SumRow label={`Items going out (${newRows.length})`} value={`+ ${formatCurrency(newTotal)}`} />}
+            {!isExchange && Math.abs(finalRefund - refund.refund_total) > 0.004 && (
+              <SumRow label="Refund adjustments" value={`${finalRefund > refund.refund_total ? '+' : '−'} ${formatCurrency(Math.abs(finalRefund - refund.refund_total))}`} />
+            )}
+            <SumRow strong label="New bill total" value={formatCurrency(Math.max(0, bill.total - refund.refund_total + (isExchange ? newTotal : 0)))} />
+          </div>
+          {(refund.discount_share > 0 || refund.gst_share > 0) && (
+            <p className="mt-1 text-[10px] font-semibold text-black/50">
+              GST and discounts are worked out again on the returned items, as on the original bill
+              {refund.discount_share > 0 ? ` (discount share − ${formatCurrency(refund.discount_share)}` : ' ('}
+              {refund.gst_share > 0 ? `${refund.discount_share > 0 ? ', ' : ''}GST share + ${formatCurrency(refund.gst_share)}` : ''}).
             </p>
-          </Section>
-        </>
+          )}
+          <div className={`mt-3 rounded-xl px-3 py-3 text-center ${!ready ? 'bg-black/5 text-black/50' : even ? 'bg-emerald-50 text-emerald-800' : collect ? 'bg-amber-50 text-amber-900' : 'bg-accent/10 text-black'}`}>
+            <p className="text-[10px] font-black uppercase tracking-wider">
+              {!ready ? (isExchange ? 'Choose items both ways' : 'Choose items to return') : even ? 'Even exchange' : collect ? 'Collect from customer' : 'Refund to customer'}
+            </p>
+            <p className="text-2xl font-black tabular-nums mt-0.5">{formatCurrency(ready && !even ? moneyDue : 0)}</p>
+          </div>
+          {ready && !even && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-xs font-bold text-black/70">{collect ? 'Collected by' : 'Refunded by'}</p>
+              <PaymentPicker
+                value={method} onChange={setMethod} split={splitInputs} onSplit={setSplitInputs} splitDiff={splitDiff}
+                matchText="Matches the amount" shortText={(n) => `Still to cover ${formatCurrency(n)}`} overText={(n) => `Over the amount by ${formatCurrency(n)}`}
+              />
+            </div>
+          )}
+          <p className="mt-2 text-[10px] font-semibold text-black/50">
+            Returned stock goes back to inventory{isExchange ? ' and exchange items come out of it' : ''}. The invoice number and date stay the same.
+            {order.delivery_charge > 0 ? ` Delivery (${formatCurrency(order.delivery_charge)}) is not refunded.` : ''}
+          </p>
+        </Section>
       )}
 
-        {/* Refund method (or, in an exchange, how the difference is paid) */}
-        {(!isExchange || (ready && moneyDue > 0.004)) ? (
-          <Section title={!isExchange ? 'Refunded by' : settle.pay > 0 ? 'Collected by' : 'Refunded by'}>
-            <PaymentPicker
-              value={method} onChange={setMethod} split={splitInputs} onSplit={setSplitInputs} splitDiff={splitDiff}
-              matchText="Matches the amount" shortText={(n) => `Still to cover ${formatCurrency(n)}`} overText={(n) => `Over the amount by ${formatCurrency(n)}`}
-            />
-          </Section>
-        ) : (
-          <Section title="Payment"><p className="text-xs font-semibold text-gray-600">{!ready ? 'Pick the items coming back and the items going out first.' : 'No money changes hands, so there is nothing to pay.'}</p></Section>
-        )}
+      {/* Clad extras: coupon, discount, GST and delivery on the new bill / the refund */}
+      {!nothingLeft && (
+        <section className="min-w-0 rounded-xl border border-black/10 bg-white">
+          <button type="button" onClick={() => setMoreOpen((v) => !v)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 cursor-pointer">
+            <span className="text-[10px] font-black tracking-wider text-black uppercase">{isExchange ? 'New bill: coupon, discount, GST, delivery' : 'Adjust refund: coupon, discount, GST'}</span>
+            <ChevronDown size={14} className={`text-black/50 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {moreOpen && (
+            <div className="border-t border-black/5 p-2.5">
+              <ExchangeBillPanel refund={!isExchange} subtotal={isExchange ? newItemsTotal : refund.refund_total} state={billState} onChange={setBillState} phone={order.phone || ''} />
+            </div>
+          )}
+        </section>
+      )}
 
-      {isExchange && adminBlock}
+      {adminBlock}
       <ReturnHistory returns={previousReturns} />
         </>}
       />
 
-      {(!isExchange || (ready && moneyDue > 0.004)) && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && (
+      {ready && moneyDue > 0.004 && (method === 'qr' || (method === 'split' && splitAmounts.qr > 0)) && (
         <BelowColumns>
           {isExchange && settle.pay > 0 ? (
             <UpiCollect wide amount={method === 'qr' ? moneyDue : splitAmounts.qr} name={order.customer_name} phone={order.phone || ''} via={upiVia} onVia={setUpiVia} />

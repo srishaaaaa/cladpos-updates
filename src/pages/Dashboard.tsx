@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef, type FormEvent } from 'react'
 import {
-  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus, Repeat } from 'lucide-react'
+  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus, Repeat, Pencil } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
 const couponInputCls = 'w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/15 placeholder:font-medium placeholder:text-gray-400'
@@ -3374,16 +3374,13 @@ export default function Dashboard() {
                             {normalizeStatus(o.status) === 'completed' ? l('Completed', 'முடிந்தது') : l('Pending', 'நிலுவை')}
                           </span>
                         )}
-                        <button onClick={() => openReturn(o)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-rose-200 text-rose-600 transition-colors hover:bg-rose-50" title="Return / refund">
-                          <RotateCcw size={14} className="mx-auto" />
-                        </button>
                         {(returnsByOrder[o.id]?.length || 0) > 0 && (
                           <button onClick={() => openReturnInvoices(o)} className="h-10 sm:h-11 shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-[10px] font-black text-rose-700" title="View the return invoices">
                             Returns ({returnsByOrder[o.id].length})
                           </button>
                         )}
-                        <button onClick={() => requestEditOrder(o)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-[#E5E7EB]/60 text-[#374151] transition-colors hover:bg-gray-50" title={l('Edit bill', 'பில்லைத் திருத்து')}>
-                          <Edit2 size={14} className="mx-auto" />
+                        <button onClick={() => requestEditOrder(o)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-[#E5E7EB]/60 text-[#374151] transition-colors hover:bg-gray-50" title="Edit, return or exchange">
+                          <Pencil size={14} className="mx-auto" />
                         </button>
                         {role === 'admin' && (
                           <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl border border-[#E5E7EB]/60 text-accent transition-colors hover:bg-accent/5" title="Delete Order">
@@ -3446,12 +3443,8 @@ export default function Dashboard() {
                               )}
                               <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-[#10B981]/10 text-[#10B981] hover:bg-[#10B981]/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
                               <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-accent/10 text-accent-dark hover:bg-accent/20`} title="View invoice"><FileText size={16} /></button>
+                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Edit, return or exchange" aria-label="Edit, return or exchange"><Pencil size={16} /></button>
                               <button onClick={() => setDetailsOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Order details"><Eye size={16} /></button>
-                              <button onClick={() => openReturn(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Return / refund"><RotateCcw size={16} /></button>
-                              {(returnsByOrder[o.id]?.length || 0) > 0 && (
-                                <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md bg-[#DC2626]/10 px-2 text-[10px] font-bold text-[#DC2626] hover:bg-[#DC2626]/20 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
-                              )}
-                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Edit bill"><Edit2 size={16} /></button>
                               {role === 'admin' && (
                                 <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className={`${ib} bg-[#DC2626]/10 text-[#DC2626] hover:bg-[#DC2626]/20`} title="Delete order"><Trash2 size={16} /></button>
                               )}
