@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react'
-import { X, Search, ShoppingBag, Edit2, Trash2 } from 'lucide-react'
+import React, { Fragment, useState, useMemo, useEffect } from 'react'
+import { X, Search, ShoppingBag, Edit2, Trash2, RefreshCw, Check } from 'lucide-react'
 import { useProductStore, type Product } from '../store/store'
 import { supabase } from '../lib/supabase'
 import { useDebouncedValue } from '../lib/debounce'
@@ -8,11 +8,13 @@ interface CatalogModalProps {
   isOpen: boolean
   onClose: () => void
   onAdd: (product: Product) => void
+  /** several ticked products added in one go */
+  onAddMany?: (products: Product[]) => void
 }
 
 type CategoryOption = { id: string | number; name_en: string; is_active?: boolean; sort_order?: number }
 
-export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalProps) {
+export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany }: CatalogModalProps) {
   const { fetchProducts, products, loading, error } = useProductStore()
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
@@ -22,6 +24,8 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
   const [editLoading, setEditLoading] = useState(false)
   const [editError, setEditError] = useState('')
   const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([])
+  const [picks, setPicks] = useState<string[]>([])
+  const togglePick = (id: string) => setPicks(cur => (cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]))
 
   useEffect(() => {
     if (isOpen) void fetchProducts(true)
@@ -81,8 +85,18 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
       (p.nameTa || '').toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q)
     )
-    return src
-  }, [products, debouncedSearch, activeCategory])
+    // listed category by category, in the dashboard order, others last
+    const rank = (c: string) => { const i = categories.indexOf(c); return i < 0 ? 9999 : i }
+    return [...src].sort((a, b) => rank(a.category) - rank(b.category))
+  }, [products, debouncedSearch, activeCategory, categories])
+
+  const addPicked = () => {
+    const list = picks.map(id => products.find(p => String(p.id) === id)).filter((p): p is Product => !!p)
+    if (!list.length) return
+    if (onAddMany) onAddMany(list)
+    else list.forEach(onAdd)
+    setPicks([])
+  }
 
   const startEdit = (p: Product) => {
     setEditingProduct(p)
@@ -126,7 +140,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl sm:rounded-2xl w-full max-w-5xl flex min-h-0 flex-col shadow-2xl overflow-hidden border border-[#E5E7EB]/40 max-h-[calc(100dvh-1rem)] sm:max-h-[85vh]">
+      <div className={`bg-white rounded-xl w-full ${editingProduct ? 'max-w-lg' : 'max-w-md'} flex min-h-0 flex-col shadow-2xl overflow-hidden border-2 border-black/10 max-h-[calc(100dvh-1rem)] sm:max-h-[80vh]`}>
 
         {editingProduct ? (
           <>
@@ -172,94 +186,98 @@ export default function CatalogModal({ isOpen, onClose, onAdd }: CatalogModalPro
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]/40 bg-[#FCFCFC]">
-              <h2 className="text-[16px] sm:text-[18px] font-black text-[#111111] flex items-center gap-2">
-                <Search size={18} className="text-accent" />
-                Search Catalog
-              </h2>
-              <button onClick={onClose} className="p-2 rounded-xl hover:bg-black/5 text-[#374151]">
-                <X size={20} />
+            <div className="p-2.5 border-b border-black/10 bg-white flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/45" />
+                <input type="text" value={search} autoFocus
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search catalog items..."
+                  className="w-full bg-white border border-black/10 focus:border-accent rounded-md pl-8 pr-3 py-2 text-xs font-semibold focus:outline-none transition-colors" />
+              </div>
+              <button type="button" onClick={() => void fetchProducts(true)} title="Refresh catalog"
+                className="text-black hover:text-accent-dark p-1.5 rounded transition-colors cursor-pointer shrink-0">
+                <RefreshCw size={14} className={loading ? 'animate-spin text-accent-dark' : ''} />
+              </button>
+              <button type="button" onClick={onClose} aria-label="Close" className="text-black hover:text-accent-dark p-1.5 rounded transition-colors cursor-pointer shrink-0">
+                <X size={16} />
               </button>
             </div>
-            <div className="p-3 sm:p-4 border-b border-[#E5E7EB]/40 bg-white space-y-3">
-              <div className="relative">
-                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#374151]" />
-                <input type="text" value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search by product name, Tamil name, or category..."
-                  className="w-full h-10 pl-10 pr-3.5 bg-[#FCFCFC] border border-[#E5E7EB]/60 rounded-xl focus:outline-none focus:border-accent text-xs sm:text-[13px] font-semibold text-[#111111] placeholder:text-gray-400 placeholder:font-normal" />
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                {categories.map(cat => (
-                  <button key={cat} onClick={() => setActiveCategory(cat)}
-                    className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-accent text-white' : 'bg-[#FCFCFC] text-[#374151] hover:bg-black/[0.03] border border-[#E5E7EB]/60'}`}>
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 bg-[#FCFCFC]">
-              {loading ? (
-                <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-[#374151]/70">
-                  <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#E5E7EB] border-t-accent" />
-                  <p className="text-[13px] font-bold">Loading catalog...</p>
+            {categories.length > 1 && (
+              <select value={activeCategory} onChange={e => setActiveCategory(e.target.value)} aria-label="Category"
+                className="w-full border-b border-black/10 bg-white px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none">
+                {categories.map(cat => <option key={cat} value={cat}>{cat === 'All' ? 'All categories' : cat}</option>)}
+              </select>
+            )}
+            <div className="min-h-0 flex-1 overflow-y-auto bg-white">
+              {loading && products.length === 0 ? (
+                <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-black/60">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-black/10 border-t-accent" />
+                  <p className="text-xs font-bold">Loading catalog…</p>
                 </div>
               ) : error ? (
                 <div className="flex min-h-48 flex-col items-center justify-center gap-2 px-4 text-center text-red-500">
-                  <p className="text-[13px] font-bold">Unable to load catalog items.</p>
-                  <button type="button" onClick={() => void fetchProducts(true)} className="rounded-lg bg-accent px-3 py-2 text-[11px] font-black text-white">Try again</button>
+                  <p className="text-xs font-bold">Unable to load catalog items.</p>
+                  <button type="button" onClick={() => void fetchProducts(true)} className="rounded-md bg-accent-dark px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white cursor-pointer">Try again</button>
                 </div>
               ) : filtered.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-[#374151]/60 py-12">
-                  <ShoppingBag size={48} className="mb-4 opacity-20" />
-                  <p className="text-[14px] font-bold">No products found</p>
+                <div className="flex flex-col items-center justify-center text-black/50 py-10">
+                  <ShoppingBag size={36} className="mb-3 opacity-20" />
+                  <p className="text-xs font-bold">{search.trim() ? `No items match "${search.trim()}"` : 'No catalog items yet'}</p>
                 </div>
-              ) : (                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {filtered.map(product => (
-                    <div key={product.id}
-                      className="bg-white border border-[#E5E7EB]/60 rounded-2xl p-3 flex flex-col justify-between gap-2.5 hover:border-accent/40 hover:shadow-md transition-all group">
-                      <div onClick={() => onAdd(product)} className="cursor-pointer w-full">
-                        <h4 className="text-[13px] font-black text-[#111111] leading-snug group-hover:text-accent transition-colors whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
-                          {product.name}
-                        </h4>
-                        {product.nameTa && (
-                          <p className="text-[10px] font-bold text-[#374151] mt-0.5 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word]">
-                            {product.nameTa}
-                          </p>
-                        )}
-                      </div>
-                      <div className="pt-2 border-t border-[#E5E7EB]/40 flex items-center justify-between gap-1.5">
-                        <div onClick={() => onAdd(product)} className="cursor-pointer flex flex-col min-w-0 flex-1">
-                          <span className="text-[14px] font-black text-[#111111] tabular-nums">₹{product.price}</span>
-                          {product.category && (
-                            <span className="text-[9px] font-bold text-[#374151] uppercase tracking-wider bg-[#FCFCFC] px-1.5 py-0.5 rounded border border-[#E5E7EB]/40 whitespace-normal [overflow-wrap:anywhere] [word-break:break-word] w-fit max-w-full leading-tight mt-0.5">
-                              {product.category}
-                            </span>
-                          )}
+              ) : (
+                filtered.map((product, idx, list) => {
+                  const id = String(product.id)
+                  const picked = picks.includes(id)
+                  const sized = !!product.hasVariants
+                  return (
+                    <Fragment key={id}>
+                      {(idx === 0 || list[idx - 1].category !== product.category) && (
+                        <div className="sticky top-0 z-10 border-y border-black/10 bg-[#F4F4F2] px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-accent-dark">
+                          {product.category || 'Other items'}
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); startEdit(product) }}
-                            title="Edit product"
-                            className="p-1.5 rounded-lg bg-white border border-[#E5E7EB]/80 text-[#374151] hover:text-accent hover:border-accent/40 shadow-xs transition-colors cursor-pointer"
-                          >
-                            <Edit2 size={13} />
+                      )}
+                      <div className="flex items-center border-b border-black/5 last:border-0 hover:bg-black/[0.02] transition-colors">
+                        <button type="button" role="checkbox" aria-checked={picked}
+                          onClick={() => (sized ? onAdd(product) : togglePick(id))}
+                          title={sized ? 'Pick a size' : undefined}
+                          className={`relative flex-1 min-w-0 text-left pl-11 pr-3 py-2.5 flex flex-col cursor-pointer ${picked ? 'bg-accent/10' : ''}`}>
+                          <span className={`absolute left-4 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded border ${picked ? 'border-accent-dark bg-accent-dark text-white' : 'border-black/30 bg-white text-transparent'}`}>
+                            <Check size={11} strokeWidth={3.5} />
+                          </span>
+                          <span className="text-xs font-bold text-black [overflow-wrap:anywhere]">{product.name}</span>
+                          {product.nameTa && <span className="text-[10px] font-semibold text-black/60 mt-0.5 [overflow-wrap:anywhere]">{product.nameTa}</span>}
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold text-accent-dark">
+                            ₹{product.offerPrice || product.price}
+                            {sized && <span className="rounded bg-black/5 px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-black/60">Sizes</span>}
+                          </span>
+                        </button>
+                        <div className="flex shrink-0">
+                          <button type="button" onClick={() => startEdit(product)} title="Edit item"
+                            className="px-2.5 py-2.5 text-black/70 hover:text-black transition-colors cursor-pointer">
+                            <Edit2 size={14} />
                           </button>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); void handleDelete(product) }}
-                            title="Delete product"
-                            className="p-1.5 rounded-lg bg-white border border-[#E5E7EB]/80 text-red-400 hover:text-red-600 hover:border-red-300 shadow-xs transition-colors cursor-pointer"
-                          >
-                            <Trash2 size={13} />
+                          <button type="button" onClick={() => void handleDelete(product)} title="Delete item"
+                            className="px-2.5 py-2.5 text-black/70 hover:text-[#DC2626] transition-colors cursor-pointer">
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    </Fragment>
+                  )
+                })
               )}
+            </div>
+            <div className="flex items-center gap-2 border-t border-black/10 bg-white p-2">
+              {picks.length > 0 && (
+                <button type="button" onClick={() => setPicks([])}
+                  className="px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider text-black/60 hover:text-black cursor-pointer">
+                  Clear
+                </button>
+              )}
+              <button type="button" disabled={picks.length === 0} onClick={addPicked}
+                className="flex-1 rounded-md bg-accent-dark py-2.5 text-[10px] font-black uppercase tracking-wider text-white disabled:cursor-not-allowed disabled:bg-gray-300 cursor-pointer">
+                {picks.length === 0 ? 'Tick products to add' : `Add ${picks.length} product${picks.length === 1 ? '' : 's'}`}
+              </button>
             </div>
           </>
         )}

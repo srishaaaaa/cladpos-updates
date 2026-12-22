@@ -2471,6 +2471,10 @@ export default function Pos(props: PosProps = {}) {
             void addItem(p)
             setCatalogOpen(false)
           }}
+          onAddMany={(list) => {
+            void (async () => { for (const p of list) await addItem(p) })()
+            setCatalogOpen(false)
+          }}
         />
       )}
 
