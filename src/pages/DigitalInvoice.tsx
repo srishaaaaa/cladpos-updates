@@ -215,7 +215,7 @@ export default function DigitalInvoice() {
         const { data, error } = await supabase
           .from('advance_orders')
           .select('*')
-          .or(`deposit_id.eq.${c},invoice_number.eq.${c},deposit_id.ilike.${c},invoice_number.ilike.${c}`)
+          .or(`deposit_id.eq.${c},invoice_number.eq.${c},deposit_id.ilike.${c},invoice_number.ilike.${c},legacy_deposit_id.eq.${c}`)
           .maybeSingle()
 
         if (!error && data) {
