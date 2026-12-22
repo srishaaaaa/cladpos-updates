@@ -894,7 +894,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[
-                      ['Labels', String(Math.max(0, parseInt(noOfLabels || '0', 10) || 0))],
+                      ['Next Item', String(Math.max(0, parseInt(noOfLabels || '0', 10) || 0))],
                       ['In Queue', String(queue.length)],
                       ['To Print', String(totalLabelsNeeded)],
                     ].map(([k, v]) => (

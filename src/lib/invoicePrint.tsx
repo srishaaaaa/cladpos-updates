@@ -21,6 +21,7 @@ export const thermalFromInvoice = (p: InvoiceProps) => ({
   subtotal: p.subtotal,
   shipping: p.deliveryCharge || p.shipping || 0,
   couponDiscount: p.discountAmount || 0,
+  couponCode: p.couponCode,
   manualDiscount: p.manualDiscountAmount || 0,
   totalGst: p.gstAmount || 0,
   gstInclusiveRate: p.gstInclusiveRate,

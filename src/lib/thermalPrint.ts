@@ -1,7 +1,7 @@
 import { memberHeaderLines, type MemberReceipt } from './memberReceipt'
 import { gstBreakup } from './invoiceTax'
 import type { LoyaltyReceipt } from './loyaltyReceipt'
-import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_INSTAGRAM, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
+import { BRAND_ADDRESS, BRAND_EMAIL, BRAND_EN, BRAND_GSTIN, BRAND_PRIMARY_PHONE_DISPLAY } from './brand'
 import { formatCurrency, formatInvoiceNo } from './retail'
 import { formatPhone } from './phone'
 import { isExchange, refundMethodText, type OrderReturn } from './returns'
@@ -26,6 +26,7 @@ export interface ThermalReceiptData {
   subtotal: number
   shipping: number
   couponDiscount?: number
+  couponCode?: string
   manualDiscount?: number
   totalGst?: number
   gstInclusiveRate?: number
@@ -64,7 +65,7 @@ const shopHeader = (data: Partial<ThermalReceiptData>, gstin: boolean) => `
     ${gstin && BRAND_GSTIN ? `<p>GSTIN: ${esc(BRAND_GSTIN)}</p>` : ''}
   </div>`
 
-const footer = () => `${dash}<div class="center"><p class="strong">thank you — come again</p><p>Instagram: @${esc(BRAND_INSTAGRAM)}</p><p>* * *</p></div>`
+const footer = () => `${dash}<div class="center"><p class="strong">thank you — come again</p><p style="margin-top:4px">* * *</p></div>`
 
 /** Prints a slip on a 58 mm or 80 mm roll, with the page cut to the length of the slip. */
 function printSlip(title: string, body: string, width: 58 | 80) {
@@ -109,10 +110,10 @@ function printSlip(title: string, body: string, width: 58 | 80) {
           .big { font-size: 1.35em; font-weight: 900; }
           .strong { font-weight: 900; }
           .title { letter-spacing: 3px; font-size: 1.1em; font-weight: 900; }
-          table { width: 100%; border-collapse: collapse; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
           thead th { border-bottom: 1px dashed #000; padding-bottom: 3px; }
           th, td { padding: 1px 0 1px 3px; vertical-align: top; text-align: right; white-space: nowrap; }
-          th:first-child, td:first-child { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; padding-left: 0; }
+          th:first-child, td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; padding-left: 0; padding-right: 3px; }
           th:nth-child(2), td:nth-child(2) { text-align: center; }
         </style>
       </head>
@@ -178,16 +179,14 @@ export function printThermalReceipt(data: ThermalReceiptData, width: 58 | 80 = 8
     <p>Name: ${esc(data.customerName || 'Walk-in')}${data.phone ? ` · ${esc(formatPhone(data.phone))}` : ''}</p>
     ${memberHeaderLines(data.member).map((l) => `<p>${esc(l)}</p>`).join('')}
     ${dash}
-    ${width === 58
-      // a narrow roll has no room for four columns: name on one line, the figures under it
-      ? data.items.map((i) => `<p style="overflow-wrap:anywhere">${esc(i.name)}</p>${row(`  ${i.qty} x ${num(i.price)}`, num(i.line_total ?? i.qty * i.price))}`).join('')
-      : `<table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+    <table><colgroup><col /><col style="width:${width === 58 ? 4 : 5}ch" /><col style="width:${width === 58 ? 8 : 10}ch" /><col style="width:${width === 58 ? 9 : 11}ch" /></colgroup>
+    <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
       ${data.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.qty)}</td><td>${num(i.price)}</td><td>${num(i.line_total ?? i.qty * i.price)}</td></tr>`).join('')}
-    </tbody></table>`}
+    </tbody></table>
     ${dash}
     ${row(`Items: ${data.items.length}  Qty: ${Math.round(qty * 1000) / 1000}`, formatCurrency(data.subtotal))}
     ${manual > 0 ? row(data.member?.memberNo ? 'Member Discount' : 'Discount', `-${formatCurrency(manual)}`) : ''}
-    ${coupon > 0 ? row('Coupon', `-${formatCurrency(coupon)}`) : ''}
+    ${coupon > 0 ? row(`Coupon${data.couponCode ? ` ${data.couponCode}` : ''}`, `-${formatCurrency(coupon)}`) : ''}
     ${points > 0 ? row(`Loyalty (${data.loyalty?.usedPoints ?? 0} pts)`, `-${formatCurrency(points)}`) : ''}
     ${tax ? row(`CGST @ ${tax.rate / 2}%`, formatCurrency(tax.cgst)) + row(`SGST @ ${tax.rate / 2}%`, formatCurrency(tax.sgst)) : ''}
     ${(data.membershipFee || 0) > 0 ? row('Membership fee', formatCurrency(data.membershipFee || 0)) : ''}
