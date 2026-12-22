@@ -13,7 +13,7 @@ import { loyaltySettingsRows } from "../../lib/loyalty/settingsExport";
 const saveConfig = (...a: Parameters<typeof loyaltyConfigAction>) => unwrap(loyaltyConfigAction(...a));
 
 
-const numIn = "h-10 w-28 rounded-lg border border-black/15 bg-white px-3 text-right text-sm font-bold outline-none focus:border-accent";
+const numIn = "h-10 w-28 rounded-lg border border-black/15 bg-white px-3 text-right text-sm font-bold outline-none focus:border-accent-dark";
 const Card = ({ title, sub, right, children }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode }) => (
   <section className={cx(card, "p-5 sm:p-6")}>
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-[15px] font-bold">{title}</h3>{right}</div>
@@ -23,7 +23,7 @@ const Card = ({ title, sub, right, children }: { title: string; sub?: string; ri
 );
 const Cap = ({ children }: { children: React.ReactNode }) => <div className="text-[10.5px] font-black uppercase tracking-[0.14em] text-slate-600">{children}</div>;
 const Check = ({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) => (
-  <label className="flex cursor-pointer items-start gap-3 text-[13px] text-slate-700"><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0A0A0A]" /><span>{children}</span></label>
+  <label className="flex cursor-pointer items-start gap-3 text-[13px] text-slate-700"><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent-dark-rgb))]" /><span>{children}</span></label>
 );
 
 export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload: () => Promise<void> }) {
@@ -55,7 +55,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
       <div className="mt-3"><Cap>By category</Cap>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {d.categories.map((cat) => (
-            <button key={cat} type="button" onClick={() => onCats(toggle(cats, cat))} className={cx("rounded-full border px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer", cats.includes(cat) ? "border-accent bg-accent/10 text-accent-dark" : "border-black/15 bg-white text-slate-700")}>{cat}</button>
+            <button key={cat} type="button" onClick={() => onCats(toggle(cats, cat))} className={cx("rounded-full border px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer", cats.includes(cat) ? "border-accent-dark bg-accent/10 text-accent-dark" : "border-black/15 bg-white text-slate-700")}>{cat}</button>
           ))}
           <span className="text-[11px] text-slate-400">{cats.length ? `${cats.length} categor${cats.length === 1 ? "y" : "ies"} excluded` : "No category is excluded"}</span>
         </div>
@@ -65,7 +65,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
           <option value="">Add an item…</option>
           {d.products.filter((p) => !ids.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.category} · {p.name}</option>)}
         </select>
-        <div className="mt-2 flex flex-wrap gap-2">{ids.map((id) => <button key={id} onClick={() => onIds(ids.filter((x) => x !== id))} className="rounded-full border border-accent bg-accent/10 px-3 py-1 text-[12px] text-accent-dark cursor-pointer">{d.products.find((p) => p.id === id)?.name ?? id} ✕</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{ids.map((id) => <button key={id} onClick={() => onIds(ids.filter((x) => x !== id))} className="rounded-full border border-accent-dark bg-accent/10 px-3 py-1 text-[12px] text-accent-dark cursor-pointer">{d.products.find((p) => p.id === id)?.name ?? id} ✕</button>)}</div>
         {!ids.length && <p className="mt-1 text-[11px] text-slate-400">No single item is excluded</p>}
       </div>
     </div>
@@ -74,7 +74,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
   return (
     <div className="space-y-4">
       {/* sticky save bar */}
-      <div className="z-20 flex flex-col gap-3 rounded-2xl sm:sticky sm:top-0 sm:flex-row sm:flex-wrap sm:items-center border border-black/10 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
+      <div className="z-20 flex flex-col gap-3 rounded-2xl sm:sticky sm:top-0 sm:flex-row sm:flex-wrap sm:items-center border border-black/10 bg-[#FDFCF7]/95 px-4 py-3 shadow-sm backdrop-blur">
         <div className="flex items-center gap-3 sm:contents">
         <Switch on={c.enabled} onChange={(v) => set((x) => { x.enabled = v; })} label="Loyalty programme" />
         <span className="min-w-0 flex-1 text-[13px] font-bold">{c.enabled ? "Loyalty programme is ON" : "Loyalty programme is OFF — no points, no loyalty gifts, no bill offers, no messages"}</span>
@@ -115,7 +115,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
           <p className="text-[13px] font-bold">How many points can be used on a bill?</p>
           <p className="text-[12px] text-slate-500">It depends on how big the bill is. Each row says: <i>for a bill from ₹A up to ₹B, the customer must use at least X points and at most Y points.</i> A bill that falls in no row can&apos;t use points.</p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-black/10">
-            <table className="w-full min-w-[640px] text-left"><thead className="bg-white"><tr>{["Bill is from (₹)", "…up to (₹)", "Must use at least (points)", "Can use at most (points)", ""].map((h) => <th key={h} className="p-2.5 text-[10px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
+            <table className="w-full min-w-[640px] text-left"><thead className="bg-[#F6F3E9]"><tr>{["Bill is from (₹)", "…up to (₹)", "Must use at least (points)", "Can use at most (points)", ""].map((h) => <th key={h} className="p-2.5 text-[10px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
               <tbody>{c.redeem.ranges.map((r, i) => (
                 <tr key={i} className="border-t border-black/5">
                   <td className="p-2"><input className={cx(numIn, "w-full")} type="number" value={r.from} onChange={(e) => set((x) => { x.redeem.ranges[i].from = n(e.target.value); })} /></td>
@@ -135,7 +135,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
         </div>
         <div className="rounded-2xl border border-black/10 p-4"><p className="text-[13px] font-bold">Can points be used on a bill that also has…</p><p className="text-[12px] text-slate-500">Switch off to stop customers combining points with another saving. If a bill has it, the points are not applied and Billing tells the cashier why.</p>
           <div className="mt-3 max-w-xl space-y-2">{([["withCoupon", "a coupon discount"], ["withManual", "a manual discount typed at billing"], ["withReward", "a free-gift reward being claimed"]] as const).map(([k, t]) => (
-            <div key={k} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-[13px]"><span>{t}</span><span className="flex items-center gap-3"><b className={c.redeem[k] ? "text-emerald-700" : "text-slate-500"}>{c.redeem[k] ? "Points allowed" : "Points blocked"}</b><Switch on={c.redeem[k]} onChange={(v) => set((x) => { x.redeem[k] = v; })} /></span></div>))}</div></div>
+            <div key={k} className="flex items-center justify-between rounded-lg bg-[#F6F3E9] px-3 py-2 text-[13px]"><span>{t}</span><span className="flex items-center gap-3"><b className={c.redeem[k] ? "text-emerald-700" : "text-slate-500"}>{c.redeem[k] ? "Points allowed" : "Points blocked"}</b><Switch on={c.redeem[k]} onChange={(v) => set((x) => { x.redeem[k] = v; })} /></span></div>))}</div></div>
         <Exclusion title="Things points can't be used to pay for" blurb="Leave empty if points can pay for anything." ids={c.redeem.excludedProductIds} cats={c.redeem.excludedCategories} onIds={(v) => set((x) => { x.redeem.excludedProductIds = v; })} onCats={(v) => set((x) => { x.redeem.excludedCategories = v; })} />
       </Card>
 
@@ -174,7 +174,7 @@ export default function LoyaltySettings({ d, reload }: { d: LoyaltyData; reload:
           <div key={m.key} className="rounded-2xl border border-black/10 p-4">
             <div className="flex items-center justify-between"><div><p className="text-[14px] font-bold">{m.label}</p><p className="text-[12px] text-slate-500">{m.when}</p></div>
               <label className="flex items-center gap-2 text-[13px] font-bold"><Switch on={c.messages.events[m.key as MessageKey]} onChange={(v) => set((x) => { x.messages.events[m.key as MessageKey] = v; })} /> {c.messages.events[m.key as MessageKey] ? "On" : "Off"}</label></div>
-            <textarea rows={2} value={c.messages.templates[m.key as MessageKey]} onChange={(e) => set((x) => { x.messages.templates[m.key as MessageKey] = e.target.value; })} className="mt-3 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[13px] outline-none focus:border-accent" />
+            <textarea rows={2} value={c.messages.templates[m.key as MessageKey]} onChange={(e) => set((x) => { x.messages.templates[m.key as MessageKey] = e.target.value; })} className="mt-3 w-full rounded-xl border border-black/10 bg-[#FDFCF7] px-4 py-3 text-[13px] outline-none focus:border-accent-dark" />
           </div>))}
         <p className="text-[12px] text-slate-500">Words that are filled in for each customer: {MESSAGE_FIELDS.map((f) => `{${f}}`).join(" ")}</p>
       </Card>

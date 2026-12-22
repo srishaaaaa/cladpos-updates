@@ -495,8 +495,6 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             {form.paymentMethod === 'upi' && <div className="md:col-span-2"><UpiCollect amount={Number(form.depositAmount) || 0} name={form.customerName} phone={form.phone} heading="Collect the deposit," /></div>}
             <Field label="Expected Delivery Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
             <Field label="Order Status"><select disabled className={inputClass} value="pending_deposit"><option value="pending_deposit">Pending Deposit</option></select></Field>
-            <div className="md:col-span-2"><Field label="Reference Number"><input className={inputClass} value={form.reference_number} onChange={e=>setForm({...form,reference_number:e.target.value})} placeholder="e.g. PO-001, booking ref (optional)"/></Field></div>
-            <div className="md:col-span-2"><Field label="Remarks"><textarea className={inputClass} value={form.remarks} onChange={e=>setForm({...form,remarks:e.target.value})} placeholder="e.g. special instructions, colour, size notes"/></Field></div>
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={()=>setCreateOpen(false)} className="rounded-xl border px-5 py-2.5 font-bold cursor-pointer hover:bg-gray-50 transition">Cancel</button>
@@ -648,7 +646,6 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                 ['Created By', selected.created_by_name || '-'],
                 ['Current Status', STATUS_LABELS[selected.status]],
                 ['Invoice Number', selected.invoice_number || 'Not generated'],
-                ['Reference No', selected.reference_number || '—'],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-[#F8F7F4] p-3 border border-black/5">
                   <p className="text-[10px] font-black uppercase text-[#858C83]">{k}</p>
@@ -657,12 +654,6 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
               ))}
             </div>
 
-            {selected.remarks && (
-              <div className="rounded-xl border border-accent/30 bg-accent/10 p-3.5">
-                <p className="text-[10px] font-black uppercase text-accent-dark">Remarks</p>
-                <p className="mt-1 text-sm text-black font-medium">{selected.remarks}</p>
-              </div>
-            )}
 
             {selected.description && (
               <div className="rounded-xl border border-black/10 bg-gray-50 p-3.5">

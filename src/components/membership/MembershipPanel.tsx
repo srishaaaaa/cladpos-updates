@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components, react-hooks/set-state-in-effect */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, IdCard, IndianRupee, MessageCircle, Pencil, Plus, Printer, RefreshCw, Settings2, SlidersHorizontal, TrendingUp } from "lucide-react";
+import { AlertTriangle, Download, IdCard, IndianRupee, MessageCircle, Pencil, Plus, Power, Printer, RefreshCw, Settings2, SlidersHorizontal, TrendingUp } from "lucide-react";
 import {
   PAY_METHOD_LABEL, addMonths, billValue, customerStats, daysBetween, feesDue, fmtYmd, monthsLabel, prospects, rank, stateOf, todayIST,
   type Bill, type Eligibility, type Member, type MemberEvent, type MemberMessage, type MemberSettings, type MemberState, type Overview, type PaymentStatus, type Plan, type Source,
@@ -66,7 +66,74 @@ const plusDays = (n: number) => {
 };
 
 export type Result = { member: Member; revenueDelta: number; event?: MemberEvent; message?: MemberMessage | null };
-export type BillRow = Bill & { name: string };
+export type BillRow = Bill & { name: string; items?: { name: string; qty: number; price: number }[]; payment?: string };
+
+const billTime = (iso: string) => {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+};
+
+/** A member's bills: number, date, items, discount, payment and total, with invoice view / print and an Excel export. */
+function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
+  const spent = rows.reduce((n, b) => n + b.total, 0);
+  const saved = rows.reduce((n, b) => n + b.discount, 0);
+  const itemsText = (b: BillRow) => (b.items ?? []).map((i) => `${i.name} ×${i.qty}`).join(", ");
+  const excel = () =>
+    downloadCsv(`purchases-${m.memberNo || m.phone}`, [
+      ["Customer", m.name, "Phone", m.phone, "Member no.", m.memberNo || ""],
+      [],
+      ["Bill no.", "Date", "Time", "Items", "Qty", "Subtotal", "Discount", "Total", "Payment"],
+      ...rows.map((b) => [b.id, fmtYmd(b.date.slice(0, 10)), billTime(b.date), itemsText(b), (b.items ?? []).reduce((n, i) => n + i.qty, 0), b.subtotal, b.discount, b.total, b.payment ?? ""]),
+      [],
+      ["Total", "", "", "", "", "", saved, spent, ""],
+    ]);
+  return (
+    <section className="mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">
+          Purchase history · {rows.length} bill{rows.length === 1 ? "" : "s"} · {rupee(spent)}{saved > 0 ? ` · saved ${rupee(saved)}` : ""}
+        </p>
+        <Btn onClick={excel} disabled={!rows.length} className="h-8 px-3 text-[11px]"><Download className="h-3.5 w-3.5" /> Excel</Btn>
+      </div>
+      {rows.length === 0 ? (
+        <p className="mt-2 rounded-xl border border-dashed border-black/15 px-4 py-4 text-center text-[12.5px] text-slate-500">No bills for this number yet.</p>
+      ) : (
+        <div className="mt-2 max-h-72 overflow-auto rounded-xl border border-black/10 bg-white">
+          <table className="w-full min-w-[620px] text-left text-[12.5px]">
+            <thead className="sticky top-0 bg-[#F6F3E9] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-3 py-2">Bill no.</th>
+                <th className="px-3 py-2">Date</th>
+                <th className="px-3 py-2">Items</th>
+                <th className="px-3 py-2 text-right">Discount</th>
+                <th className="px-3 py-2 text-right">Total</th>
+                <th className="px-3 py-2">Paid by</th>
+                <th className="px-3 py-2 text-right">Print</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/5">
+              {rows.map((b) => (
+                <tr key={b.id} className="align-top hover:bg-[#FDFCF7]">
+                  <td className="px-3 py-2 font-mono text-[12px] font-bold text-slate-800">{b.id}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-600">{fmtYmd(b.date.slice(0, 10))}<span className="block text-[11px] text-slate-400">{billTime(b.date)}</span></td>
+                  <td className="max-w-[200px] px-3 py-2 text-slate-700"><span className="line-clamp-2" title={itemsText(b)}>{itemsText(b) || "—"}</span></td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right text-emerald-700">{b.discount > 0 ? `−${rupee(b.discount)}` : "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right font-bold text-black">{rupee(b.total)}</td>
+                  <td className="px-3 py-2 text-slate-600">{b.payment ?? "—"}</td>
+                  <td className="px-3 py-2">
+                    <span className="flex justify-end gap-1">
+                      <button type="button" onClick={() => window.open(`/invoice/${encodeURIComponent(b.id)}`, "_blank", "noopener")} title="Open invoice" aria-label={`Open invoice ${b.id}`} className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"><Printer className="h-4 w-4" /></button>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 /** Adds or replaces a member in the screen's data (plus the revenue, fee history and any new WhatsApp message). */
 export function applyResult(d: Overview, r: Result): Overview {
@@ -82,22 +149,25 @@ export function applyResult(d: Overview, r: Result): Overview {
 
 const SOURCE_LABEL: Record<Source, string> = { manual: "Manual", single_bill: "Single bill", cumulative: "Total purchases" };
 
+const footBtn = "!h-auto min-w-0 flex-col !gap-1 whitespace-nowrap !px-0.5 py-2 !text-[9.5px] min-[400px]:!text-[11px] sm:!h-10 sm:flex-row sm:!gap-2 sm:!px-4 sm:!text-[12.5px]";
+
 /* ------------------------------------------------------------------ the digital card (screen + print) */
 function MemberCard({ m, shop }: { m: Member; shop: string }) {
   const st = stateOf(m);
   return (
-    <div className={cx("overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A0A0A] to-[#2B2B2B] p-5 text-white shadow-lg", st !== "active" && "opacity-75 grayscale-[30%]")}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={cx("relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F3DFA2] via-[#C9A13B] to-[#7A5A14] p-5 text-[#1C1406] shadow-lg ring-1 ring-[#7A5A14]/40", st !== "active" && "opacity-75 grayscale-[30%]")}>
+      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/25 blur-2xl" />
+      <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-accent">{shop}</p>
-          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">Membership card</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#1C1406]">{shop}</p>
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.3em] text-[#1C1406]/70">Membership card</p>
         </div>
-        <span className={cx("rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider", st === "active" ? "bg-emerald-400/90 text-emerald-950" : "bg-white/25 text-white")}>{st}</span>
+        <span className={cx("rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider", st === "active" ? "bg-[#1C1406] text-[#F3DFA2]" : "bg-black/20 text-[#1C1406]")}>{st}</span>
       </div>
-      <p className="mt-6 font-mono text-[24px] font-black tracking-[0.12em]">{m.memberNo}</p>
-      <p className="mt-3 text-[18px] font-extrabold leading-tight">{m.name}</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-[12px] text-white/85">
-        <span className="font-bold text-accent">{m.planName || "Member"}</span>
+      <p className="relative mt-6 font-mono text-[24px] font-black tracking-[0.12em]">{m.memberNo}</p>
+      <p className="relative mt-3 text-[18px] font-extrabold leading-tight">{m.name}</p>
+      <div className="relative mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-[12px] text-[#1C1406]/85">
+        <span className="font-black uppercase tracking-wider">{m.planName || "Member"}</span>
         <span>{m.expiresAt ? `Valid until ${fmtYmd(m.expiresAt)}` : "No expiry"}</span>
       </div>
     </div>
@@ -116,13 +186,13 @@ function printCard(m: Member, shop: string) {
     @page { size: 90mm 56mm; margin: 0 }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif }
-    .c { width: 90mm; height: 56mm; padding: 5mm 6mm; color: #fff; background: linear-gradient(135deg,#0A0A0A,#2B2B2B); display: flex; flex-direction: column; justify-content: space-between }
-    .s { font-size: 9px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #D4AF37 }
+    .c { width: 90mm; height: 56mm; padding: 5mm 6mm; color: #1C1406; background: linear-gradient(135deg,#F3DFA2,#C9A13B 55%,#7A5A14); display: flex; flex-direction: column; justify-content: space-between }
+    .s { font-size: 9px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #1C1406 }
     .k { font-size: 7px; letter-spacing: .3em; text-transform: uppercase; opacity: .75; margin-top: 2px }
     .id { font: 800 19px "Courier New", monospace; letter-spacing: .12em }
     .n { font-size: 14px; font-weight: 800; margin-top: 3px }
     .f { display: flex; justify-content: space-between; font-size: 9px; opacity: .9 }
-    .p { color: #D4AF37; font-weight: 700 }
+    .p { font-weight: 800; text-transform: uppercase; letter-spacing: .08em }
   </style></head><body><div class="c"><div><div class="s">${esc(shop)}</div><div class="k">Membership card</div></div>
   <div><div class="id">${esc(m.memberNo)}</div><div class="n">${esc(m.name)}</div></div>
   <div class="f"><span class="p">${esc(m.planName || "Member")}</span><span>${m.expiresAt ? "Valid until " + esc(fmtYmd(m.expiresAt)) : "No expiry"}</span></div></div>
@@ -336,7 +406,7 @@ export default function MembershipPanel({
 
       {pros.length > 0 && (
         <div className={cx(card, "mb-4 overflow-hidden")}>
-          <div className="flex items-center gap-2 border-b border-black/10 bg-white px-5 py-3">
+          <div className="flex items-center gap-2 border-b border-black/10 bg-[#F6F3E9] px-5 py-3">
             <TrendingUp className="h-4 w-4 text-accent-dark" />
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">Customers who qualify or are close to qualifying</p>
           </div>
@@ -397,7 +467,7 @@ export default function MembershipPanel({
           )
         ) : (
           <>
-            <div className="hidden grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr] gap-3 border-b border-black/10 bg-white px-5 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-600 lg:grid">
+            <div className="hidden grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr] gap-3 border-b border-black/10 bg-[#F6F3E9] px-5 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-slate-600 lg:grid">
               <span>Customer</span><span>Phone</span><span>Member ID</span><span>Plan</span><span>Joined</span><span>Expires</span><span>Purchases</span><span>Status</span>
             </div>
             <ul className="divide-y divide-black/5">
@@ -406,7 +476,7 @@ export default function MembershipPanel({
                 const total = stats.get(m.phone)?.total ?? 0;
                 return (
                   <li key={m.id}>
-                    <div className="grid cursor-pointer grid-cols-2 items-center gap-x-3 gap-y-1 px-5 py-3.5 hover:bg-gray-50 lg:grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr]" onClick={() => setOpenId(m.id)}>
+                    <div className="grid cursor-pointer grid-cols-2 items-center gap-x-3 gap-y-1 px-5 py-3.5 hover:bg-[#FAF7F2] lg:grid-cols-[1.4fr_1fr_0.9fr_1.1fr_0.9fr_0.9fr_0.9fr_0.8fr]" onClick={() => setOpenId(m.id)}>
                       <span className="text-[14px] font-bold text-black">{m.name}</span>
                       <span className="justify-self-end lg:order-last lg:justify-self-start"><StatePill s={st} /></span>
                       <span className="font-mono text-[12px] text-slate-500 lg:text-[13px] lg:text-slate-700">{m.phone}</span>
@@ -446,15 +516,17 @@ export default function MembershipPanel({
 
       {open && (
         <Modal
+          wide
           title={<span className="flex items-center gap-2"><IdCard className="h-5 w-5 text-accent-dark" /> Membership</span>}
           onClose={() => setOpenId(null)}
           footer={
-            <>
-              <Btn onClick={() => toggle(open)}>{open.off ? "Activate" : "Deactivate"}</Btn>
-              <Btn onClick={() => printCard(open, shop)}><Printer className="h-4 w-4" /> Print card</Btn>
-              <Btn onClick={() => setUpgrading(open)}><TrendingUp className="h-4 w-4" /> Upgrade</Btn>
-              <Btn kind="red" onClick={() => setRenewing(open)}><RefreshCw className="h-4 w-4" /> Renew</Btn>
-            </>
+            // Always one line: four equal buttons, with the icon above the label on a phone.
+            <div className="grid w-full grid-cols-4 gap-2">
+              <Btn onClick={() => toggle(open)} className={cx(footBtn, !open.off && "text-red-700")}><Power className="h-4 w-4" /> {open.off ? "Activate" : "Deactivate"}</Btn>
+              <Btn onClick={() => printCard(open, shop)} className={footBtn}><Printer className="h-4 w-4" /> Print card</Btn>
+              <Btn onClick={() => setUpgrading(open)} className={footBtn}><TrendingUp className="h-4 w-4" /> Upgrade</Btn>
+              <Btn kind="red" onClick={() => setRenewing(open)} className={footBtn}><RefreshCw className="h-4 w-4" /> Renew</Btn>
+            </div>
           }
         >
           <MemberCard m={open} shop={shop} />
@@ -483,7 +555,7 @@ export default function MembershipPanel({
               }
             />
           </dl>
-          {plans.find((p) => p.id === open.planId)?.description && <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">{plans.find((p) => p.id === open.planId)?.description}</p>}
+          {plans.find((p) => p.id === open.planId)?.description && <p className="mt-4 rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12.5px] text-slate-700">{plans.find((p) => p.id === open.planId)?.description}</p>}
 
           <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Membership history</p>
           <ul className="mt-1 divide-y divide-black/5 text-[12.5px]">
@@ -496,16 +568,7 @@ export default function MembershipPanel({
             {events.every((e) => e.memberId !== open.id) && <li className="py-1.5 text-slate-500">No history yet.</li>}
           </ul>
 
-          <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Purchase history</p>
-          <ul className="mt-1 divide-y divide-black/5 text-[12.5px]">
-            {purchases(open.phone).slice(0, 8).map((b) => (
-              <li key={b.id} className="flex justify-between gap-3 py-1.5">
-                <span className="font-mono text-slate-700">{b.id}</span>
-                <span className="shrink-0 text-slate-500">{fmtYmd(b.date.slice(0, 10))} · <b className="text-black">{rupee(b.total)}</b>{b.discount > 0 ? ` (−${rupee(b.discount)})` : ""}</span>
-              </li>
-            ))}
-            {purchases(open.phone).length === 0 && <li className="py-1.5 text-slate-500">No bills for this number yet.</li>}
-          </ul>
+          <PurchaseHistory m={open} rows={purchases(open.phone)} />
         </Modal>
       )}
 
@@ -643,7 +706,7 @@ export function RegisterModal({
                           setSugg([]);
                           setShowSugg(false);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-gray-50"
+                        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-[#FAF7F2]"
                       >
                         <span className="min-w-0">
                           <span className="block text-sm font-bold tracking-wide text-black">{s.phone}</span>
@@ -676,7 +739,7 @@ export function RegisterModal({
             <input className={field} type="date" value={birthday} max={todayIST()} onChange={(e) => setBirthday(e.target.value)} />
           </div>
           {plan && (
-            <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">
+            <p className="rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12.5px] text-slate-700">
               Joins today · valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b> · <b>{plan.discountPct}%</b> member discount. A Membership ID is created automatically.{payment === "pending" && due ? <> Fee to be paid by <b>{fmtYmd(due)}</b>; you&apos;ll get an alert on that day.</> : null}
             </p>
           )}
@@ -729,7 +792,7 @@ function RenewModal({ m, plans, onClose, onDone, dueDays }: { m: Member; plans: 
             </select>
           </div>
           <FeeFields payment={payment} setPayment={setPayment} due={due} setDue={setDue} fee={plan?.fee} />
-          {plan && <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">New expiry: <b>{fmtYmd(addMonths(base, plan.months))}</b>{base !== today ? " (added to the current expiry)" : ""}</p>}
+          {plan && <p className="rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12.5px] text-slate-700">New expiry: <b>{fmtYmd(addMonths(base, plan.months))}</b>{base !== today ? " (added to the current expiry)" : ""}</p>}
           {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-[12.5px] font-bold text-red-700">{err}</p>}
           <div className="flex justify-end gap-2">
             <Btn onClick={onClose}>Cancel</Btn>
@@ -778,7 +841,7 @@ function UpgradeModal({ m, plans, onClose, onDone, dueDays }: { m: Member; plans
             </select>
           </div>
           <FeeFields payment={payment} setPayment={setPayment} due={due} setDue={setDue} fee={plan?.fee} />
-          {plan && <p className="rounded-xl bg-white px-4 py-3 text-[12.5px] text-slate-700">The new plan starts today and is valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b>, with <b>{plan.discountPct}%</b> member discount.</p>}
+          {plan && <p className="rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12.5px] text-slate-700">The new plan starts today and is valid until <b>{fmtYmd(addMonths(todayIST(), plan.months))}</b>, with <b>{plan.discountPct}%</b> member discount.</p>}
           {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-[12.5px] font-bold text-red-700">{err}</p>}
           <div className="flex justify-end gap-2">
             <Btn onClick={onClose}>Cancel</Btn>
@@ -885,7 +948,7 @@ function PlansModal({ plans, categories, productNames, onClose, onChange }: { pl
               <label className={labelCls}>Discount applies on bills of at least (₹)</label>
               <input className={field} type="number" min={0} step="0.01" value={f.minBill} onChange={(e) => setF({ ...f, minBill: e.target.value })} />
             </div>
-            <div className="sm:col-span-2 space-y-3 rounded-xl bg-white p-4">
+            <div className="sm:col-span-2 space-y-3 rounded-xl bg-[#F6F3E9] p-4">
               <p className="text-[11.5px] font-bold text-slate-700">Discount applies to (leave both empty = every item)</p>
               <ChipPicker label="Only these categories" options={categories} value={f.onlyCategories} onChange={(v) => setF({ ...f, onlyCategories: v })} />
               <ChipPicker label="Only these products" options={productNames} value={f.onlyProducts} onChange={(v) => setF({ ...f, onlyProducts: v })} />
@@ -894,7 +957,7 @@ function PlansModal({ plans, categories, productNames, onClose, onChange }: { pl
               <label className={labelCls}>Benefits (short description)</label>
               <input className={field} maxLength={200} placeholder="e.g. Better discounts and early access to special offers" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </div>
-            <fieldset className="sm:col-span-2 rounded-2xl border-2 border-dashed border-black/10 bg-white p-4">
+            <fieldset className="sm:col-span-2 rounded-2xl border-2 border-dashed border-accent/40 bg-accent/5 p-4">
               <legend className="rounded-full bg-accent-dark px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white">Extra offer · optional</legend>
               <p className="mb-3 text-[12px] text-slate-600">A limited-time bonus on top of the member discount above. It is added to it while the offer is valid, and appears as its own “Additional member offer” line on the bill. Leave it empty or 0 for no extra offer.</p>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -914,7 +977,7 @@ function PlansModal({ plans, categories, productNames, onClose, onChange }: { pl
             </fieldset>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-800">
-            <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="h-4 w-4 accent-[#0A0A0A]" /> Active (can be chosen for new members)
+            <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="h-4 w-4 accent-[rgb(var(--accent-dark-rgb))]" /> Active (can be chosen for new members)
           </label>
           <p className="text-[12px] text-slate-500">The birthday discount replaces the member discount on the member's birthday when it is higher. Discounts are never added together, and never added on top of a coupon, manual or loyalty discount.</p>
           {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-[12.5px] font-bold text-red-700">{err}</p>}
@@ -960,7 +1023,7 @@ function ChipPicker({ label, options, value, onChange }: { label: string; option
       {value.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {value.map((v) => (
-            <button key={v} type="button" onClick={() => onChange(value.filter((x) => x !== v))} title="Remove" className="cursor-pointer rounded-full border border-black/10 bg-accent/10 px-2.5 py-1 text-[11.5px] font-bold text-accent-dark">{v} ✕</button>
+            <button key={v} type="button" onClick={() => onChange(value.filter((x) => x !== v))} title="Remove" className="cursor-pointer rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11.5px] font-bold text-accent-dark">{v} ✕</button>
           ))}
         </div>
       )}
@@ -1010,7 +1073,7 @@ function SettingsModal({ settings, onClose, onSaved }: { settings: MemberSetting
         </div>
         <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-black/10 bg-white px-4 py-3 text-[13px] font-semibold text-slate-800">
           <span>Count the bill being made toward total-purchases eligibility<span className="mt-0.5 block text-[11.5px] font-normal text-slate-500">On: a customer is offered a plan on the bill that takes them over the amount. Off: only bills already completed count.</span></span>
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0A0A0A]" checked={s.countCurrentBill} onChange={(e) => setS({ ...s, countCurrentBill: e.target.checked })} />
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-[rgb(var(--accent-dark-rgb))]" checked={s.countCurrentBill} onChange={(e) => setS({ ...s, countCurrentBill: e.target.checked })} />
         </label>
         <div>
           <p className={labelCls}>WhatsApp messages</p>
@@ -1018,13 +1081,13 @@ function SettingsModal({ settings, onClose, onSaved }: { settings: MemberSetting
             {toggles.map(([k, label]) => (
               <label key={k} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-800">
                 {label}
-                <input type="checkbox" className="h-4 w-4 accent-[#0A0A0A]" checked={!!s[k]} onChange={(e) => setS({ ...s, [k]: e.target.checked })} />
+                <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent-dark-rgb))]" checked={!!s[k]} onChange={(e) => setS({ ...s, [k]: e.target.checked })} />
               </label>
             ))}
           </div>
           <p className="mt-1.5 text-[11.5px] text-slate-500">Messages are prepared automatically when the event happens and wait in the WhatsApp list for one tap to send. Switched-off kinds are not prepared.</p>
         </div>
-        <p className="rounded-xl bg-white px-4 py-3 text-[12px] text-slate-600">Fee-due alerts, their sound, WhatsApp fee reminders and the default time to pay are under <b>Settings → Membership fee alert</b>.</p>
+        <p className="rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12px] text-slate-600">Fee-due alerts, their sound, WhatsApp fee reminders and the default time to pay are under <b>Settings → Membership fee alert</b>.</p>
         <div>
           <p className={labelCls}>Remind before expiry</p>
           <div className="flex flex-wrap gap-2">
@@ -1032,7 +1095,7 @@ function SettingsModal({ settings, onClose, onSaved }: { settings: MemberSetting
               const on = s.reminderDays.includes(d);
               return (
                 <button key={d} type="button" onClick={() => setS({ ...s, reminderDays: on ? s.reminderDays.filter((x) => x !== d) : [...s.reminderDays, d].sort((a, b) => b - a) })}
-                  className={cx("cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-bold", on ? "border-accent bg-accent/10 text-accent-dark" : "border-black/10 bg-white text-slate-600")}>
+                  className={cx("cursor-pointer rounded-full border px-3.5 py-1.5 text-[12px] font-bold", on ? "border-accent-dark bg-accent/10 text-accent-dark" : "border-black/10 bg-white text-slate-600")}>
                   {d === 0 ? "On the day" : `${d} day${d === 1 ? "" : "s"} before`}
                 </button>
               );

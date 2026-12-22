@@ -1,13 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download, Search, X } from "lucide-react";
 
 /* Small building blocks shared by the Loyalty screens. Cream cards, red accents — the app's theme. */
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 export const labelCls = "mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-600";
 export const field =
-  "h-11 w-full rounded-xl bg-accent/10 px-4 text-[14px] font-medium text-slate-900 outline-none ring-accent/20 transition placeholder:text-slate-400 focus:bg-white focus:ring-4";
+  "h-11 w-full rounded-xl bg-[#F6F3E9] px-4 text-[14px] font-medium text-slate-900 outline-none ring-accent/20 transition placeholder:text-slate-400 focus:bg-white focus:ring-4";
 export const card = "rounded-2xl border border-black/10 bg-white shadow-sm";
 export const fmtDate = (t: number) => new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
 export const fmtDateTime = (t: number) =>
@@ -85,7 +85,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
       {options.map((o) => (
         <button key={o.v} onClick={() => onChange(o.v)}
           className={cx("-mb-px border-b-2 px-0.5 pb-3 pt-1 text-[12.5px] font-extrabold uppercase tracking-wide cursor-pointer transition",
-            value === o.v ? "border-accent text-accent-dark" : "border-transparent text-slate-600 hover:text-black")}>
+            value === o.v ? "border-accent-dark text-accent-dark" : "border-transparent text-slate-600 hover:text-black")}>
           {o.t}
         </button>
       ))}
@@ -100,7 +100,7 @@ export function Pills<T extends string>({ label, value, options, onChange }: { l
       {options.map((o) => (
         <button key={o.v} onClick={() => onChange(o.v)}
           className={cx("rounded-full px-3.5 py-1.5 text-[11.5px] font-extrabold uppercase tracking-wide cursor-pointer transition",
-            value === o.v ? "bg-accent-dark text-white" : "text-slate-700 hover:bg-black/5")}>
+            value === o.v ? "bg-accent-dark text-white" : "text-slate-700 hover:bg-accent/10")}>
           {o.t}
         </button>
       ))}
@@ -120,7 +120,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export function Modal({ title, onClose, children, footer, wide }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className={cx("flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.3)]", wide ? "max-w-3xl" : "max-w-md")}>
+      <div onClick={(e) => e.stopPropagation()} className={cx("flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#FDFCF7] shadow-[0_20px_60px_rgba(0,0,0,0.3)]", wide ? "max-w-3xl" : "max-w-md")}>
         <div className="flex items-center justify-between border-b border-black/10 px-5 py-4">
           <h3 className="text-base font-black text-black">{title}</h3>
           <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-black/5 cursor-pointer" aria-label="Close">
@@ -128,7 +128,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 bg-white px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 bg-[#F6F3E9] px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -172,4 +172,15 @@ export function useBusy() {
     }
   };
   return { busy, run };
+}
+
+/** A small, clearly visible search box: white with a border and a search icon. */
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <label className="relative block w-full sm:w-72">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="h-10 w-full rounded-xl border border-black/15 bg-white pl-9 pr-3 text-[13px] font-medium text-black shadow-sm outline-none placeholder:text-slate-400 focus:border-accent-dark focus:ring-4 ring-accent/20" />
+    </label>
+  );
 }

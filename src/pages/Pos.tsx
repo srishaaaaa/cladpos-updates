@@ -184,8 +184,9 @@ export default function Pos(props: PosProps = {}) {
   const [suggestField, setSuggestField] = useState<'name' | 'phone' | null>(null)
   const [suggestions, setSuggestions] = useState<CustomerSuggestion[]>([])
   const suggestTimer = useRef<number | null>(null)
-  const [remarks, setRemarks] = useState('')
-  const [referenceNumber, setReferenceNumber] = useState('')
+  // remarks and reference number are no longer asked for on the bill
+  const remarks = ''
+  const referenceNumber = ''
   const [billingDate, setBillingDate] = useState('') // '' = use current date/time
   const [paymentType, setPaymentType] = useState<PaymentMode>('cash')
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
@@ -991,8 +992,6 @@ export default function Pos(props: PosProps = {}) {
     setAddedOffers([])
     setError('')
     setShipping('0')
-    setRemarks('')
-    setReferenceNumber('')
     setBillingDate('')
     setBillGstEnabled(shopPrefs.gstDefault)
     setTaxMode(shopPrefs.taxMode)
@@ -1662,26 +1661,6 @@ export default function Pos(props: PosProps = {}) {
                 {knownBirthday && !birthday && (
                   <p className="mt-1 text-[10px] font-bold text-gray-500">Birthday saved: {knownBirthday} (add the year here to complete it)</p>
                 )}
-              </div>
-              <div className="min-w-0">
-                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Remarks (Internal)</label>
-                <input
-                  type="text"
-                  value={remarks}
-                  onChange={e => setRemarks(e.target.value)}
-                  placeholder="Optional remarks"
-                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
-                />
-              </div>
-              <div className="min-w-0">
-                <label className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Reference Number</label>
-                <input
-                  type="text"
-                  value={referenceNumber}
-                  onChange={e => setReferenceNumber(e.target.value)}
-                  placeholder="Optional ref no."
-                  className="w-full min-w-0 max-w-full box-border h-11 px-4 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
-                />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
@@ -2389,8 +2368,6 @@ export default function Pos(props: PosProps = {}) {
               <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Payment method *</span><select value={depositForm.paymentMethod} onChange={e => setDepositForm({...depositForm,paymentMethod:e.target.value as AdvancePaymentMethod})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent">{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
               {depositForm.paymentMethod === 'upi' && <div className="sm:col-span-2"><UpiCollect amount={Number(depositForm.amount) || 0} name={customer.name} phone={customer.phone} heading="Collect the deposit," /></div>}
               <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Delivery address</span><textarea value={depositForm.address} onChange={e => setDepositForm({...depositForm,address:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" rows={2}/></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Reference Number</span><input value={depositForm.referenceNumber} onChange={e => setDepositForm({...depositForm,referenceNumber:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" placeholder="e.g. PO-001, booking ref (optional)"/></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remarks</span><textarea value={depositForm.remarks} onChange={e => setDepositForm({...depositForm,remarks:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" rows={2}/></label>
             </div>
             {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-600">{error}</div>}
             <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-accent-dark py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Advance Order'}</button></div>

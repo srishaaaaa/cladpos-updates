@@ -1,6 +1,6 @@
 /* eslint-disable */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, RefreshCw, Search, Star, Trash2, Users } from "lucide-react";
+import { Plus, RefreshCw, Star, Trash2, Users } from "lucide-react";
 import type { LoyaltyData } from "../../services/loyaltyActions";
 import type { LedgerEntry, LoyaltyCustomer, LoyaltyMessage, Segment, Voucher } from "../../lib/loyalty/types";
 import { SEGMENTS } from "../../lib/loyalty/engine";
@@ -10,7 +10,7 @@ import {
   loyaltyRegisterAction, loyaltyStateAction, loyaltyStatusAction, loyaltyUpdateAction, loyaltyVoucherCancelAction,
 } from "../../services/loyaltyActions";
 import {
-  Btn, Empty, ExcelBtn, Modal, Pills, SearchInput, Stat, Switch, Tabs, card, cx, downloadCsv, field, fmtDate,
+  Btn, Empty, ExcelBtn, Modal, Pills, SearchBox, Stat, Switch, Tabs, card, cx, downloadCsv, field, fmtDate,
   fmtDateTime, labelCls, rangeOf, rupee, useBusy, within, type Period,
 } from "../membership/loyaltyKit";
 import LoyaltyRewards from "./LoyaltyRewards";
@@ -118,14 +118,6 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
 
         {d && shared && (
           <>
-            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Stat label="Loyalty customers" value={d.customers.length.toLocaleString("en-IN")} hint={range ? `${d.customers.filter((c) => within(c.createdAt, range)).length} joined · ${label}` : undefined} />
-              <Stat label="Points earned" value={earned.toLocaleString("en-IN")} tone="green" hint={label} />
-              <Stat label="Points redeemed" value={redeemed.toLocaleString("en-IN")} tone="amber" hint={label} />
-              <Stat label="Available points" value={d.totals.outstanding.toLocaleString("en-IN")} tone="amber" hint="held by customers now" />
-              <Stat label="Free gifts given" value={d.vouchers.filter((v) => v.status === "used" && within(v.usedAt ?? 0, range)).reduce((a, v) => a + v.giftQty, 0).toLocaleString("en-IN")} hint={`${label} · ${d.vouchers.filter((v) => v.status === "issued").length} unlocked, waiting`} />
-            </div>
-
             {tabs.length > 1 && <Tabs value={tab} options={tabs} onChange={setTab} />}
 
             {tab !== "rewards" && tab !== "settings" && (
@@ -147,7 +139,18 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
               </div>
             )}
 
-            {admin && tab === "dashboard" && <Dashboard s={shared} onOpen={setTab} />}
+            {admin && tab === "dashboard" && (
+              <>
+            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <Stat label="Loyalty customers" value={d.customers.length.toLocaleString("en-IN")} hint={range ? `${d.customers.filter((c) => within(c.createdAt, range)).length} joined · ${label}` : undefined} />
+              <Stat label="Points earned" value={earned.toLocaleString("en-IN")} tone="green" hint={label} />
+              <Stat label="Points redeemed" value={redeemed.toLocaleString("en-IN")} tone="amber" hint={label} />
+              <Stat label="Available points" value={d.totals.outstanding.toLocaleString("en-IN")} tone="amber" hint="held by customers now" />
+              <Stat label="Free gifts given" value={d.vouchers.filter((v) => v.status === "used" && within(v.usedAt ?? 0, range)).reduce((a, v) => a + v.giftQty, 0).toLocaleString("en-IN")} hint={`${label} · ${d.vouchers.filter((v) => v.status === "issued").length} unlocked, waiting`} />
+            </div>
+                <Dashboard s={shared} onOpen={setTab} />
+              </>
+            )}
             {tab === "customers" && <Customers s={shared} admin={admin} />}
             {admin && tab === "rewards" && <LoyaltyRewards d={d} reload={reload} />}
             {admin && tab === "records" && <RewardRecords s={shared} />}
@@ -194,9 +197,9 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <section className={cx(card, "p-5")}>
-          <h3 className="mb-4 text-[15px] font-bold">Points, last 6 months</h3>
+          <div className="mb-4 flex items-center justify-between gap-3"><h3 className="text-[15px] font-bold">Points, last 6 months</h3><span className="flex gap-3 text-[11px] font-semibold text-slate-500"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />Earned</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-amber-500" />Redeemed</span></span></div>
           {d.months.length === 0 ? (
             <p className="py-16 text-center text-[13px] text-slate-500">Points will appear here after the first loyalty bill.</p>
           ) : (
@@ -213,7 +216,7 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
             </div>
           )}
         </section>
-        <section className={cx(card, "p-5")}>
+        <section className={cx(card, "flex flex-col p-5")}>
           <h3 className="mb-3 text-[15px] font-bold">What needs doing</h3>
           <ul className="space-y-2 text-[13px] text-slate-600">
             <li>{pending ? <button onClick={() => onOpen("customers")} className="font-semibold text-accent-dark underline cursor-pointer">{pending} WhatsApp message{pending === 1 ? "" : "s"} waiting</button> : "✓ No WhatsApp messages waiting"}</li>
@@ -221,6 +224,11 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
             <li>{unlocked ? <button onClick={() => onOpen("records")} className="font-semibold text-accent-dark underline cursor-pointer">{unlocked} unlocked gift{unlocked === 1 ? "" : "s"} waiting</button> : "✓ No unlocked gifts waiting"}</li>
             <li>✓ No points about to expire</li>
           </ul>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {([["Loyalty customers", d.customers.length.toLocaleString("en-IN")], ["Gifts unlocked", unlocked.toLocaleString("en-IN")], ["Gifts given", d.vouchers.filter((v) => v.status === "used").length.toLocaleString("en-IN")]] as const).map(([k, v]) => (
+              <div key={k} className="rounded-xl border border-black/10 bg-[#FDFCF7] px-3 py-3"><p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-[20px] font-black text-black">{v}</p></div>
+            ))}
+          </div>
           <p className="mt-4 rounded-xl bg-white px-3 py-3 text-[12.5px] text-slate-600">
             Customers hold <b>{d.totals.outstanding.toLocaleString("en-IN")}</b> points, worth <b>{rupee(d.totals.outstanding * d.config.redeem.pointValue)}</b> if all were used. WhatsApp messages: {opened} opened, {pending} waiting.
           </p>
@@ -230,13 +238,13 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
         <section className={cx(card, "p-5")}>
           <h3 className="mb-3 text-[15px] font-bold">Top customers by points</h3>
           {byPoints.length === 0 ? <p className="py-6 text-center text-[13px] text-slate-500">Nobody yet.</p> : (
-            <ol className="space-y-2">{byPoints.map((c) => <li key={c.id} className="flex justify-between text-[13px]"><span className="font-semibold">{c.name || c.phone}</span><b>{c.available}</b></li>)}</ol>
+            <ol className="divide-y divide-black/5">{byPoints.map((c, i) => <li key={c.id} className="flex items-center gap-3 py-2 text-[13px]"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#F6F3E9] text-[11px] font-black text-slate-600">{i + 1}</span><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{c.name || c.phone}</span>{c.name && <span className="block text-[11px] text-slate-500">{c.phone}</span>}</span><b>{c.available.toLocaleString("en-IN")} pts</b></li>)}</ol>
           )}
         </section>
         <section className={cx(card, "p-5")}>
           <h3 className="mb-3 text-[15px] font-bold">Top customers by spending</h3>
           {bySpend.length === 0 ? <p className="py-6 text-center text-[13px] text-slate-500">Nobody yet.</p> : (
-            <ol className="space-y-2">{bySpend.map((c) => <li key={c.id} className="flex justify-between text-[13px]"><span className="font-semibold">{c.name || c.phone}</span><b>{rupee(d.spend[c.id] ?? 0)}</b></li>)}</ol>
+            <ol className="divide-y divide-black/5">{bySpend.map((c, i) => <li key={c.id} className="flex items-center gap-3 py-2 text-[13px]"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#F6F3E9] text-[11px] font-black text-slate-600">{i + 1}</span><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{c.name || c.phone}</span>{c.name && <span className="block text-[11px] text-slate-500">{c.phone}</span>}</span><b>{rupee(d.spend[c.id] ?? 0)}</b></li>)}</ol>
           )}
         </section>
         <section className={cx(card, "p-5")}>
@@ -301,7 +309,7 @@ function Customers({ s, admin }: { s: Shared; admin: boolean }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
+        <SearchBox value={q} onChange={setQ} placeholder="Search name or mobile…" />
         <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-[13px] font-semibold cursor-pointer">
           <option value="all">Active &amp; deactivated</option><option value="active">Active only</option><option value="inactive">Deactivated only</option>
         </select>
@@ -310,10 +318,10 @@ function Customers({ s, admin }: { s: Shared; admin: boolean }) {
       </div>
       <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
         <table className="w-full min-w-[760px] border-collapse text-left">
-          <thead className="bg-white"><tr>{["Customer", "Mobile", "Points", "Earned", "Redeemed", "Purchases", "Joined"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 5 && "text-right")}>{h}</th>)}</tr></thead>
+          <thead className="bg-[#F6F3E9]"><tr>{["Customer", "Mobile", "Points", "Earned", "Redeemed", "Purchases", "Joined"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 5 && "text-right")}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-black/5">
             {list.map((c) => (
-              <tr key={c.id} onClick={() => setOpenId(c.id)} className="cursor-pointer hover:bg-gray-50">
+              <tr key={c.id} onClick={() => setOpenId(c.id)} className="cursor-pointer hover:bg-[#FAF7F2]">
                 <td className="p-3 text-sm font-bold">{c.name || "—"}{c.status === "inactive" && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-slate-500">Deactivated</span>}</td>
                 <td className="p-3 text-sm">{c.phone}</td>
                 <td className="p-3 text-right text-sm font-black">{c.available}</td>
@@ -354,7 +362,7 @@ function CustomerForm({ d, c, onClose, onSaved }: { d: LoyaltyData; c?: LoyaltyC
         <label className="block"><span className={labelCls}>Email</span><input className={field} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
         <label className="block"><span className={labelCls}>Birthday</span><input className={field} type="date" value={f.birthday} onChange={(e) => setF({ ...f, birthday: e.target.value })} /></label>
         <label className="block"><span className={labelCls}>WhatsApp number (if different)</span><input className={field} inputMode="numeric" value={f.whatsapp} maxLength={10} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 10) })} /></label>
-        <div className="flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3">
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-[#F6F3E9] px-4 py-3">
           <span className="text-[13px] font-bold text-slate-800">Customer agrees to WhatsApp messages</span>
           <Switch on={f.consent} onChange={(v) => setF({ ...f, consent: v })} label="WhatsApp consent" />
         </div>
@@ -388,7 +396,7 @@ function CustomerDetail({ c, s, admin, onClose }: { c: LoyaltyCustomer; s: Share
       <div className="space-y-5">
         <div className="space-y-1 text-[13px]">
           <p>Mobile <b>{c.phone}</b></p>
-          <p>WhatsApp <b>{c.whatsapp || c.phone}</b> {!c.consent && <span className="ml-1 rounded bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-500">No WhatsApp consent</span>}</p>
+          <p>WhatsApp <b>{c.whatsapp || c.phone}</b> {!c.consent && <span className="ml-1 rounded bg-[#F6F3E9] px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-500">No WhatsApp consent</span>}</p>
           <p>Joined {fmtDate(c.createdAt)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -461,7 +469,7 @@ function RewardRecords({ s }: { s: Shared }) {
         <Stat label="Expired" value={count("expired")} hint="ran out of time" />
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search customer, reward or bill…" /></div>
+        <SearchBox value={q} onChange={setQ} placeholder="Search customer or reward…" />
         <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-[13px] font-semibold cursor-pointer">
           <option value="all">Every kind</option><option value="issued">Unlocked</option><option value="used">Claimed</option><option value="cancelled">Cancelled</option><option value="expired">Expired</option>
         </select>
@@ -472,7 +480,7 @@ function RewardRecords({ s }: { s: Shared }) {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
           <table className="w-full min-w-[700px] border-collapse text-left">
-            <thead className="bg-white"><tr>{["Date", "Customer", "Reward", "Status", "Bill", ""].map((h) => <th key={h} className="p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
+            <thead className="bg-[#F6F3E9]"><tr>{["Date", "Customer", "Reward", "Status", "Valid until", ""].map((h) => <th key={h} className="p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600">{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-black/5">{rows.map((v) => (
               <tr key={v.id}>
                 <td className="p-3 text-xs text-slate-600">{fmtDateTime(v.issuedAt)}</td>
@@ -519,14 +527,14 @@ function Crm({ s }: { s: Shared }) {
     <div>
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         {SEGMENTS.map((x) => (
-          <button key={x.key} onClick={() => setSeg(seg === x.key ? null : x.key)} className={cx("rounded-xl border bg-white p-3 text-left cursor-pointer transition", seg === x.key ? "border-accent bg-accent/10" : "border-black/10 hover:bg-slate-50")}>
+          <button key={x.key} onClick={() => setSeg(seg === x.key ? null : x.key)} className={cx("rounded-xl border bg-white p-3 text-left cursor-pointer transition", seg === x.key ? "border-accent-dark bg-accent/10" : "border-black/10 hover:bg-slate-50")}>
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">{x.label}</div>
             <div className="mt-2 text-xl font-black">{all.filter((c) => segOf(c.id) === x.key).length}</div>
           </button>
         ))}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl bg-white pl-4"><Search className="h-4 w-4 text-slate-400" /><SearchInput value={q} onChange={setQ} placeholder="Search by name or mobile number…" /></div>
+        <SearchBox value={q} onChange={setQ} placeholder="Search name or mobile…" />
         {seg && <Btn onClick={() => setSeg(null)}>Show everyone</Btn>}
         <ExcelBtn disabled={!rows.length} onClick={() => downloadCsv(`customer-crm${seg ? `-${seg}` : ""}`, [["Name", "Mobile", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points"], ...rows.map((c) => { const st = d.stats[c.id]; return [c.name, c.phone, SEGMENTS.find((x) => x.key === segOf(c.id))?.label ?? "No bills yet", st?.visits ?? 0, st?.spent ?? 0, st?.aov ?? 0, st?.last ? fmtDate(st.last) : "", c.available]; })])} />
       </div>
@@ -547,7 +555,7 @@ function Crm({ s }: { s: Shared }) {
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white">
           <table className="w-full min-w-[820px] border-collapse text-left">
-            <thead className="bg-white"><tr>{["Customer", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points", "WhatsApp"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 6 && "text-right")}>{h}</th>)}</tr></thead>
+            <thead className="bg-[#F6F3E9]"><tr>{["Customer", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points"].map((h, i) => <th key={h} className={cx("p-3 text-[10.5px] font-black uppercase tracking-wider text-slate-600", i >= 2 && i <= 6 && "text-right")}>{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-black/5">{rows.map((c) => { const st = d.stats[c.id]; const sg = SEGMENTS.find((x) => x.key === segOf(c.id)); return (
               <tr key={c.id}>
                 <td className="p-3"><div className="text-sm font-bold">{c.name || "—"}</div><div className="text-xs text-slate-500">{c.phone}</div></td>

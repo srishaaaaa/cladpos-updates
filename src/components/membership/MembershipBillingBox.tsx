@@ -101,8 +101,8 @@ export default function MembershipBillingBox({
     }
     const label = (o.kind === "activate" ? "Activate" : o.kind === "upgrade" ? "Upgrade" : "Renew") + (o.plan.fee > 0 ? ` · add ${rupee(o.plan.fee)} fee to bill` : " (free)");
     return (
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white px-4 py-3">
-        <p className="min-w-0 text-[12.5px] font-bold text-[#0A0A0A]">🎉 {text}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3">
+        <p className="min-w-0 text-[12.5px] font-bold text-accent-dark">🎉 {text}</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => whatsapp(o)} title="Send them a WhatsApp message about it" className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 hover:bg-slate-50">
             <MessageCircle className="h-4 w-4 text-emerald-600" /> WhatsApp
@@ -120,7 +120,7 @@ export default function MembershipBillingBox({
         {offer ? (
           banner(offer)
         ) : (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-black/20 bg-gray-50 px-4 py-3">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-black/20 bg-[#FAF7F2] px-4 py-3">
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold uppercase tracking-wider text-slate-700">Not a member yet</p>
               <p className="text-[12px] text-slate-500">Add this customer to the membership to give them member discounts.</p>

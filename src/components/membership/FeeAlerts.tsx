@@ -84,7 +84,7 @@ export function CollectFeeModal({ m, amount, onClose, onDone }: {
     <Modal title={`Collect fee · ${m.name}`} onClose={onClose}
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn kind="red" disabled={busy} onClick={collect}><IndianRupee className="h-4 w-4" /> {busy ? "Saving…" : `Mark ${amount ? rupee(amount) : "fee"} as paid`}</Btn></>}>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F6F3E9] px-4 py-3">
           <div>
             <p className="text-[12px] text-slate-600">{m.memberNo} · {m.planName || "Membership"} · +91 {m.phone}</p>
             <p className="mt-0.5 text-[22px] font-black text-black">{amount ? rupee(amount) : "Fee"}</p>
@@ -102,7 +102,7 @@ export function CollectFeeModal({ m, amount, onClose, onDone }: {
             {(Object.keys(PAY_METHOD_LABEL) as PayMethod[]).map((k) => (
               <button key={k} type="button" onClick={() => setMethod(k)}
                 className={cx("cursor-pointer rounded-xl border px-3 py-2.5 text-[12px] font-extrabold uppercase tracking-wide transition",
-                  method === k ? "border-accent-dark bg-accent-dark text-white" : "border-black/10 bg-white text-slate-700 hover:bg-black/5")}>
+                  method === k ? "border-accent-dark bg-accent-dark text-white" : "border-black/10 bg-white text-slate-700 hover:bg-accent/10")}>
                 {PAY_METHOD_LABEL[k]}
               </button>
             ))}
@@ -180,7 +180,7 @@ export function FeeDuePopup({ data, setData, upi, shop, onOpenMembership }: {
       {!seen && (
         <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-in fade-in duration-200">
           <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-2xl">
-            <div className="flex items-center gap-3 bg-gradient-to-r from-[#0A0A0A] to-amber-600 px-5 py-4 text-white">
+            <div className="flex items-center gap-3 bg-gradient-to-r from-accent-dark to-amber-600 px-5 py-4 text-white">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><AlertTriangle className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-black">Membership fees due</p>
@@ -188,7 +188,7 @@ export function FeeDuePopup({ data, setData, upi, shop, onOpenMembership }: {
               </div>
               <button onClick={dismiss} aria-label="Close" className="cursor-pointer rounded-full p-1.5 hover:bg-white/15"><X className="h-4 w-4" /></button>
             </div>
-            <ul className="flex-1 space-y-2.5 overflow-y-auto bg-white px-4 py-4">
+            <ul className="flex-1 space-y-2.5 overflow-y-auto bg-[#FFFBF3] px-4 py-4">
               {due.map((m) => {
                 const amt = owedFor(data.events, m.id);
                 return (

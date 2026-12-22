@@ -132,7 +132,7 @@ export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
   const chip = (s: Status, label: string, n: number, tone: string) => (
     <button key={s} onClick={() => { f.setStatus(s); setPicked(new Set()); }}
       className={cx("flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wide transition",
-        f.status === s ? "border-accent-dark bg-accent-dark text-white" : "border-black/10 bg-white text-slate-700 hover:bg-black/5")}>
+        f.status === s ? "border-accent-dark bg-accent-dark text-white" : "border-black/10 bg-white text-slate-700 hover:bg-accent/10")}>
       {label}
       <span className={cx("rounded-full px-2 py-0.5 text-[10px] font-black", f.status === s ? "bg-white/25 text-white" : tone)}>{n}</span>
     </button>
@@ -157,9 +157,9 @@ export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
       </div>
 
       <div className={cx(card, "overflow-hidden")}>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 bg-white px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 bg-[#F6F3E9] px-5 py-3">
           <label className="flex cursor-pointer items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">
-            <input type="checkbox" checked={allPicked} disabled={!visible.length} onChange={() => setPicked(allPicked ? new Set() : new Set(visible.map((m) => m.id)))} className="h-4 w-4 accent-[#0A0A0A]" />
+            <input type="checkbox" checked={allPicked} disabled={!visible.length} onChange={() => setPicked(allPicked ? new Set() : new Set(visible.map((m) => m.id)))} className="h-4 w-4 accent-[rgb(var(--accent-dark-rgb))]" />
             <MessageCircle className="h-4 w-4 text-emerald-600" />
             {pickedShown.length ? `${pickedShown.length} selected` : `${shown.length} message${shown.length === 1 ? "" : "s"}`}
           </label>
@@ -181,9 +181,9 @@ export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
             {visible.map((m) => {
               const isOpen = openId === m.id;
               return (
-                <li key={m.id} className={cx("px-5 py-3", picked.has(m.id) && "bg-white")}>
+                <li key={m.id} className={cx("px-5 py-3", picked.has(m.id) && "bg-accent/10")}>
                   <div className="flex items-start gap-3">
-                    <input type="checkbox" checked={picked.has(m.id)} onChange={() => togglePick(m.id)} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#0A0A0A]" />
+                    <input type="checkbox" checked={picked.has(m.id)} onChange={() => togglePick(m.id)} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent-dark-rgb))]" />
                     <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => setOpenId(isOpen ? null : m.id)}>
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold text-black">
                         {m.name || "Customer"} <span className="font-mono text-[11px] font-medium text-slate-500">{m.phone}</span>
@@ -195,7 +195,7 @@ export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
                         <ChevronDown className={cx("h-3.5 w-3.5 text-slate-400 transition", isOpen && "rotate-180")} />
                       </p>
                       {isOpen ? (
-                        <p className="mt-2 whitespace-pre-line rounded-xl bg-white px-4 py-3 text-[12.5px] leading-relaxed text-slate-800">{m.text}</p>
+                        <p className="mt-2 whitespace-pre-line rounded-xl bg-[#F6F3E9] px-4 py-3 text-[12.5px] leading-relaxed text-slate-800">{m.text}</p>
                       ) : (
                         <p className="truncate text-[11.5px] text-slate-500">{m.text.replace(/\n+/g, " ")}</p>
                       )}

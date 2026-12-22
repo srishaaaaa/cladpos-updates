@@ -101,8 +101,6 @@ export function OrderDetailsModal({ order, total, inclusiveRate = 0, onClose }: 
             {field('Date & Time', new Date(order.created_at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }))}
             {payment && field('Payment', payment)}
             {field('Status', <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{done ? 'Completed' : 'Pending'}</span>)}
-            {order.reference_number && field('Reference No', order.reference_number)}
-            {order.remarks && field('Remarks', order.remarks)}
           </div>
 
           <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Order Items</p>

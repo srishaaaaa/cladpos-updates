@@ -168,21 +168,42 @@ const emptyForm = {
 }
 
 const exportCSV = (orders: DashboardOrder[]) => {
-  const header = ['Order Ref', 'Customer', 'Phone', 'Date', 'Total (INR)', 'Order Type', 'Status']
+  const header = [
+    'Invoice No', 'Date', 'Time', 'Customer', 'Phone', 'Address', 'Source', 'Order Type', 'Bill Type',
+    'Items', 'Total Qty', 'Subtotal (INR)', 'Coupon Code', 'Coupon Discount (INR)', 'Manual Discount (INR)',
+    'Delivery (INR)', 'GST (INR)', 'Grand Total (INR)', 'Payment Mode', 'Status',
+  ]
   const rows = orders.map(o => {
-    let dateStr = ''
-    try {
-      dateStr = formatLocalDate(new Date(o.created_at))
-    } catch {
-      dateStr = String(o.created_at || '')
+    const when = new Date(o.created_at)
+    const valid = !Number.isNaN(when.getTime())
+    const items = parseOrderItems(o.items)
+    const name = (i: Record<string, unknown>) => String(i.name || i.product_name || 'Item') + (i.variant_name ? ` (${String(i.variant_name)})` : '')
+    const qty = (i: Record<string, unknown>) => toNumber(i.quantity ?? i.qty, 0)
+    const line = (i: Record<string, unknown>) => {
+      const lt = toNumber(i.line_total ?? i.lineTotal, 0)
+      return lt > 0 ? lt : toNumber(i.base_price ?? i.basePrice ?? i.price, 0) * Math.max(1, qty(i) || 1)
     }
+    const gst = toNumber(o.total_gst, 0)
     return [
-      o.order_type === 'online_request' ? o.id : o.invoice_no,
+      o.order_type === 'online_request' ? o.id : formatInvoiceNo(o.invoice_no),
+      valid ? formatLocalDate(when) : String(o.created_at || ''),
+      valid ? when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }) : '',
       o.customer_name || 'Walk-in Customer',
       formatPhoneForCSV(o.phone),
-      dateStr,
+      o.address || '',
+      normalizeOrderMode(o.order_mode) === 'online' ? 'Online' : 'Offline',
+      o.order_type || '',
+      gst > 0 ? 'GST' : 'Non-GST',
+      items.map(i => `${name(i)} x${qty(i)}`).join('; '),
+      items.reduce((t, i) => t + qty(i), 0),
+      items.reduce((t, i) => t + line(i), 0).toFixed(2),
+      o.coupon_code || '',
+      toNumber(o.discount_amount, 0).toFixed(2),
+      toNumber(o.manual_discount_amount, 0).toFixed(2),
+      toNumber(o.delivery_charge, 0).toFixed(2),
+      gst.toFixed(2),
       getOrderTotal(o).toFixed(2),
-      o.order_type,
+      orderPaymentLabel(o.payment_mode, o.split_details) || o.payment_mode || '',
       o.status,
     ]
   })
@@ -2431,12 +2452,6 @@ export default function Dashboard() {
                                       <div><span className="font-black text-[#374151]">{l('Name', 'பெயர்')}: </span><span className="font-bold text-[#111111]">{order.customer_name || '-'}</span></div>
                                       <div><span className="font-black text-[#374151]">{l('Phone', 'தொலைபேசி')}: </span><span className="font-bold text-[#111111]">{formatPhone(order.phone, '-')}</span></div>
                                       <div className="flex-1"><span className="font-black text-[#374151]">{l('Address', 'முகவரி')}: </span><span className="text-[#111111]">{order.address || '-'}</span></div>
-                                      {Boolean(order.remarks) && (
-                                        <div className="w-full mt-1 border-t border-blue-50 pt-2"><span className="font-black text-[#374151]">Remarks: </span><span className="font-bold text-[#111111]">{order.remarks}</span></div>
-                                      )}
-                                      {Boolean(order.reference_number) && (
-                                        <div className="w-full mt-1 border-t border-blue-50 pt-2"><span className="font-black text-[#374151]">Ref Number: </span><span className="font-bold text-[#111111]">{order.reference_number}</span></div>
-                                      )}
                                     </div>
 
                                     {/* Items table */}
@@ -3325,18 +3340,6 @@ export default function Dashboard() {
                           <p className="text-[#9BAB9A] uppercase text-[11px] font-black">Delivery</p>
                           <p className="font-semibold text-[#111111]">{o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—'}</p>
                         </div>
-                        {((o as unknown as Record<string,unknown>).reference_number as string) && (
-                          <div>
-                            <p className="text-[#9BAB9A] uppercase text-[11px] font-black">Ref #</p>
-                            <p className="font-semibold text-[#111111] break-words">{(o as unknown as Record<string,unknown>).reference_number as string}</p>
-                          </div>
-                        )}
-                        {((o as unknown as Record<string,unknown>).remarks as string) && (
-                          <div className="col-span-2">
-                            <p className="text-[#9BAB9A] uppercase text-[11px] font-black">Remarks</p>
-                            <p className="font-semibold text-[#374151] break-words">{(o as unknown as Record<string,unknown>).remarks as string}</p>
-                          </div>
-                        )}
                       </div>
                       <div className="flex flex-col sm:flex-row gap-2 pt-1">
                         <div className="flex gap-2 w-full sm:flex-1">
@@ -3419,33 +3422,31 @@ export default function Dashboard() {
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-sm font-black text-red-600">{formatCurrency(getOrderTotal(o))}</td>
                           <td className="px-3 py-2.5 cursor-default" onClick={e => e.stopPropagation()}>
-                            <div className="flex items-center justify-end gap-1">
+                            <div className="flex items-center justify-end gap-1.5">
                               {role === 'admin' ? (
                                 <select value={normalizeStatus(o.status)} onChange={e => void updateOrderStatus(o.id, e.target.value)}
-                                  className={`mr-1 cursor-pointer appearance-none rounded-md px-2.5 py-1 text-[10px] font-black uppercase tracking-wide outline-none ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                                  className={`mr-1 cursor-pointer appearance-none rounded px-3 py-1 text-[10px] font-bold uppercase tracking-wider outline-none ${done ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#F59E0B]/10 text-[#D97706]'}`}>
                                   <option value="pending">{l('Pending', 'நிலுவை')}</option>
                                   <option value="completed">{l('Completed', 'முடிந்தது')}</option>
                                 </select>
                               ) : (
-                                <span className={`mr-1 rounded-md px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{done ? l('Completed', 'முடிந்தது') : l('Pending', 'நிலுவை')}</span>
+                                <span className={`mr-1 rounded px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${done ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#F59E0B]/10 text-[#D97706]'}`}>{done ? l('Completed', 'முடிந்தது') : l('Pending', 'நிலுவை')}</span>
                               )}
-                              <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
+                              <button onClick={() => sendBillOnWhatsApp(o)} className={`${ib} bg-[#10B981]/10 text-[#10B981] hover:bg-[#10B981]/20`} title="Send on WhatsApp"><WhatsAppIcon /></button>
                               <button onClick={() => void openOrderInvoice(o, 'view')} className={`${ib} bg-accent/10 text-accent-dark hover:bg-accent/20`} title="View invoice"><FileText size={16} /></button>
-                              <button onClick={() => setDetailsOrder(o)} className={`${ib} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="View details"><Eye size={16} /></button>
-                              <button onClick={() => setReturningOrder(o)} className={`${ib} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Return / refund"><RotateCcw size={16} /></button>
+                              <button onClick={() => setDetailsOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Order details"><Eye size={16} /></button>
+                              <button onClick={() => setReturningOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Return / refund"><RotateCcw size={16} /></button>
                               {(returnsByOrder[o.id]?.length || 0) > 0 && (
-                                <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md border border-rose-200 bg-rose-50 px-1.5 text-[10px] font-black text-rose-700 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
+                                <button onClick={() => openReturnInvoices(o)} className="h-8 rounded-md bg-[#DC2626]/10 px-2 text-[10px] font-bold text-[#DC2626] hover:bg-[#DC2626]/20 cursor-pointer" title="View the return invoices">R{returnsByOrder[o.id].length}</button>
                               )}
-                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Edit bill"><Edit2 size={16} /></button>
+                              <button onClick={() => requestEditOrder(o)} className={`${ib} bg-black/5 text-black hover:bg-black/10`} title="Edit bill"><Edit2 size={16} /></button>
                               {role === 'admin' && (
-                                <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className={`${ib} bg-red-600/10 text-red-600 hover:bg-red-600/20`} title="Delete order"><Trash2 size={16} /></button>
+                                <button onClick={() => void deleteOrder(o.id, o.invoice_no)} className={`${ib} bg-[#DC2626]/10 text-[#DC2626] hover:bg-[#DC2626]/20`} title="Delete order"><Trash2 size={16} /></button>
                               )}
                             </div>
                           </td>
                         </tr>
                         {historyExpandedId === o.id && (() => {
-                          const ref = (o as unknown as Record<string, unknown>).reference_number as string
-                          const remarks = (o as unknown as Record<string, unknown>).remarks as string
                           const disc = toNumber(o.discount_amount, 0) + toNumber(o.manual_discount_amount, 0)
                           const part = (label: string, value: React.ReactNode) => (
                             <span className="flex min-w-0 items-baseline gap-1.5"><span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-gray-500">{label}</span><span className="truncate font-semibold text-[#111111]" title={typeof value === 'string' ? value : undefined}>{value}</span></span>
@@ -3453,9 +3454,7 @@ export default function Dashboard() {
                           return (
                             <tr className="bg-black/[0.03]">
                               <td colSpan={7} className="px-4 py-2.5">
-                                <div className="grid grid-cols-2 items-center gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-3 xl:grid-cols-5">
-                                  {part('Ref', ref || '—')}
-                                  {part('Remarks', remarks || '—')}
+                                <div className="grid grid-cols-2 items-center gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-3">
                                   {part('Coupon', o.coupon_code || '—')}
                                   {part('Discount', disc > 0 ? <span className="text-red-600">−{formatCurrency(disc)}</span> : '—')}
                                   {part('Delivery', o.delivery_charge > 0 ? formatCurrency(o.delivery_charge) : '—')}

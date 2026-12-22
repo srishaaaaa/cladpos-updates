@@ -69,7 +69,7 @@ export const EditOrderModal: React.FC<{
 
   const [name, setName] = useState(order.customer_name)
   const [phone, setPhone] = useState(order.phone)
-  const [address, setAddress] = useState(order.address)
+  const address = order.address || '' // kept as it was: the address is no longer edited here
   const [rows, setRows] = useState<Row[]>(() =>
     order.items.map((raw, i) => ({ ...normalizeStructuredOrderItem(raw), key: `r${i}` })),
   )
@@ -78,8 +78,9 @@ export const EditOrderModal: React.FC<{
   const initialMode = toMode(order.payment_mode)
   const [mode, setMode] = useState<PaymentMode | 'keep'>(initialMode)
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
-  const [remarks, setRemarks] = useState(order.remarks || '')
-  const [reference, setReference] = useState(order.reference_number || '')
+  // kept as they were: remarks and reference number are no longer edited here
+  const remarks = order.remarks || ''
+  const reference = order.reference_number || ''
   const [upiVia, setUpiVia] = useState('counter_qr')
   const [search, setSearch] = useState('')
   const [manual, setManual] = useState({ name: '', qty: '1', price: '' })
@@ -233,10 +234,9 @@ export const EditOrderModal: React.FC<{
       <Columns
         left={<>
       <Section title="Customer">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div><label className={labelCls}>Customer name</label><input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label className={labelCls}>Mobile number</label><input className={fieldCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
-          <div><label className={labelCls}>Address</label><input className={fieldCls} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
         </div>
       </Section>
 
@@ -275,13 +275,6 @@ export const EditOrderModal: React.FC<{
               Keep “{order.payment_mode || 'current'}” as it is
             </button>
           )}
-        </Section>
-
-        <Section title="Notes">
-          <div className="grid grid-cols-2 gap-2">
-            <div><label className={labelCls}>Remarks</label><input className={fieldCls} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
-            <div><label className={labelCls}>Reference number</label><input className={fieldCls} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
-          </div>
         </Section>
 
         <Section title="Bill total" tone="soft">
