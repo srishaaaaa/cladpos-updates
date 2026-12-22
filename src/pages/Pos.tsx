@@ -1,5 +1,5 @@
 import type { MemberReceipt } from '../lib/memberReceipt'
-import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent, type ReactNode } from 'react'
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -102,6 +102,9 @@ type InvoiceSnap = {
   balanceReturned: number
   paymentMode: string
   paymentMethod?: string
+  gstOn?: boolean
+  gstPercent?: number
+  gstIncludedAmount?: number
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -1092,7 +1095,7 @@ export default function Pos(props: PosProps = {}) {
     event.preventDefault()
     const depositAmount = Number(depositForm.amount)
     if (!Number.isFinite(depositAmount) || depositAmount <= 0 || depositAmount >= total) { setError(`Deposit must be greater than ${formatCurrency(0)} and less than ${formatCurrency(total)}.`); return }
-    if (!depositForm.expectedDeliveryDate) { setError('Select the expected delivery date.'); return }
+    if (!depositForm.expectedDeliveryDate) { setError('Select the due date.'); return }
     setSaving(true); setError('')
     try {
       const allocationBase = items.reduce((sum, item) => sum + item.lineTotal, 0)
@@ -1300,6 +1303,9 @@ export default function Pos(props: PosProps = {}) {
         balanceReturned: paymentType === 'split' ? 0 : balanceToReturn,
         paymentMode: ordermode === 'online' ? 'Online' : `${paymentDisplayLabel(paymentType, splitAmounts)}${usedUpi ? ` · ${upiChannelLabel(upiViaValue)}` : ''}`,
         paymentMethod: paymentMode,
+        gstOn: billGstEnabled && (totalGst > 0 || gstIncluded > 0),
+        gstPercent: gstType === 'percent' ? Math.max(0, Number(gstInput) || 0) : 0,
+        gstIncludedAmount: gstIncluded,
       }
       // remember the birthday for the Birthdays tab (does nothing if it was left blank)
       const [bYear, bMonth, bDay] = birthday.split('-').map(Number)
@@ -1389,6 +1395,7 @@ export default function Pos(props: PosProps = {}) {
   })
 
   // ══ INVOICE SCREEN ════════════════════════════════════════════════════
+  let invoiceView: ReactNode = null
   if (invoice) {
     const invoiceItems = invoice.items.map(item => ({
       id: String(item.id),
@@ -1405,77 +1412,89 @@ export default function Pos(props: PosProps = {}) {
       offerPrice: item.offerPrice ?? undefined,
     }))
 
-    return (
-      <div className="mobile-page-shell print:bg-white print:min-h-0 print:h-auto print:m-0 print:p-0 print:overflow-visible">
-        {/* Screen UI */}
-        <div className="max-w-2xl mx-auto px-4 py-6 print:hidden space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between">
+    invoiceView = (
+      <div className="print:bg-white print:min-h-0 print:h-auto print:m-0 print:p-0 print:overflow-visible">
+        {/* Screen UI: Bill Generated modal over the billing screen */}
+        <div className="fixed inset-0 z-[390] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm print:hidden">
+        <div className="flex flex-col gap-4 w-full max-w-[640px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94dvh] overflow-y-auto">
+          {/* Header Bar */}
+          <div className="flex justify-between items-center pb-2 border-b border-black/10">
             <div>
-              <h1 className="text-xl font-bold text-textMain">{l('Bill Generated Successfully', 'பில் உருவாக்கப்பட்டது')}</h1>
-              <p className="text-xs text-textMuted mt-0.5">Transaction recorded and inventory updated</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-black text-black tracking-tight">{l('Bill Generated', 'பில் உருவாக்கப்பட்டது')}</h1>
+                <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${invoice.gstOn ? 'bg-accent/10 text-accent-dark' : 'bg-black/5 text-gray-900'}`}>
+                  {invoice.gstOn ? 'GST' : 'Non-GST'}
+                </span>
+              </div>
+              <p className="text-sm font-mono font-black tracking-wider text-accent-dark mt-0.5">#{formatInvoiceNo(invoice.invoiceNo)}</p>
+              <p className="text-[11px] font-semibold text-gray-500 mt-0.5">
+                {invoice.customerName || 'Walk-in Customer'}{invoice.phone ? ` · ${formatPhone(invoice.phone)}` : ''} · {new Date(invoice.date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              </p>
             </div>
-            <button onClick={clearAll}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-dark hover:brightness-90 text-white font-bold text-sm shadow-sm cursor-pointer">
-              <Plus size={15} /> New Sale
+            <button onClick={clearAll} aria-label="Close"
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl border border-black/10 bg-white text-black hover:bg-accent-dark hover:border-accent-dark hover:text-white transition-colors cursor-pointer">
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Bill Details Section */}
-          <div className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/10">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Bill Number:</span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-accent-dark text-white font-black text-xs font-mono">
-                  #{formatInvoiceNo(invoice.invoiceNo)}
-                </span>
+          {/* Payment Receipt Card */}
+          {(() => {
+            const row = (label: string, value: string, cls = '') => (
+              <div key={label} className="flex justify-between items-center text-xs">
+                <span className="font-semibold text-gray-600">{label}</span>
+                <span className={`font-bold text-black ${cls}`}>{value}</span>
               </div>
-              <div className="text-xs font-semibold text-gray-600">
-                {new Date(invoice.date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2.5 text-xs">
-              <div>
-                <span className="text-[10px] text-gray-400 font-bold uppercase block">Customer</span>
-                <span className="font-bold text-gray-900 truncate block">{invoice.customerName || 'Walk-in Customer'}</span>
-              </div>
-              <div>
-                <span className="text-[10px] text-gray-400 font-bold uppercase block">Payment Mode</span>
-                <span className="font-bold text-gray-900 uppercase block">{invoice.paymentMode || 'POS'}</span>
-              </div>
-              {invoice.phone && (
-                <div>
-                  <span className="text-[10px] text-gray-400 font-bold uppercase block">Phone</span>
-                  <span className="font-semibold text-gray-700 block">{formatPhone(invoice.phone)}</span>
+            )
+            const manual = manualWithoutLoyalty(invoice.manualDiscountAmount || 0, invoice.loyalty)
+            const loyaltyOff = Math.max(0, (invoice.manualDiscountAmount || 0) - manual)
+            const afterDiscount = Math.max(0, invoice.subtotal - (invoice.couponDiscount || 0) - (invoice.manualDiscountAmount || 0))
+            const rate = invoice.gstInclusiveRate || invoice.gstPercent || 0
+            const inclusive = (invoice.gstInclusiveRate || 0) > 0
+            const gst = inclusive ? (invoice.gstIncludedAmount || 0) : (invoice.gstAmount || 0)
+            const taxable = inclusive ? afterDiscount - gst : afterDiscount
+            const paid = invoice.amountReceived || 0
+            const mode = String(invoice.paymentMode || 'POS')
+            return (
+              <div className="bg-white rounded-xl p-4 sm:p-5 border border-black/10 shadow-sm space-y-3">
+                <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 flex justify-between items-center">
+                  <span>Payment Receipt</span>
+                  <span className="text-[9px] font-black text-accent-dark bg-black/5 px-2 py-0.5 rounded uppercase">{mode}</span>
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* Payment receipt */}
-          <div className="surface-panel p-5 rounded-xl border border-black/5 bg-white shadow-sm mb-4">
-            <p className="text-xs font-black uppercase tracking-widest text-textMuted mb-3">{l('Financial Summary', 'நிதி சுருக்கம்')}</p>
-            <div className="space-y-2.5">
-              <div className="flex justify-between items-center pb-2.5 border-b border-black/5">
-                <p className="text-sm font-bold text-textMuted">{l('Grand Total', 'மொத்த தொகை')}</p>
-                <p className="text-2xl font-black text-textMain tabular-nums">{formatCurrency(invoice.total)}</p>
-              </div>
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-bold text-textMuted">{l('Amount Received', 'பெற்ற தொகை')}</p>
-                <p className="text-xl font-black text-textMain tabular-nums">{formatCurrency(invoice.amountReceived)}</p>
-              </div>
-              {invoice.balanceReturned > 0 ? (
-                <div className="flex justify-between items-center rounded-xl bg-blue-50 border border-blue-200 px-4 py-3">
-                  <p className="text-sm font-black text-blue-700">{l('Balance Returned', 'திரும்பிய பணம்')}</p>
-                  <p className="text-2xl font-black text-blue-700 tabular-nums">{formatCurrency(invoice.balanceReturned)}</p>
+                <div className="space-y-1.5 pb-2 border-b border-dashed border-gray-200">
+                  {row('Subtotal', formatCurrency(invoice.subtotal))}
+                  {manual > 0 && row(`Manual Discount${invoice.manualDiscountType === 'percent' && invoice.manualDiscountValue > 0 ? ` (${invoice.manualDiscountValue}%)` : ''}`, `-${formatCurrency(manual)}`, 'text-accent-dark')}
+                  {loyaltyOff > 0 && row('Loyalty Points', `-${formatCurrency(loyaltyOff)}`, 'text-accent-dark')}
+                  {(invoice.couponDiscount || 0) > 0 && row(`Coupon${invoice.couponCode ? ` (${invoice.couponCode})` : ''}`, `-${formatCurrency(invoice.couponDiscount)}`, 'text-accent-dark')}
+                  {gst > 0 ? (
+                    <>
+                      {row(inclusive ? 'Taxable Amount' : 'Taxable Amount (before GST)', formatCurrency(taxable))}
+                      {rate > 0 ? (
+                        <>
+                          {row(`GST @ ${rate}% (${inclusive ? 'included' : 'added'})`, formatCurrency(gst))}
+                          {row(`CGST @ ${rate / 2}%`, formatCurrency(gst / 2))}
+                          {row(`SGST @ ${rate / 2}%`, formatCurrency(gst / 2))}
+                        </>
+                      ) : row('GST', formatCurrency(gst))}
+                    </>
+                  ) : row('GST', 'Non-GST bill')}
+                  {(invoice.membershipFee || 0) > 0 && row('Membership Fee', formatCurrency(invoice.membershipFee || 0))}
+                  {invoice.shipping > 0 && row('Delivery', formatCurrency(invoice.shipping))}
                 </div>
-              ) : (
-                <div className="rounded-xl bg-green-50 border border-green-200 px-4 py-3 text-center">
-                  <p className="text-sm font-black text-green-700">✅ {l('Exact Amount Received', 'சரியான தொகை')}</p>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-semibold text-gray-600">{l('Grand Total', 'மொத்த தொகை')}</span>
+                  <span className="text-xl font-black text-black tabular-nums">{formatCurrency(invoice.total)}</span>
                 </div>
-              )}
-            </div>
-          </div>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-semibold text-gray-600">{l('Amount Received', 'பெற்ற தொகை')}</span>
+                  <span className="text-sm font-black text-emerald-600 tabular-nums">{formatCurrency(paid)}</span>
+                </div>
+                <div className="bg-[#F4F4F5] border border-[#E4E4E7] rounded-lg p-3 sm:p-3.5 flex justify-between items-center mt-1">
+                  <span className="text-xs font-bold text-[#7C5A52]">{l('Change Returned', 'திரும்பிய பணம்')}</span>
+                  <span className="text-base sm:text-lg font-black text-[#7C5A52] tabular-nums">{formatCurrency(Math.max(0, invoice.balanceReturned || 0))}</span>
+                </div>
+              </div>
+            )
+          })()}
 
           {/* Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1491,7 +1510,7 @@ export default function Pos(props: PosProps = {}) {
           </div>
 
           {(savedMembershipNote || savedMembershipMsg || savedLoyaltyNote) && (
-            <div className="mt-3 space-y-2">
+            <div className="space-y-2">
               {savedLoyaltyNote && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">⭐ {savedLoyaltyNote}</div>}
               {savedMembershipNote && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{savedMembershipNote}</div>}
               {savedMembershipMsg && (
@@ -1513,8 +1532,8 @@ export default function Pos(props: PosProps = {}) {
           )}
 
           {/* Items summary */}
-          <div className="surface-panel p-4 rounded-xl border border-black/5 bg-white shadow-sm mt-4">
-            <p className="text-xs font-bold text-textMuted uppercase tracking-wide mb-3">{l('Items Sold', 'விற்ற பொருட்கள்')}</p>
+          <div className="bg-white rounded-xl p-4 sm:p-5 border border-black/10 shadow-sm space-y-3">
+            <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2">{l('Items Sold', 'விற்ற பொருட்கள்')}</div>
             <div className="space-y-1.5">
               {invoice.items.map(item => (
                 <div key={item.id} className="flex justify-between text-sm">
@@ -1524,6 +1543,7 @@ export default function Pos(props: PosProps = {}) {
               ))}
             </div>
           </div>
+        </div>
         </div>
 
         {/* Print view — full A4 invoice */}
@@ -1555,6 +1575,8 @@ export default function Pos(props: PosProps = {}) {
 
   // ══ MAIN POS SCREEN ══════════════════════════════════════════════════
   return (
+    <>
+    {invoiceView}
     <div data-embedded={embeddedMode} data-panel={mobilePanelView} className="flex flex-col h-full bg-white print:hidden overflow-y-auto overflow-x-hidden hide-scrollbar">
       {/* Header */}
       <div className="py-2 shrink-0 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between mx-3 sm:mx-4 md:mx-6 border-b border-black/10 mb-6">
@@ -2178,39 +2200,51 @@ export default function Pos(props: PosProps = {}) {
                 ))}
               </div>
 
-              {billGstEnabled && gstType === 'percent' && (
-                <div className="flex items-center w-full rounded-full border border-black/10 bg-white p-1">
-                  {([['Exclusive (+GST)', 'exclusive'], ['Inclusive (Tax Incl.)', 'inclusive']] as const).map(([label, mode]) => (
-                    <button key={mode} type="button" onClick={() => setTaxMode(mode)} aria-pressed={taxMode === mode}
-                      className={`flex-1 py-1.5 rounded-full text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${taxMode === mode ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {billGstEnabled && (
-                <div className="flex gap-2">
-                  <div className="relative shrink-0">
-                    <select
-                      value={gstType}
-                      onChange={e => setGstType(e.target.value as 'flat'|'percent')}
-                      className="appearance-none h-9 bg-white border border-black/10 rounded-xl pl-2 pr-7 text-[12px] font-black text-[#111111] focus:outline-none focus:border-accent"
-                    >
-                      <option value="percent">%</option>
-                      <option value="flat">₹</option>
-                    </select>
-                    <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#374151] pointer-events-none" />
+              {billGstEnabled && (() => {
+                const rate = Math.max(0, Number(gstInput) || 0)
+                const gstNow = taxMode === 'inclusive' ? gstIncluded : totalGst
+                const taxableNow = taxMode === 'inclusive' ? discountedSubtotal - gstIncluded : discountedSubtotal
+                const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                return (
+                  <div className="space-y-2 p-2.5 bg-gray-50/80 border border-black/10 rounded-xl">
+                    <div className="flex items-center bg-white border border-black/10 rounded-lg p-0.5 w-full gap-1">
+                      {([['Exclusive (+GST)', 'exclusive'], ['Inclusive (Tax incl.)', 'inclusive']] as const).map(([label, mode]) => (
+                        <button key={mode} type="button" onClick={() => { setTaxMode(mode); setGstType('percent') }} aria-pressed={taxMode === mode}
+                          className={`flex-1 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${taxMode === mode ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-bold text-black uppercase tracking-wider">GST Rate</span>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                          value={gstInput}
+                          onChange={e => { setGstType('percent'); setGstInput(e.target.value) }}
+                          placeholder="%"
+                          className="w-14 text-right bg-white border border-black/10 rounded-lg px-2 py-1 text-xs font-bold text-black focus:outline-none focus:border-accent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-black">%</span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center text-xs text-gray-600">
+                      <span>{taxMode === 'inclusive' ? 'Taxable Base Value' : 'Taxable Amount (before GST)'}</span>
+                      <span className="font-bold text-black font-mono">{money(taxableNow)}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs font-semibold">
+                      <span className="text-black">GST Total ({taxMode === 'inclusive' ? `included @ ${rate}%` : `+${rate}% added`})</span>
+                      <span className="text-xs font-bold text-accent-dark font-mono">{money(gstNow)}</span>
+                    </div>
+                    {rate > 0 && gstNow > 0 && (
+                      <div className="flex justify-between items-center text-[10px] font-semibold text-gray-500 pl-1 border-t border-black/5 pt-1">
+                        <span>CGST ({(rate / 2).toFixed(1)}%) {money(gstNow / 2)}</span>
+                        <span className="font-mono">SGST ({(rate / 2).toFixed(1)}%) {money(gstNow / 2)}</span>
+                      </div>
+                    )}
                   </div>
-                  <input
-                    type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                    value={gstInput}
-                    onChange={e => setGstInput(e.target.value)}
-                    placeholder={gstType === 'percent' ? "e.g. 6" : "0"}
-                    className="w-full h-9 px-3 bg-white border border-black/10 rounded-xl text-[12px] font-black text-[#111111] text-right focus:outline-none focus:border-accent"
-                  />
-                </div>
-              )}
+                )
+              })()}
 
               {/* Payment Mode Selector */}
               <div>
@@ -2347,30 +2381,52 @@ export default function Pos(props: PosProps = {}) {
       </div>
 
       {depositOpen && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-4">
-          <form onSubmit={saveDepositOrder} className="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm">
+          <form onSubmit={saveDepositOrder} className="max-h-[94vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[.16em] text-accent-dark">Advance payment only</p>
-                <h3 className="text-xl font-black text-[#111111]">Save as Advance Order</h3>
-                <p className="mt-1 text-xs font-semibold text-amber-700">No sale or tax invoice will be created now.</p>
+                <h3 className="text-lg font-black tracking-tight text-black">Save as Advance Order</h3>
+                <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Not counted as revenue until fully paid</p>
               </div>
-              <button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="rounded-lg p-1 text-gray-500 hover:bg-gray-100"><X size={20}/></button>
+              <button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-black/10 bg-white text-black transition-colors hover:border-accent-dark hover:bg-accent-dark hover:text-white"><X size={16}/></button>
             </div>
-            <div className="mb-4 rounded-2xl bg-accent/10 p-4">
-              <div className="flex justify-between text-sm"><span className="font-bold text-accent-dark">Order total</span><span className="font-black text-accent-dark">{formatCurrency(total)}</span></div>
-              <div className="mt-2 max-h-24 space-y-1 overflow-y-auto border-t border-accent/30 pt-2">{items.map(item => <div key={item.id} className="flex justify-between gap-3 text-xs"><span className="truncate">{item.qty}× {item.name}</span><span className="font-bold">{formatCurrency(item.lineTotal)}</span></div>)}</div>
+
+            <div className="mt-4 space-y-4">
+              <div className="rounded-lg border border-amber-400/40 bg-amber-50 p-3">
+                <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-amber-900"><span>Order Total</span><span>{formatCurrency(total)}</span></div>
+                <div className="mt-2 max-h-24 space-y-1 overflow-y-auto border-t border-amber-400/30 pt-2">{items.map(item => <div key={item.id} className="flex justify-between gap-3 text-[11px] text-amber-900"><span className="truncate">{item.qty}× {item.name}</span><span className="font-bold">{formatCurrency(item.lineTotal)}</span></div>)}</div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-black">Deposit Amount (₹) *</label>
+                <input required autoFocus type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} min="0.01" max={Math.max(0, total - 0.01)} step="0.01" value={depositForm.amount} onChange={e => setDepositForm({...depositForm, amount:e.target.value})} placeholder="0.00" className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm font-bold text-black outline-none focus:border-amber-500"/>
+                {Number(depositForm.amount) > 0 && <p className="mt-1.5 text-[10px] font-bold text-[#7C5A52]">Balance due: {formatCurrency(Math.max(0,total-Number(depositForm.amount||0)))}</p>}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-black">Deposit Payment Mode</label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ADVANCE_PAYMENT_METHODS.map(m => (
+                    <button key={m.value} type="button" onClick={() => setDepositForm({...depositForm, paymentMethod: m.value})}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all ${depositForm.paymentMethod === m.value ? 'border-accent-dark bg-accent-dark text-white' : 'border-black/10 bg-white text-black hover:border-accent-dark'}`}>
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                {depositForm.paymentMethod === 'upi' && <div className="mt-2"><UpiCollect amount={Number(depositForm.amount) || 0} name={customer.name} phone={customer.phone} heading="Collect the deposit," /></div>}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-black">Due Date *</label>
+                <input required type="date" value={depositForm.expectedDeliveryDate} onChange={e => setDepositForm({...depositForm, expectedDeliveryDate:e.target.value})} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-bold text-black outline-none focus:border-amber-500"/>
+              </div>
+
+              {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-600">{error}</div>}
+
+              <button disabled={saving} className={`flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 text-[11px] font-black uppercase tracking-[0.1em] text-white shadow-md transition-all hover:bg-amber-600 ${saving ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
+                <Clock size={16} /> {saving ? 'Saving…' : 'Confirm Advance Order'}
+              </button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Deposit received *</span><input required autoFocus type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} min="0.01" max={Math.max(0, total - 0.01)} step="0.01" value={depositForm.amount} onChange={e => setDepositForm({...depositForm, amount:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent"/></label>
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Remaining balance</span><div className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-black text-red-700">{formatCurrency(Math.max(0,total-Number(depositForm.amount||0)))}</div></label>
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Expected delivery *</span><input required type="date" value={depositForm.expectedDeliveryDate} onChange={e => setDepositForm({...depositForm, expectedDeliveryDate:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent"/></label>
-              <label className="block"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Payment method *</span><select value={depositForm.paymentMethod} onChange={e => setDepositForm({...depositForm,paymentMethod:e.target.value as AdvancePaymentMethod})} className="w-full rounded-xl border px-3 py-2.5 text-sm font-bold outline-none focus:border-accent">{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
-              {depositForm.paymentMethod === 'upi' && <div className="sm:col-span-2"><UpiCollect amount={Number(depositForm.amount) || 0} name={customer.name} phone={customer.phone} heading="Collect the deposit," /></div>}
-              <label className="block sm:col-span-2"><span className="mb-1 block text-[10px] font-black uppercase tracking-wide text-[#6B7280]">Delivery address</span><textarea value={depositForm.address} onChange={e => setDepositForm({...depositForm,address:e.target.value})} className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-accent" rows={2}/></label>
-            </div>
-            {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-600">{error}</div>}
-            <div className="mt-5 flex gap-3"><button type="button" onClick={() => { setDepositOpen(false); setError('') }} className="flex-1 rounded-xl border py-3 text-sm font-black">Cancel</button><button disabled={saving} className="flex-[1.5] rounded-xl bg-accent-dark py-3 text-sm font-black text-white disabled:opacity-50">{saving ? 'Saving…' : 'Confirm Advance Order'}</button></div>
           </form>
         </div>
       )}
@@ -2622,5 +2678,6 @@ export default function Pos(props: PosProps = {}) {
         </div>
       )}
     </div>
+    </>
   )
 }

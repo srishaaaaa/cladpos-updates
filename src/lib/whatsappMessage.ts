@@ -104,7 +104,7 @@ We have successfully received your initial advance payment!
 💵 Total Order Amount: ₹${input.totalAmount}
 💰 Advance Paid: ₹${input.depositAmount}${input.paymentMethod ? ` (${advanceMethodLabel(input.paymentMethod)})` : ''}
 🔴 Balance to Pay on Delivery: ₹${input.remainingBalance}
-📅 Expected Delivery Date: ${deliveryDateFormatted}
+📅 Due Date: ${deliveryDateFormatted}
 
 Your garments are being prepared with utmost care. We will have everything ready on or before ${deliveryDateFormatted}!
 

@@ -304,11 +304,11 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     try {
       const updated = await updateAdvanceDeliveryDate(order.id, date)
       setOrders(rows => rows.map(row => row.id === order.id ? updated : row))
-    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update the delivery date') }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update the due date') }
   }
 
   const exportCsv = () => {
-    const head = ['Deposit ID', 'Date', 'Time', 'Customer', 'Mobile', 'Product', 'Total', 'Paid', 'Balance', 'Delivery', 'Status']
+    const head = ['Deposit ID', 'Date', 'Time', 'Customer', 'Mobile', 'Product', 'Total', 'Paid', 'Balance', 'Due Date', 'Status']
     const rows = filtered.map(o => [
       o.deposit_id, new Date(o.created_at).toLocaleDateString('en-IN'), new Date(o.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       o.customer_name, o.phone, o.product_name, o.total_amount, o.deposit_amount, o.remaining_balance, o.expected_delivery_date, STATUS_LABELS[o.status],
@@ -390,7 +390,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
           <thead className="border-b border-black/10">
             <tr>
               <th className={th}>Deposit ID</th><th className={th}>Date &amp; Time</th><th className={th}>Customer Name</th><th className={th}>Mobile Number</th>
-              <th className={th}>Total Due</th><th className={th}>Delivery</th><th className={`${th} text-right`}>Status</th>
+              <th className={th}>Total Due</th><th className={th}>Due Date</th><th className={`${th} text-right`}>Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -493,7 +493,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             <Field label="Remaining Balance (automatic)"><div className="rounded-xl bg-accent/10 px-4 py-3 font-black text-accent-dark">{formatCurrency(Math.max(0, Number(form.totalAmount||0)-Number(form.depositAmount||0)))}</div></Field>
             <Field label="Deposit Payment Method"><select className={inputClass} value={form.paymentMethod} onChange={e=>setForm({...form,paymentMethod:e.target.value as AdvancePaymentMethod})}>{ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></Field>
             {form.paymentMethod === 'upi' && <div className="md:col-span-2"><UpiCollect amount={Number(form.depositAmount) || 0} name={form.customerName} phone={form.phone} heading="Collect the deposit," /></div>}
-            <Field label="Expected Delivery Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
+            <Field label="Due Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
             <Field label="Order Status"><select disabled className={inputClass} value="pending_deposit"><option value="pending_deposit">Pending Deposit</option></select></Field>
           </div>
           <div className="mt-6 flex justify-end gap-3">
@@ -596,138 +596,112 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     )}
 
     {selected && createPortal(
-      <div className="fixed inset-0 z-[9999] flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-150" style={overlayStyle}>
-        {/* Backdrop click dismiss */}
-        <div className="absolute inset-0" onClick={() => setSelected(null)} />
-
-        {/* Drawer Panel covering full view height */}
-        <div className="relative z-10 w-full max-w-xl bg-white shadow-2xl flex flex-col border-l border-black/10 animate-in slide-in-from-right duration-200" style={{ height: vvh ? `${vvh}px` : '100dvh' }}>
-          {/* Sticky Drawer Header */}
-          <div className="shrink-0 px-6 py-4 border-b border-black/10 bg-white text-black flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-accent/10 border border-accent/30 flex items-center justify-center text-accent-dark shrink-0">
-                <FileText size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-accent-dark tracking-wider font-mono">{selected.deposit_id}</span>
-                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${STATUS_STYLES[selected.status]}`}>
-                    {STATUS_LABELS[selected.status]}
-                  </span>
-                </div>
-                <h3 className="text-base font-black text-black tracking-wide">Order Details</h3>
-              </div>
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-3 backdrop-blur-xs animate-in fade-in duration-150 sm:p-6" style={overlayStyle} onClick={() => setSelected(null)}>
+        {/* Compact portrait card, like the bill details popup */}
+        <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
+          className="relative z-10 flex w-full max-w-[400px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          style={{ maxHeight: vvh ? `${Math.round(vvh * 0.88)}px` : '88dvh' }}>
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/10 px-5 py-4">
+            <div className="min-w-0">
+              <h3 className="text-lg font-black text-black">Order Details</h3>
+              <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-accent-dark">{selected.deposit_id}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="w-8 h-8 rounded-full border border-black/10 hover:bg-black/5 flex items-center justify-center text-black transition-colors cursor-pointer shrink-0"
-              title="Close (Esc)"
-            >
-              <X size={16} />
+            <button type="button" onClick={() => setSelected(null)} title="Close (Esc)"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-black/10 text-black transition-colors hover:bg-black/5">
+              <X size={15} />
             </button>
           </div>
 
-          {/* Scrollable Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['Customer', selected.customer_name],
-                ['Phone', formatPhone(selected.phone)],
-                ['Address', selected.address || '-'],
-                ['Product', selected.product_name],
-                ['Category', selected.category || '-'],
-                ['Total', formatCurrency(selected.total_amount)],
-                ['Deposit Paid', formatCurrency(selected.deposit_amount)],
-                ['Remaining Balance', formatCurrency(selected.remaining_balance)],
-                ['Delivery Date', new Date(`${selected.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN')],
-                ['Created Date', new Date(selected.created_at).toLocaleDateString('en-IN')],
-                ['Created Time', new Date(selected.created_at).toLocaleTimeString('en-IN')],
-                ['Created By', selected.created_by_name || '-'],
-                ['Current Status', STATUS_LABELS[selected.status]],
-                ['Invoice Number', selected.invoice_number || 'Not generated'],
-              ].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-[#F8F7F4] p-3 border border-black/5">
-                  <p className="text-[10px] font-black uppercase text-[#858C83]">{k}</p>
-                  <p className="mt-1 break-words text-sm font-bold text-black">{v}</p>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              {([
+                ['Customer Name', selected.customer_name || 'Guest'],
+                ['Contact Number', formatPhone(selected.phone) || '—'],
+                ['Category', selected.category || '—'],
+                ['Due Date', new Date(`${selected.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })],
+                ['Created', new Date(selected.created_at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })],
+                ['Created By', selected.created_by_name || '—'],
+                ['Invoice', selected.invoice_number || 'Not generated'],
+              ] as [string, React.ReactNode][]).concat([['Status', <span className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-black uppercase ${STATUS_STYLES[selected.status]}`}>{STATUS_LABELS[selected.status]}</span>]]).map(([k, v]) => (
+                <div key={k} className="min-w-0">
+                  <p className="text-[9px] font-black uppercase tracking-wider text-gray-500">{k}</p>
+                  <div className="mt-0.5 break-words text-[13px] font-semibold text-black">{v}</div>
                 </div>
               ))}
             </div>
 
+            <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Order Items</p>
+            <div className="flex items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold text-black">{selected.product_name}</p>
+                {selected.description && <p className="text-[11px] text-gray-500">{selected.description}</p>}
+              </div>
+              <p className="shrink-0 text-[13px] font-bold tabular-nums text-black">{formatCurrency(selected.total_amount)}</p>
+            </div>
 
-            {selected.description && (
-              <div className="rounded-xl border border-black/10 bg-gray-50 p-3.5">
-                <p className="text-[10px] font-black uppercase text-[#858C83]">Description</p>
-                <p className="mt-1 text-sm text-gray-800">{selected.description}</p>
+            <div className="mt-1 space-y-1.5 border-t border-black/10 pt-3 text-[13px] text-black">
+              <div className="flex items-baseline justify-between gap-3"><span>Order total</span><span className="font-bold tabular-nums">{formatCurrency(selected.total_amount)}</span></div>
+              <div className="flex items-baseline justify-between gap-3"><span>Deposit paid</span><span className="font-bold tabular-nums text-emerald-700">-{formatCurrency(selected.deposit_amount)}</span></div>
+              <div className="flex items-baseline justify-between gap-3 border-t-2 border-black pt-2 text-[15px] font-black">
+                <span>BALANCE DUE</span>
+                <span className="tabular-nums text-accent-dark">{formatCurrency(selected.remaining_balance)}</span>
+              </div>
+            </div>
+
+            <p className="mt-5 text-[10px] font-black uppercase tracking-[0.15em] text-black">Quick updates</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[
+                ['order_confirmed', 'Order Confirmed'],
+                ['order_packed', 'Order Packed'],
+                ['ready_for_delivery', 'Ready for Delivery'],
+                ['customer_contacted', 'Customer Contacted'],
+                ['delivered', 'Delivered'],
+              ].map(([type, label]) => (
+                <button key={type} type="button" onClick={() => void addEvent(selected, type, label)}
+                  className="cursor-pointer rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] font-black text-accent-dark transition hover:bg-accent/20">
+                  + {label}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Payments</p>
+            {payments.length === 0 ? (
+              <p className="py-2 text-xs text-gray-500">No payments recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-black/5">
+                {payments.map((payment) => (
+                  <div key={payment.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                    <span className="font-semibold capitalize text-black">{payment.payment_type} · {advanceMethodLabel(payment.payment_method)}</span>
+                    <span className="font-bold tabular-nums text-emerald-700">{formatCurrency(Number(payment.amount))}</span>
+                  </div>
+                ))}
               </div>
             )}
 
-            <div>
-              <h4 className="text-sm font-black text-gray-900">Quick Timeline Updates</h4>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {[
-                  ['order_confirmed', 'Order Confirmed'],
-                  ['order_packed', 'Order Packed'],
-                  ['ready_for_delivery', 'Ready for Delivery'],
-                  ['customer_contacted', 'Customer Contacted'],
-                  ['delivered', 'Delivered'],
-                ].map(([type, label]) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => void addEvent(selected, type, label)}
-                    className="rounded-lg border border-accent/30 bg-accent/10 hover:bg-accent/10 px-3 py-2 text-xs font-black text-accent-dark transition cursor-pointer"
-                  >
-                    + {label}
-                  </button>
+            <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Timeline</p>
+            {timeline.length === 0 ? (
+              <p className="py-2 text-xs text-gray-500">No timeline events recorded.</p>
+            ) : (
+              <div className="mt-2 space-y-2.5 border-l-2 border-accent/30 pl-3">
+                {timeline.map((event) => (
+                  <div key={event.id} className="relative before:absolute before:-left-[17px] before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-accent-dark">
+                    <p className="text-[12px] font-bold text-black">{event.label}</p>
+                    <p className="text-[10px] text-gray-500">{new Date(event.created_at).toLocaleString('en-IN')}</p>
+                  </div>
                 ))}
               </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-black text-gray-900">Payment History</h4>
-              <div className="mt-2 space-y-2">
-                {payments.length === 0 ? (
-                  <p className="text-xs text-gray-400 italic">No payments recorded yet.</p>
-                ) : (
-                  payments.map((payment) => (
-                    <div key={payment.id} className="flex justify-between items-center rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-sm">
-                      <span className="font-bold capitalize text-emerald-900">{payment.payment_type} — {advanceMethodLabel(payment.payment_method)}</span>
-                      <span className="font-black text-emerald-800">{formatCurrency(Number(payment.amount))}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-black text-gray-900">Order Timeline</h4>
-              <div className="mt-3 border-l-2 border-accent/30 pl-4 space-y-4">
-                {timeline.length === 0 ? (
-                  <p className="text-xs text-gray-400 italic">No timeline events recorded.</p>
-                ) : (
-                  timeline.map((event) => (
-                    <div key={event.id} className="relative pb-2 before:absolute before:-left-[21px] before:top-1.5 before:h-2.5 before:w-2.5 before:rounded-full before:bg-accent-dark">
-                      <p className="text-sm font-black text-gray-900">{event.label}</p>
-                      <p className="text-xs text-[#81887F]">{new Date(event.created_at).toLocaleString('en-IN')}</p>
-                      {event.remarks && <p className="mt-1 text-xs text-gray-600 bg-white/70 p-2 rounded-lg border border-black/5">{event.remarks}</p>}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Sticky Drawer Footer */}
           <div
-            className="shrink-0 px-6 py-4 border-t border-black/10 bg-white flex items-center justify-between gap-3 sticky bottom-0 z-20"
-            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+            className="shrink-0 border-t border-black/10 bg-white px-5 py-3"
           >
-            <div className="flex gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => void openReceipt(selected)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
+                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
                 title={selected.status === 'completed' ? 'View invoice' : 'View receipt'}
               >
                 <FileText size={14} /> {selected.status === 'completed' ? 'Invoice' : 'Receipt'}
@@ -735,7 +709,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
               <button
                 type="button"
                 onClick={() => selected.status === 'completed' ? whatsappInvoice(selected) : whatsappDepositReceipt(selected)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 cursor-pointer transition shadow-xs"
+                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 cursor-pointer transition shadow-xs"
                 title="Share via WhatsApp"
               >
                 <MessageCircle size={14} /> WhatsApp
@@ -744,19 +718,12 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                 type="button"
                 onClick={() => void handleDeleteOrder(selected)}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-100 cursor-pointer transition shadow-xs disabled:opacity-40"
+                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-100 cursor-pointer transition shadow-xs disabled:opacity-40"
                 title={selected.status === 'completed' ? 'Delete Order & Remove from Revenue' : 'Delete Advance Order'}
               >
                 <Trash2 size={14} /> Delete
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="px-5 py-2 rounded-xl bg-accent-dark text-white text-xs font-black hover:brightness-90 cursor-pointer transition"
-            >
-              Close
-            </button>
           </div>
         </div>
       </div>,

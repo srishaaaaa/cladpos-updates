@@ -33,7 +33,7 @@ export async function loadAdvanceInvoice(order: AdvanceOrder): Promise<InvoicePr
         ...(via ? [{ label: 'Advance Paid Via:', value: via }] : []),
         { label: 'Balance Due:', value: formatCurrency(order.remaining_balance), strong: true, tone: 'bad' as const },
         ...(order.expected_delivery_date
-          ? [{ label: 'Delivery Date:', value: new Date(`${order.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }]
+          ? [{ label: 'Due Date:', value: new Date(`${order.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }]
           : []),
       ]
 
