@@ -36,6 +36,7 @@ export type AdvanceDepositWhatsAppInput = {
   remainingBalance: number
   expectedDeliveryDate: string
   paymentMethod?: string
+  receiptUrl?: string
 }
 
 export const publicInvoiceUrl = (invoiceNumber: string) => {
@@ -92,6 +93,8 @@ export const buildAdvanceDepositWhatsAppMessage = (input: AdvanceDepositWhatsApp
       })()
     : '-'
 
+  const receiptUrl = input.receiptUrl || publicInvoiceUrl(input.depositId)
+
   return `✨ *Thank You for Your Advance Order with ${BRAND_EN}!* ✨
 
 Dear ${customerName},
@@ -105,6 +108,9 @@ We have successfully received your initial advance payment!
 💰 Advance Paid: ₹${input.depositAmount}${input.paymentMethod ? ` (${advanceMethodLabel(input.paymentMethod)})` : ''}
 🔴 Balance to Pay on Delivery: ₹${input.remainingBalance}
 📅 Due Date: ${deliveryDateFormatted}
+
+🧾 *View & Download Advance Receipt:*
+👉 ${receiptUrl}
 
 Your garments are being prepared with utmost care. We will have everything ready on or before ${deliveryDateFormatted}!
 

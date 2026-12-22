@@ -11,6 +11,21 @@ const itemsOf = (order: AdvanceOrder) => (order.products.length
   : [{ name: order.product_name, quantity: 1, base_price: order.total_amount, line_total: order.total_amount, unit: 'piece', unit_type: 'unit' }]
 ) as unknown as InvoiceItem[]
 
+type ReceiptSource = Pick<AdvanceOrder, 'total_amount' | 'deposit_amount' | 'remaining_balance' | 'expected_delivery_date'>
+
+/** Pay rows of an open advance receipt: bill total, advance paid, balance and due date. */
+export function advanceReceiptRows(order: ReceiptSource, via = ''): PayRow[] {
+  return [
+    { label: 'Bill Total:', value: formatCurrency(Number(order.total_amount) || 0) },
+    { label: 'Advance Paid:', value: formatCurrency(Number(order.deposit_amount) || 0), strong: true },
+    ...(via ? [{ label: 'Advance Paid Via:', value: via }] : []),
+    { label: 'Balance Due:', value: formatCurrency(Number(order.remaining_balance) || 0), strong: true, tone: 'bad' as const },
+    ...(order.expected_delivery_date
+      ? [{ label: 'Due Date:', value: new Date(`${order.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }]
+      : []),
+  ]
+}
+
 export async function loadAdvanceInvoice(order: AdvanceOrder): Promise<InvoiceProps> {
   const done = order.status === 'completed'
   if (done && order.completed_order_id && isSupabaseConfigured) {
@@ -27,15 +42,7 @@ export async function loadAdvanceInvoice(order: AdvanceOrder): Promise<InvoicePr
         { label: 'Total Paid:', value: formatCurrency(order.total_amount), strong: true },
         { label: 'Balance Due:', value: formatCurrency(0), strong: true, tone: 'good' },
       ]
-    : [
-        { label: 'Bill Total:', value: formatCurrency(order.total_amount) },
-        { label: 'Advance Paid:', value: formatCurrency(order.deposit_amount), strong: true },
-        ...(via ? [{ label: 'Advance Paid Via:', value: via }] : []),
-        { label: 'Balance Due:', value: formatCurrency(order.remaining_balance), strong: true, tone: 'bad' as const },
-        ...(order.expected_delivery_date
-          ? [{ label: 'Due Date:', value: new Date(`${order.expected_delivery_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) }]
-          : []),
-      ]
+    : advanceReceiptRows(order, via)
 
   return {
     title: done ? undefined : 'ADVANCE RECEIPT',

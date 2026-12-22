@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { advanceReceiptRows } from '../lib/advanceDocs'
 import { Invoice } from '../components/Invoice'
 import { useAdminAuthStore } from '../store/store'
 import { Printer, ArrowLeft, RefreshCw, Search, Copy, Check } from 'lucide-react'
@@ -108,6 +109,8 @@ function transformAdvanceOrderToInvoice(adv: any) {
     payment_method: adv.final_payment_method || 'cash',
     created_at: adv.created_at,
     updated_at: adv.updated_at,
+    // still open: shown as the advance receipt (advance paid, balance, due date)
+    advance_receipt: adv.status === 'completed' ? null : adv,
   }
 }
 
@@ -365,7 +368,9 @@ export default function DigitalInvoice() {
     )
   }
 
-  const bill = invoicePropsFromRow(invoice)
+  const bill = invoice.advance_receipt
+    ? { ...invoicePropsFromRow(invoice), title: 'ADVANCE RECEIPT', paymentMode: undefined, payRows: advanceReceiptRows(invoice.advance_receipt) }
+    : invoicePropsFromRow(invoice)
   const copyLink = () => {
     void navigator.clipboard?.writeText(window.location.href.split('?')[0]).then(() => {
       setCopied(true)

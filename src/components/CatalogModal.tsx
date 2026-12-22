@@ -1,4 +1,4 @@
-import React, { Fragment, useState, useMemo, useEffect } from 'react'
+import React, { Fragment, useState, useMemo, useEffect, useRef } from 'react'
 import { X, Search, ShoppingBag, Edit2, Trash2, RefreshCw, Check } from 'lucide-react'
 import { useProductStore, type Product } from '../store/store'
 import { supabase } from '../lib/supabase'
@@ -10,11 +10,29 @@ interface CatalogModalProps {
   onAdd: (product: Product) => void
   /** several ticked products added in one go */
   onAddMany?: (products: Product[]) => void
+  /** 'popover': a dropdown under the row's Catalog button (its parent must be relative) */
+  variant?: 'modal' | 'popover'
 }
 
 type CategoryOption = { id: string | number; name_en: string; is_active?: boolean; sort_order?: number }
 
-export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany }: CatalogModalProps) {
+export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany, variant = 'modal' }: CatalogModalProps) {
+  const popover = variant === 'popover'
+  const boxRef = useRef<HTMLDivElement>(null)
+  // a dropdown closes on a click outside it or on Escape
+  useEffect(() => {
+    if (!isOpen || !popover) return
+    const down = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (boxRef.current?.contains(t)) return
+      if ((t as HTMLElement).closest?.('[data-catalog-toggle]')) return
+      onClose()
+    }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', down)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [isOpen, popover, onClose])
   const { fetchProducts, products, loading, error } = useProductStore()
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
@@ -138,19 +156,20 @@ export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany }: Cata
 
   if (!isOpen) return null
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className={`bg-white rounded-xl w-full ${editingProduct ? 'max-w-lg' : 'max-w-md'} flex min-h-0 flex-col shadow-2xl overflow-hidden border-2 border-black/10 max-h-[calc(100dvh-1rem)] sm:max-h-[80vh]`}>
+  const panel = (
+      <div ref={boxRef} className={popover
+        ? `absolute z-[80] top-full left-0 mt-1 w-full ${editingProduct ? 'sm:w-[26rem]' : 'sm:w-80'} max-w-[calc(100vw-2.5rem)] flex min-h-0 flex-col bg-white border-2 border-black/10 rounded-lg shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150`
+        : `bg-white rounded-xl w-full ${editingProduct ? 'max-w-lg' : 'max-w-md'} flex min-h-0 flex-col shadow-2xl overflow-hidden border-2 border-black/10 max-h-[calc(100dvh-1rem)] sm:max-h-[80vh]`}>
 
         {editingProduct ? (
           <>
-            <div className="flex items-center justify-between p-6 border-b border-[#E5E7EB]/40 bg-[#FCFCFC]">
-              <h2 className="text-xl font-black text-[#111111]">Edit Product</h2>
+            <div className={`flex items-center justify-between border-b border-[#E5E7EB]/40 bg-[#FCFCFC] ${popover ? 'px-4 py-3' : 'p-6'}`}>
+              <h2 className={`${popover ? 'text-sm' : 'text-xl'} font-black text-[#111111]`}>Edit Product</h2>
               <button onClick={cancelEdit} className="p-2 rounded-xl hover:bg-black/5 text-[#374151]">
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={saveEdit} className="p-6 flex flex-col gap-4">
+            <form onSubmit={saveEdit} className={`${popover ? 'p-4' : 'p-6'} flex flex-col gap-4`}>
               {editError && <div className="text-red-500 text-sm font-bold bg-red-50 p-3 rounded-xl">{editError}</div>}
               <div>
                 <label className="block text-[10px] font-black text-[#374151] tracking-wider uppercase mb-1.5">Product Name</label>
@@ -208,7 +227,7 @@ export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany }: Cata
                 {categories.map(cat => <option key={cat} value={cat}>{cat === 'All' ? 'All categories' : cat}</option>)}
               </select>
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-white">
+            <div className={`min-h-0 flex-1 overflow-y-auto bg-white ${popover ? 'max-h-64' : ''}`}>
               {loading && products.length === 0 ? (
                 <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-black/60">
                   <span className="h-6 w-6 animate-spin rounded-full border-2 border-black/10 border-t-accent" />
@@ -283,6 +302,11 @@ export default function CatalogModal({ isOpen, onClose, onAdd, onAddMany }: Cata
         )}
 
       </div>
+  )
+
+  return popover ? panel : (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      {panel}
     </div>
   )
 }
