@@ -152,7 +152,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
 export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-      className="h-11 min-w-0 flex-1 rounded-xl bg-accent/10 px-4 text-[13px] font-medium outline-none focus:bg-white focus:ring-4 ring-accent/20" />
+      className="h-11 min-w-0 flex-1 rounded-xl bg-[#F6F3E9] px-4 text-[13px] font-medium outline-none focus:bg-white focus:ring-4 ring-accent/20" />
   );
 }
 

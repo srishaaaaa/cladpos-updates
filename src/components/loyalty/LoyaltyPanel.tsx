@@ -4,7 +4,6 @@ import { Plus, RefreshCw, Star, Trash2, Users } from "lucide-react";
 import type { LoyaltyData } from "../../services/loyaltyActions";
 import type { LedgerEntry, LoyaltyCustomer, LoyaltyMessage, Segment, Voucher } from "../../lib/loyalty/types";
 import { SEGMENTS } from "../../lib/loyalty/engine";
-import { fillMessage } from "../../lib/loyalty/messages";
 import {
   loyaltyAdjustAction, loyaltyDeleteAction, loyaltyLedgerAction, loyaltyMsgOpenAction, loyaltyMsgRetryAction,
   loyaltyRegisterAction, loyaltyStateAction, loyaltyStatusAction, loyaltyUpdateAction, loyaltyVoucherCancelAction,
@@ -124,12 +123,6 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 <Pills label="Period:" value={period} onChange={setPeriod}
                   options={[{ v: "all", t: "All time" }, { v: "today", t: "Today" }, { v: "week", t: "This week" }, { v: "month", t: "This month" }, { v: "year", t: "This year" }, { v: "custom", t: "Custom" }]} />
-                {admin && tab === "dashboard" && (
-                  <div className="ml-auto flex flex-wrap items-center gap-2">
-                    <ExcelBtn onClick={() => excelDashboard(shared, earned, redeemed)}>Excel · whole dashboard</ExcelBtn>
-                    <ExcelBtn onClick={() => excelLedger(shared)}>Excel · all points transactions</ExcelBtn>
-                  </div>
-                )}
                 {period === "custom" && (
                   <span className="flex items-center gap-2 rounded-xl border border-black/10 bg-white px-3 py-1.5 text-[11px] font-bold uppercase text-slate-600">
                     From <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="bg-transparent text-xs font-bold outline-none" />
@@ -164,31 +157,10 @@ export default function LoyaltyPanel({ admin }: { admin: boolean }) {
 }
 
 /* ------------------------------------------------------------------ Excel exports (Dashboard tab) */
-function excelDashboard(s: Shared, earned: number, redeemed: number) {
-  const { d, range } = s;
-  const newCust = d.customers.filter((c) => within(c.createdAt, range)).length;
-  const gifts = d.vouchers.filter((v) => v.status === "used" && within(v.usedAt ?? 0, range)).reduce((a, v) => a + v.giftQty, 0);
-  downloadCsv("loyalty-dashboard", [
-    ["Metric", "Value"], ["Loyalty customers", d.customers.length], ["New customers", newCust], ["Points earned", earned],
-    ["Points redeemed", redeemed], ["Available points", d.totals.outstanding], ["Free gifts given", gifts],
-  ]);
-}
-function excelLedger(s: Shared) {
-  const { d, ledger } = s;
-  const who = (id: string) => d.customers.find((c) => c.id === id);
-  downloadCsv("loyalty-points-transactions", [
-    ["Date", "Customer", "Type", "Points", "Balance after", "Bill", "Note"],
-    ...ledger.map((l) => [fmtDateTime(l.createdAt), who(l.customerId)?.name || who(l.customerId)?.phone || "", l.type, l.points, l.balanceAfter, l.billId ?? "", l.description]),
-  ]);
-}
-
 /* ------------------------------------------------------------------ Dashboard */
 function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
-  const { d, ledger } = s;
+  const { d } = s;
   const unlocked = d.vouchers.filter((v) => v.status === "issued").length;
-  const pending = d.messages.filter((m) => m.status === "pending").length;
-  const failed = d.messages.filter((m) => m.status === "failed").length;
-  const opened = d.messages.filter((m) => m.status === "opened").length;
   const name = (id: string) => d.customers.find((c) => c.id === id);
   const byPoints = [...d.customers].sort((a, b) => b.available - a.available).filter((c) => c.available > 0).slice(0, 5);
   const bySpend = [...d.customers].sort((a, b) => (d.spend[b.id] ?? 0) - (d.spend[a.id] ?? 0)).filter((c) => (d.spend[c.id] ?? 0) > 0).slice(0, 5);
@@ -219,8 +191,6 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
         <section className={cx(card, "flex flex-col p-5")}>
           <h3 className="mb-3 text-[15px] font-bold">What needs doing</h3>
           <ul className="space-y-2 text-[13px] text-slate-600">
-            <li>{pending ? <button onClick={() => onOpen("customers")} className="font-semibold text-accent-dark underline cursor-pointer">{pending} WhatsApp message{pending === 1 ? "" : "s"} waiting</button> : "✓ No WhatsApp messages waiting"}</li>
-            <li className={failed ? "font-semibold text-red-600" : ""}>{failed ? `${failed} failed message${failed === 1 ? "" : "s"}` : "✓ No failed messages"}</li>
             <li>{unlocked ? <button onClick={() => onOpen("records")} className="font-semibold text-accent-dark underline cursor-pointer">{unlocked} unlocked gift{unlocked === 1 ? "" : "s"} waiting</button> : "✓ No unlocked gifts waiting"}</li>
             <li>✓ No points about to expire</li>
           </ul>
@@ -229,8 +199,8 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
               <div key={k} className="rounded-xl border border-black/10 bg-[#FDFCF7] px-3 py-3"><p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">{k}</p><p className="mt-1 text-[20px] font-black text-black">{v}</p></div>
             ))}
           </div>
-          <p className="mt-4 rounded-xl bg-white px-3 py-3 text-[12.5px] text-slate-600">
-            Customers hold <b>{d.totals.outstanding.toLocaleString("en-IN")}</b> points, worth <b>{rupee(d.totals.outstanding * d.config.redeem.pointValue)}</b> if all were used. WhatsApp messages: {opened} opened, {pending} waiting.
+          <p className="mt-4 rounded-xl bg-[#F6F3E9] px-3 py-3 text-[12.5px] text-slate-600">
+            Customers hold <b>{d.totals.outstanding.toLocaleString("en-IN")}</b> points, worth <b>{rupee(d.totals.outstanding * d.config.redeem.pointValue)}</b> if all were used.
           </p>
         </section>
       </div>
@@ -258,12 +228,6 @@ function Dashboard({ s, onOpen }: { s: Shared; onOpen: (t: Tab) => void }) {
           <p className="py-6 text-center text-[13px] text-slate-500">{d.config.expiry.days > 0 ? "No points are about to expire." : "Points never expire (you can change this in Settings)."}</p>
         </section>
       </div>
-      <section className={cx(card, "p-5")}>
-        <h3 className="mb-3 text-[15px] font-bold">Latest WhatsApp messages</h3>
-        {d.messages.length === 0 ? <p className="py-6 text-center text-[13px] text-slate-500">No messages yet.</p> : (
-          <ul className="divide-y divide-black/5">{d.messages.slice(0, 6).map((m) => <MessageRow key={m.id} m={m} d={d} reload={s.reload} />)}</ul>
-        )}
-      </section>
     </div>
   );
 }
@@ -456,10 +420,14 @@ function RewardRecords({ s }: { s: Shared }) {
   const { d, range, reload } = s;
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | Voucher["status"]>("all");
+  const [now] = useState(() => Date.now());
   const rows = d.vouchers.filter((v) => within(v.issuedAt, range) && (kind === "all" || v.status === kind) &&
     (!q || v.name.toLowerCase().includes(q.toLowerCase()) || (d.customers.find((c) => c.id === v.customerId)?.name ?? "").toLowerCase().includes(q.toLowerCase()) || (v.invoiceNo ?? "").toLowerCase().includes(q.toLowerCase())));
   const count = (st: Voucher["status"]) => d.vouchers.filter((v) => v.status === st && within(v.issuedAt, range)).length;
   const cust = (id: string) => d.customers.find((c) => c.id === id);
+  /** Unlocked: until when it can be claimed. Claimed: on which day. */
+  const validity = (v: Voucher) =>
+    v.status === "issued" ? (v.expiresAt ? fmtDate(v.expiresAt) : "No expiry") : v.status === "used" && v.usedAt ? `Claimed ${fmtDate(v.usedAt)}` : "—";
   return (
     <div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -473,7 +441,7 @@ function RewardRecords({ s }: { s: Shared }) {
         <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-[13px] font-semibold cursor-pointer">
           <option value="all">Every kind</option><option value="issued">Unlocked</option><option value="used">Claimed</option><option value="cancelled">Cancelled</option><option value="expired">Expired</option>
         </select>
-        <ExcelBtn disabled={!rows.length} onClick={() => downloadCsv("rewards-earned", [["Date", "Customer", "Reward", "Qty", "Status", "Bill"], ...rows.map((v) => [fmtDateTime(v.issuedAt), cust(v.customerId)?.name || cust(v.customerId)?.phone || "", v.name, v.giftQty, v.status, v.invoiceNo ?? ""])])} />
+        <ExcelBtn disabled={!rows.length} onClick={() => downloadCsv("rewards-earned", [["Date", "Customer", "Reward", "Qty", "Status", "Valid until / claimed"], ...rows.map((v) => [fmtDateTime(v.issuedAt), cust(v.customerId)?.name || cust(v.customerId)?.phone || "", v.name, v.giftQty, v.status, validity(v)])])} />
       </div>
       {!rows.length ? (
         <div className="rounded-2xl border border-black/10 bg-white py-14 text-center"><Star className="mx-auto mb-2 h-6 w-6 text-slate-300" /><p className="text-sm font-bold">No rewards here yet</p><p className="mx-auto mt-1 max-w-md text-xs text-slate-500">Gifts show up as soon as a customer unlocks one, or a bill offer gives one.</p></div>
@@ -487,7 +455,7 @@ function RewardRecords({ s }: { s: Shared }) {
                 <td className="p-3 text-sm font-bold">{cust(v.customerId)?.name || cust(v.customerId)?.phone}</td>
                 <td className="p-3 text-sm">{v.name} × {v.giftQty}</td>
                 <td className="p-3 text-xs font-extrabold uppercase">{v.status === "issued" ? "Unlocked" : v.status === "used" ? "Claimed" : v.status}</td>
-                <td className="p-3 text-xs">{v.invoiceNo ?? "—"}</td>
+                <td className={cx("p-3 text-xs font-semibold", v.status === "issued" && v.expiresAt && v.expiresAt - now < 7 * 86_400_000 ? "text-red-700" : "text-slate-600")}>{validity(v)}</td>
                 <td className="p-3 text-right">{v.status === "issued" && <Btn className="h-8 px-3" onClick={async () => { if (window.confirm("Take this gift back?")) { await loyaltyVoucherCancelAction(v.id); await reload(); } }}>Cancel</Btn>}</td>
               </tr>))}</tbody>
           </table>
@@ -499,30 +467,13 @@ function RewardRecords({ s }: { s: Shared }) {
 
 /* ------------------------------------------------------------------ Customer CRM */
 /* Each customer group gets its own starting message; edits are kept per group while the page is open. */
-const CRM_MESSAGES: Record<Segment | "all", string> = {
-  all: "Hi {name}! Thank you for being part of {shop}. See you again soon!",
-  new: "Hi {name}! Welcome to {shop}. We're so glad you joined us — see you again soon!",
-  regular: "Hi {name}! Thanks for being a regular at {shop}. Keep collecting points for free gifts!",
-  frequent: "Hi {name}! You're one of our most frequent visitors at {shop}. Thank you — your next reward is closer than you think!",
-  high_value: "Hi {name}! Thank you for being one of our most valued customers at {shop}. We have something special for you on your next visit.",
-  vip: "Hi {name}! As a VIP of {shop}, you get our very best. Visit us soon for an exclusive treat!",
-  at_risk: "Hi {name}! We miss you at {shop}. Come back soon — we'd love to see you again!",
-  inactive: "Hi {name}! It's been a while since your last visit to {shop}. Drop by — we have something new for you!",
-  lost: "Hi {name}! We'd love to welcome you back to {shop}. Visit us again and we'll make it worth your while.",
-};
-
 function Crm({ s }: { s: Shared }) {
   const { d, range } = s;
   const [q, setQ] = useState("");
   const [seg, setSeg] = useState<Segment | null>(null);
-  const [texts, setTexts] = useState<Partial<Record<Segment | "all", string>>>({});
-  const key: Segment | "all" = seg ?? "all";
-  const text = texts[key] ?? CRM_MESSAGES[key];
-  const setText = (v: string) => setTexts((t) => ({ ...t, [key]: v }));
   const all = d.customers.filter((c) => c.status === "active");
   const segOf = (id: string) => d.segments[id] ?? null;
   const rows = all.filter((c) => (!seg || segOf(c.id) === seg) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q.replace(/\D/g, "") || "\u0000")) && (range ? d.purchases[c.id]?.some((p) => within(p.createdAt, range)) || within(c.createdAt, range) : true));
-  const fill = (c: LoyaltyCustomer) => fillMessage(text, { name: c.name || "there", shop: d.shopName, balance: c.available, points: c.available });
   return (
     <div>
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -538,16 +489,10 @@ function Crm({ s }: { s: Shared }) {
         {seg && <Btn onClick={() => setSeg(null)}>Show everyone</Btn>}
         <ExcelBtn disabled={!rows.length} onClick={() => downloadCsv(`customer-crm${seg ? `-${seg}` : ""}`, [["Name", "Mobile", "Group", "Visits", "Spent", "Avg bill", "Last visit", "Points"], ...rows.map((c) => { const st = d.stats[c.id]; return [c.name, c.phone, SEGMENTS.find((x) => x.key === segOf(c.id))?.label ?? "No bills yet", st?.visits ?? 0, st?.spent ?? 0, st?.aov ?? 0, st?.last ? fmtDate(st.last) : "", c.available]; })])} />
       </div>
-      <label className="mb-1 block text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-600">WhatsApp message{seg ? ` for “${SEGMENTS.find((x) => x.key === seg)?.label}”` : ""}</label>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[13px] outline-none focus:border-accent" />
-      <p className="mb-3 mt-1 text-[11.5px] text-slate-500">{"{name}"} and {"{shop}"} are filled in for each customer. Only customers who agreed to WhatsApp messages get a Send button.</p>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] font-bold text-slate-800">
           Showing: <span className="text-accent-dark">{seg ? SEGMENTS.find((x) => x.key === seg)?.label : "Everyone"}</span>{" "}
           <span className="font-semibold text-slate-500">· {rows.length} customer{rows.length === 1 ? "" : "s"}</span>
-        </p>
-        <p className="text-[11.5px] text-slate-500">
-          Send uses the message above{seg ? ` for “${SEGMENTS.find((x) => x.key === seg)?.label}”` : ""}.
         </p>
       </div>
       {!rows.length ? (
@@ -565,7 +510,6 @@ function Crm({ s }: { s: Shared }) {
                 <td className="p-3 text-right text-sm">{rupee(st?.aov ?? 0)}</td>
                 <td className="p-3 text-right text-sm">{st?.last ? fmtDate(st.last) : "—"}</td>
                 <td className="p-3 text-right text-sm font-black">{c.available}</td>
-                <td className="p-3 text-right">{c.consent ? <Btn kind="green" className="h-8 px-3" onClick={() => window.open(waLink(c.whatsapp || c.phone, fill(c)), "_blank", "noopener,noreferrer")}>Send</Btn> : <span className="text-xs text-slate-400">No consent</span>}</td>
               </tr>); })}</tbody>
           </table>
         </div>

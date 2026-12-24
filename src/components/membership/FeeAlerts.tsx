@@ -179,7 +179,7 @@ export function FeeDuePopup({ data, setData, upi, shop, onOpenMembership }: {
     <>
       {!seen && (
         <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] animate-in fade-in duration-200">
-          <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-amber-300 bg-white shadow-2xl">
             <div className="flex items-center gap-3 bg-gradient-to-r from-accent-dark to-amber-600 px-5 py-4 text-white">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><AlertTriangle className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">

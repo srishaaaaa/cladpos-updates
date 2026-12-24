@@ -49,7 +49,6 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
     // sales: members versus everyone else
     const phones = new Set(members.map((x) => x.phone));
     const memberSales = salesBills.filter((b) => phones.has(b.phone));
-    const otherSales = salesBills.filter((b) => !phones.has(b.phone));
     const sum = (a: SalesBill[]) => a.reduce((t, b) => t + b.total, 0);
     const discountBills = salesBills.filter((b) => b.memberNo);
     const discountTotal = discountBills.reduce((t, b) => t + Math.max(0, b.discount - b.loyaltyDiscount), 0);
@@ -67,7 +66,8 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
       renewals: renewals.filter((e) => inPeriod(e.at)).length, upgrades: upgrades.filter((e) => inPeriod(e.at)).length,
       renewalsAll: renewals.length, upgradesAll: upgrades.length,
       breakdown, memberSales: sum(memberSales), memberAvg: memberSales.length ? sum(memberSales) / memberSales.length : 0,
-      otherAvg: otherSales.length ? sum(otherSales) / otherSales.length : 0, memberBillCount: memberSales.length, otherBillCount: otherSales.length,
+      memberBillCount: memberSales.length,
+      memberMax: memberSales.reduce((t, b) => Math.max(t, b.total), 0),
       discountBills: discountBills.length, discountTotal, pros, eligible: eligible.length, viaBilling, conversion,
       fees: events.filter((e) => e.status === "paid" && inPeriod(e.at)).reduce((t, e) => t + e.amount, 0),
       pendingFees: joined.filter((x) => x.paymentStatus === "pending").length,
@@ -80,7 +80,6 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
   const when = label.toLowerCase();
   const per = when;
   const total = m.registered;
-  const lift = m.otherAvg > 0 && m.memberAvg > 0 ? ((m.memberAvg - m.otherAvg) / m.otherAvg) * 100 : null;
 
   return (
     <section className="mb-8">
@@ -115,8 +114,8 @@ export default function MembershipAnalytics({ data, allBills, salesBills, range,
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           <Card label="Member discounts given" value={inr(m.discountTotal)} tone="green" sub={`${m.discountBills} bill${m.discountBills === 1 ? "" : "s"} · ${per}`} />
           <Card label="Sales from members" value={inr(m.memberSales)} sub={`${m.memberBillCount} bill${m.memberBillCount === 1 ? "" : "s"} · ${per}`} />
-          <Card label="Avg bill · members" value={inr(m.memberAvg)} tone="green" sub={lift === null ? per : `${lift >= 0 ? "+" : ""}${pct(lift)} vs non-members`} />
-          <Card label="Avg bill · non-members" value={inr(m.otherAvg)} sub={`${m.otherBillCount} bill${m.otherBillCount === 1 ? "" : "s"} · ${per}`} />
+          <Card label="Avg bill · members" value={inr(m.memberAvg)} tone="green" sub={`per member bill · ${per}`} />
+          <Card label="Biggest member bill" value={inr(m.memberMax)} sub={`single bill · ${per}`} />
         </div>
       </div>
 
