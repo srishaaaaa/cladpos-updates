@@ -102,6 +102,12 @@ export function OrderDetailsModal({ order, total, inclusiveRate = 0, onClose }: 
             {payment && field('Payment', payment)}
             {field('Status', <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{done ? 'Completed' : 'Pending'}</span>)}
           </div>
+          {order.remarks?.trim() && (
+            <div className="mt-4 rounded-lg border border-black/10 bg-[#FAFAFA] px-3 py-2">
+              <p className="text-[9px] font-black uppercase tracking-wider text-gray-500">Remarks</p>
+              <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] font-semibold text-black">{order.remarks.trim()}</p>
+            </div>
+          )}
 
           <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Order Items</p>
           <div className="divide-y divide-black/5">

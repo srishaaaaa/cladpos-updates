@@ -29,6 +29,7 @@ export const thermalFromInvoice = (p: InvoiceProps) => ({
   membershipFee: p.membershipFee,
   loyalty: p.loyalty,
   member: p.member,
+  remarks: p.remarks,
   total: p.total,
 })
 
@@ -55,6 +56,7 @@ export const invoicePropsFromRow = (row: Record<string, unknown>): InvoiceProps 
     customerName: String(row.customer_name || ''),
     phone: String(row.phone || ''),
     address: String(row.address || ''),
+    remarks: row.remarks ? String(row.remarks) : undefined,
     items,
     subtotal,
     shipping: n(row.delivery_charge),

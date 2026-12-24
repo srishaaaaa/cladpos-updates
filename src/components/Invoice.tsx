@@ -52,6 +52,8 @@ export interface InvoiceProps {
   /** membership on this bill: member id and plan, member discount, offer */
   member?: MemberReceipt | null
   couponCode?: string
+  /** remarks typed on the bill */
+  remarks?: string
   total: number
   status?: string
   userId?: string
@@ -60,6 +62,7 @@ export interface InvoiceProps {
 }
 
 export const Invoice: React.FC<InvoiceProps> = ({
+  remarks,
   title,
   payRows,
   invoiceNo,
@@ -225,6 +228,12 @@ export const Invoice: React.FC<InvoiceProps> = ({
               {([['Previous balance', loyalty.summary.prev], ['Earned on this bill', loyalty.summary.earned], ['Used on this bill', loyalty.summary.used], ['Balance now', loyalty.summary.balance]] as const).map(([k, v]) => (
                 <div key={k} className="flex justify-between text-[11px]"><span className="text-zinc-600">{k}</span><span className="font-bold">{v} pts</span></div>
               ))}
+            </div>
+          )}
+          {remarks?.trim() && (
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2">
+              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-0.5">Remarks</div>
+              <p className="whitespace-pre-wrap break-words text-[12px] text-slate-800">{remarks.trim()}</p>
             </div>
           )}
           <div className="text-[11px] text-slate-500 leading-relaxed pt-2 space-y-0.5 border-t border-zinc-100">

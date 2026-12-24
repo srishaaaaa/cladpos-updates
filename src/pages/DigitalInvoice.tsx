@@ -93,6 +93,7 @@ function transformAdvanceOrderToInvoice(adv: any) {
     customer_name: adv.customer_name || 'Valued Customer',
     phone: adv.phone || '',
     address: adv.address || '',
+    remarks: adv.remarks || '',
     items,
     subtotal: adv.total_amount || 0,
     shipping: 0,

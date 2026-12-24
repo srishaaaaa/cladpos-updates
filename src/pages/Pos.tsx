@@ -105,6 +105,7 @@ type InvoiceSnap = {
   gstOn?: boolean
   gstPercent?: number
   gstIncludedAmount?: number
+  remarks?: string
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -187,8 +188,8 @@ export default function Pos(props: PosProps = {}) {
   const [suggestField, setSuggestField] = useState<'name' | 'phone' | null>(null)
   const [suggestions, setSuggestions] = useState<CustomerSuggestion[]>([])
   const suggestTimer = useRef<number | null>(null)
-  // remarks and reference number are no longer asked for on the bill
-  const remarks = ''
+  // remarks are typed on the bill and printed on the invoice (reference number is not asked for)
+  const [remarks, setRemarks] = useState('')
   const referenceNumber = ''
   const [billingDate, setBillingDate] = useState('') // '' = use current date/time
   const [paymentType, setPaymentType] = useState<PaymentMode>('cash')
@@ -1052,6 +1053,7 @@ export default function Pos(props: PosProps = {}) {
     setError('')
     setShipping('0')
     setBillingDate('')
+    setRemarks('')
     setBillGstEnabled(shopPrefs.gstDefault)
     setTaxMode(shopPrefs.taxMode)
     setGstInput(String(shopPrefs.gstRate || ''))
@@ -1175,7 +1177,7 @@ export default function Pos(props: PosProps = {}) {
         category: Array.from(new Set(items.map(item => item.category).filter(Boolean))).join(', '),
         description: items.map(item => `${item.qty}× ${item.name}${item.note ? ` — ${item.note}` : ''}`).join('\n'),
         totalAmount: total, depositAmount, expectedDeliveryDate: depositForm.expectedDeliveryDate,
-        remarks: depositForm.remarks, referenceNumber: depositForm.referenceNumber, paymentMethod: depositForm.paymentMethod, createdByName: role || 'Staff',
+        remarks: remarks.trim() || depositForm.remarks, referenceNumber: depositForm.referenceNumber, paymentMethod: depositForm.paymentMethod, createdByName: role || 'Staff',
         products: productsSnapshot,
       })
       setDepositCreated(created)
@@ -1365,6 +1367,7 @@ export default function Pos(props: PosProps = {}) {
         gstOn: billGstEnabled && (totalGst > 0 || gstIncluded > 0),
         gstPercent: gstType === 'percent' ? Math.max(0, Number(gstInput) || 0) : 0,
         gstIncludedAmount: gstIncluded,
+        remarks: remarks.trim() || undefined,
       }
       // remember the birthday for the Birthdays tab (does nothing if it was left blank)
       const [bYear, bMonth, bDay] = birthday.split('-').map(Number)
@@ -1450,6 +1453,7 @@ export default function Pos(props: PosProps = {}) {
     membershipFee: inv.membershipFee,
     loyalty: inv.loyalty,
     member: inv.member,
+    remarks: inv.remarks,
     total: inv.total,
   })
 
@@ -1590,6 +1594,13 @@ export default function Pos(props: PosProps = {}) {
             </div>
           )}
 
+          {invoice.remarks && (
+            <div className="bg-white rounded-xl px-4 py-3 sm:px-5 border border-black/10 shadow-sm">
+              <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Remarks</div>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold text-black">{invoice.remarks}</p>
+            </div>
+          )}
+
           {/* Items summary */}
           <div className="bg-white rounded-xl p-4 sm:p-5 border border-black/10 shadow-sm space-y-3">
             <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2">{l('Items Sold', 'விற்ற பொருட்கள்')}</div>
@@ -1626,6 +1637,7 @@ export default function Pos(props: PosProps = {}) {
             loyalty={invoice.loyalty}
             member={invoice.member}
             couponCode={invoice.couponCode}
+            remarks={invoice.remarks}
           />
         </div>
       </div>
@@ -1765,6 +1777,19 @@ export default function Pos(props: PosProps = {}) {
                   style={{ maxWidth: '100%', boxSizing: 'border-box' }}
                 />
                 <p className="mt-1 text-[10px] text-gray-400 font-medium">Leave blank to use today's date &amp; time</p>
+              </div>
+              <div className="min-w-0 md:col-span-2">
+                <label htmlFor="pos-remarks" className="block text-[10px] font-bold text-black uppercase tracking-[0.15em] mb-2">Remarks (optional)</label>
+                <textarea
+                  id="pos-remarks"
+                  value={remarks}
+                  onChange={e => setRemarks(e.target.value)}
+                  rows={2}
+                  maxLength={300}
+                  placeholder="Notes for this bill: alteration details, delivery note…"
+                  className="block w-full min-w-0 max-w-full box-border h-11 min-h-11 resize-y px-4 py-2.5 bg-white border border-black/10 rounded-lg shadow-sm focus:outline-none focus:border-accent text-sm font-semibold text-black placeholder:text-gray-400 placeholder:font-normal"
+                />
+                <p className="mt-1 text-[10px] text-gray-400 font-medium">Printed on the invoice and kept with the bill</p>
               </div>
             </div>
               <MembershipBillingBox

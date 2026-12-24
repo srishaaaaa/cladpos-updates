@@ -218,10 +218,8 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         ? Math.round(paymentOrder.remaining_balance * (manualDiscountNum / 100) * 100) / 100
         : manualDiscountNum
       const finalAmount = Math.max(0, paymentOrder.remaining_balance - couponDiscount - manualDisc)
-      const parts = [paymentForm.remarks]
-      if (appliedCoupon) parts.push(`Coupon: ${appliedCoupon.code} (-${appliedCoupon.percentage}%) = -INR ${couponDiscount.toFixed(2)}`)
-      if (manualDisc > 0) parts.push(`Manual Discount: ${manualDiscountType === '%' ? manualDiscountNum + '%' : '₹' + manualDiscountNum.toFixed(2)} = -INR ${manualDisc.toFixed(2)}`)
-      const remarksWithCoupon = parts.filter(Boolean).join(' | ')
+      // only notes typed by staff go to the order (the coupon and discount are saved on the bill itself)
+      const remarksWithCoupon = (paymentForm.remarks || '').trim()
       const result = await completeAdvanceOrder(
         paymentOrder.id, 
         paymentForm.method, 
@@ -231,8 +229,12 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         manualDisc,
         remarksWithCoupon
       )
-      if (paymentForm.method === 'upi' && result.order_id && isSupabaseConfigured) {
-        await supabase.from('orders').update({ upi_channel: upiVia }).eq('id', result.order_id)
+      if (result.order_id && isSupabaseConfigured) {
+        // the final bill carries the order's remarks (and how a UPI payment came through)
+        const patch: Record<string, unknown> = {}
+        if (paymentOrder.remarks?.trim()) patch.remarks = paymentOrder.remarks.trim()
+        if (paymentForm.method === 'upi') patch.upi_channel = upiVia
+        if (Object.keys(patch).length) await supabase.from('orders').update(patch).eq('id', result.order_id)
       }
       const completed: AdvanceOrder = { ...paymentOrder, status: 'completed', remaining_balance: finalAmount, completed_at: result.completed_at, completed_order_id: result.order_id, invoice_number: result.invoice_no, final_payment_method: paymentForm.method }
       setOrders(rows => rows.map(row => row.id === completed.id ? completed : row)); onOrderCompleted?.(completed); setPaymentOrder(null); setPaymentForm({ method: 'cash', remarks: '' }); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); setManualDiscount(''); setManualDiscountType('rm'); setNotice(`${result.invoice_no} generated once. The full ${formatCurrency(completed.total_amount)} is now recognized as revenue.`)
@@ -508,6 +510,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             {form.paymentMethod === 'upi' && <div className="md:col-span-2"><UpiCollect amount={Number(form.depositAmount) || 0} name={form.customerName} phone={form.phone} heading="Collect the deposit," /></div>}
             <Field label="Due Date *"><input required type="date" className={inputClass} value={form.expectedDeliveryDate} onChange={e=>setForm({...form,expectedDeliveryDate:e.target.value})}/></Field>
             <Field label="Order Status"><select disabled className={inputClass} value="pending_deposit"><option value="pending_deposit">Pending Deposit</option></select></Field>
+            <div className="md:col-span-2"><Field label="Remarks"><textarea maxLength={300} className={inputClass} value={form.remarks} onChange={e=>setForm({...form,remarks:e.target.value})} placeholder="Notes printed on the receipt and the final bill (optional)"/></Field></div>
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={()=>setCreateOpen(false)} className="rounded-xl border px-5 py-2.5 font-bold cursor-pointer hover:bg-gray-50 transition">Cancel</button>
@@ -686,6 +689,12 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                 </div>
               ))}
             </div>
+            {selected.remarks?.trim() && (
+              <div className="mt-4 rounded-lg border border-black/10 bg-[#FAFAFA] px-3 py-2">
+                <p className="text-[9px] font-black uppercase tracking-wider text-gray-500">Remarks</p>
+                <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] font-semibold text-black">{selected.remarks.trim()}</p>
+              </div>
+            )}
 
             <p className="mt-5 border-b border-black/10 pb-2 text-[10px] font-black uppercase tracking-[0.15em] text-black">Order Items</p>
             <div className="flex items-center justify-between gap-3 py-2">

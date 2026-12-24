@@ -34,6 +34,7 @@ export interface ThermalReceiptData {
   membershipFee?: number
   loyalty?: LoyaltyReceipt | null
   member?: MemberReceipt | null
+  remarks?: string
   total: number
   storeName?: string
   storePhone?: string
@@ -193,6 +194,7 @@ export function printThermalReceipt(data: ThermalReceiptData, width: 58 | 80 = 8
     ${data.shipping > 0 ? row('Delivery', formatCurrency(data.shipping)) : ''}
     ${dbl}${row(tax ? tax.totalLabel : 'TOTAL', formatCurrency(data.total), 'big')}${dbl}
     ${payments}
+    ${data.remarks?.trim() ? `${dash}<p>Remarks: ${esc(data.remarks.trim())}</p>` : ''}
     ${summary ? `${dash}<p>LOYALTY POINTS</p><p>Previous: ${summary.prev} · Earned: ${summary.earned}</p><p>Used: ${summary.used} · Balance: ${summary.balance}</p>` : ''}
     ${footer()}
   `

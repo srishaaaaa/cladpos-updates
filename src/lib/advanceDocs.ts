@@ -52,6 +52,7 @@ export async function loadAdvanceInvoice(order: AdvanceOrder): Promise<InvoicePr
     customerName: order.customer_name,
     phone: order.phone,
     address: order.address,
+    remarks: order.remarks || undefined,
     items: itemsOf(order),
     subtotal: order.total_amount,
     total: order.total_amount,

@@ -26,6 +26,7 @@ export type InvoicePdfData = {
   member?: MemberReceipt | null
   couponCode?: string | null
   paymentMode?: string
+  remarks?: string | null
 }
 
 // jsPDF's built-in Helvetica font does not include the ₹ Unicode glyph (U+20B9).
@@ -177,6 +178,15 @@ export function createInvoicePdf(data: InvoicePdfData): Blob {
       ly += 4.2
       text(k, left, ly, 8, muted)
       text(`${v} pts`, left + 92, ly, 8, ink, false, 'right')
+    }
+  }
+  const remarks = (data.remarks || '').trim()
+  if (remarks) {
+    ly += 7
+    text('Remarks:', left, ly, 8, ink, true)
+    for (const lineText of (doc.splitTextToSize(remarks, 92) as string[]).slice(0, 4)) {
+      ly += 4
+      text(lineText, left, ly, 8, ink)
     }
   }
   ly += 7

@@ -86,8 +86,8 @@ export const EditOrderModal: React.FC<{
   const initialMode = toMode(order.payment_mode)
   const [mode, setMode] = useState<PaymentMode | 'keep'>(initialMode)
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
-  // kept as they were: remarks and reference number are no longer edited here
-  const remarks = order.remarks || ''
+  // remarks are edited here; the reference number is kept as it was
+  const [remarks, setRemarks] = useState(order.remarks || '')
   const reference = order.reference_number || ''
   const [upiVia, setUpiVia] = useState('counter_qr')
   const [search, setSearch] = useState('')
@@ -280,6 +280,7 @@ export const EditOrderModal: React.FC<{
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div><label className={labelCls}>Customer name</label><input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label className={labelCls}>Mobile number</label><input className={fieldCls} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></div>
+          <div className="sm:col-span-2"><label className={labelCls}>Remarks</label><textarea rows={2} maxLength={300} className={`${fieldCls} h-auto min-h-10 resize-y py-2`} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Notes printed on the invoice (optional)" /></div>
         </div>
       </Section>
 

@@ -1306,6 +1306,7 @@ export default function Dashboard() {
       gstAmount: order.total_gst,
       gstInclusiveRate: inclusiveRates[order.id],
       paymentMode: orderPaymentLabel(order.payment_mode, order.split_details),
+      remarks: order.remarks,
       total: order.total,
     })
     const url = URL.createObjectURL(file)
