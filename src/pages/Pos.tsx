@@ -1,5 +1,6 @@
 import type { MemberReceipt } from '../lib/memberReceipt'
 import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, Trash2, Plus, Receipt, Printer, RefreshCw, ShoppingBag, MessageCircle, // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -230,6 +231,9 @@ export default function Pos(props: PosProps = {}) {
   const [cashReceived, setCashReceived] = useState<string>('')
   const [mobilePanelView, setMobilePanelView] = useState<'catalogue' | 'bill'>('catalogue')
   const [ordermode, setOrdermode] = useState<'online' | 'offline'>('offline')
+  // The dashboard's top bar has a slot for the Offline / Online switch (Mr. Black layout).
+  const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setTopbarSlot(document.getElementById('admin-topbar-slot')) }, [])
   const [variantPickerProduct, setVariantPickerProduct] = useState<Product | null>(null)
   const [availableVariants, setAvailableVariants] = useState<ProductVariant[]>([])
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null)
@@ -1644,10 +1648,31 @@ export default function Pos(props: PosProps = {}) {
     )
   }
 
+  // Offline / Online switch: in the dashboard's top bar on big screens (like Mr. Black), in this header otherwise.
+  const orderModeToggle = (extra: string) => (
+    <div className={`flex items-center justify-center bg-white/60 border border-black/10 rounded-full p-1 shadow-sm ${extra}`}>
+      <button
+        type="button"
+        onClick={() => setOrdermode('offline')}
+        className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[34px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'offline' ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}
+      >
+        <span className="w-2 h-2 rounded-full bg-white" /> Offline (POS)
+      </button>
+      <button
+        type="button"
+        onClick={() => setOrdermode('online')}
+        className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[34px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'online' ? 'bg-[#00A86B] text-white shadow-sm' : 'text-black'}`}
+      >
+        <span className="w-2 h-2 rounded-full bg-[#00A86B]" /> Online Order
+      </button>
+    </div>
+  )
+
   // ══ MAIN POS SCREEN ══════════════════════════════════════════════════
   return (
     <>
     {invoiceView}
+    {topbarSlot && createPortal(orderModeToggle(''), topbarSlot)}
     <div data-embedded={embeddedMode} data-panel={mobilePanelView} className="flex flex-col h-full bg-white print:hidden overflow-y-auto overflow-x-hidden hide-scrollbar">
       {/* Header */}
       <div className="py-2 shrink-0 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between mx-3 sm:mx-4 md:mx-6 border-b border-black/10 mb-6">
@@ -1661,22 +1686,7 @@ export default function Pos(props: PosProps = {}) {
 
         {/* Online/Offline Toggle & Logout */}
         <div className="flex gap-2 w-full min-[480px]:w-auto">
-          <div className="flex items-center justify-center bg-white/60 border border-black/10 rounded-full p-1 shadow-sm flex-1 min-[480px]:flex-none">
-            <button
-              type="button"
-              onClick={() => setOrdermode('offline')}
-              className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[38px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'offline' ? 'bg-accent-dark text-white shadow-sm' : 'text-black'}`}
-            >
-              <span className="w-2 h-2 rounded-full bg-white" /> Offline (POS)
-            </button>
-            <button
-              type="button"
-              onClick={() => setOrdermode('online')}
-              className={`flex items-center justify-center gap-2 px-4 py-1.5 min-h-[38px] rounded-full text-[10px] font-bold tracking-wider transition-all uppercase cursor-pointer ${ordermode === 'online' ? 'bg-[#00A86B] text-white shadow-sm' : 'text-black'}`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#00A86B]" /> Online Order
-            </button>
-          </div>
+          {orderModeToggle(`flex-1 min-[480px]:flex-none ${topbarSlot ? 'lg:hidden' : ''}`)}
           {!embeddedMode && (
             <>
               <button

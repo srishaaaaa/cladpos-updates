@@ -2079,8 +2079,10 @@ export default function Dashboard() {
       <main className="flex-grow flex flex-col overflow-hidden bg-white">
         <div className="flex-1 flex flex-col px-3 pt-3 pb-8 sm:px-8 lg:px-12 overflow-x-hidden overflow-y-auto">
         {/* top header: the shop name, on every screen */}
-        <header className="mb-6 hidden border-b border-black/10 py-4 lg:block">
+        <header className="mb-6 hidden items-center justify-between gap-4 border-b border-black/10 py-4 lg:flex">
           <h1 className="text-lg font-black uppercase tracking-tight text-black">{BRAND_EN}</h1>
+          {/* Billing puts its Offline / Online switch here (same place as Mr. Black) */}
+          <div id="admin-topbar-slot" className="flex items-center" />
         </header>
 
         {/* ΓöÇΓöÇ ANALYTICS TAB ΓöÇΓöÇ */}
