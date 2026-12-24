@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { Trash2, Receipt, RefreshCw, Pencil, Coins, Tag, List, Search, Wallet } from 'lucide-react'
+import { Trash2, Receipt, RefreshCw, Pencil, Coins, Tag, List, Search, Wallet, Banknote } from 'lucide-react'
 import {
   expenseService,
   type ExpenseCategory,
   type ExpenseRecord,
 } from '../../services/expenseService'
 import { buildXlsx } from '../../lib/xlsx'
-import { RecordExpenseModal } from './RecordExpenseModal'
+import { RecordExpenseModal, splitExpenseText } from './RecordExpenseModal'
 import { ExpenseCategoriesView } from './ExpenseCategoriesView'
 import { ALL_TIME, PeriodBar, rangeFor, type PeriodState } from '../membership/filterBar'
 
@@ -240,10 +240,13 @@ export const ExpensesView: React.FC = () => {
                       Date
                     </th>
                     <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600">
+                      Expense
+                    </th>
+                    <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600">
                       Category
                     </th>
                     <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600">
-                      Description
+                      Paid via
                     </th>
                     <th className="px-5 py-3.5 text-[11px] font-bold text-gray-600 text-right">
                       Amount (₹)
@@ -256,7 +259,7 @@ export const ExpensesView: React.FC = () => {
                 <tbody className="divide-y divide-gray-100 text-xs">
                   {loading ? (
                     <tr>
-                      <td colSpan={5} className="px-5 py-10 text-center text-gray-400 font-bold">
+                      <td colSpan={6} className="px-5 py-10 text-center text-gray-400 font-bold">
                         <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-accent" />
                         Loading expenses...
                       </td>
@@ -265,18 +268,33 @@ export const ExpensesView: React.FC = () => {
                     filteredExpenses.map((exp) => (
                       <tr key={exp.id} className="hover:bg-gray-50/70 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-gray-900 whitespace-nowrap">
-                          {exp.expense_date}
+                          {new Date(`${exp.expense_date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </td>
+                        <td className="px-5 py-3.5 max-w-[280px]">
+                          {(() => {
+                            const { title, notes } = splitExpenseText(exp.description)
+                            return (
+                              <>
+                                <p className="truncate text-sm font-bold text-black">{title || exp.category_name}</p>
+                                {notes && <p className="mt-0.5 truncate text-[10px] font-semibold text-black/50">{notes}</p>}
+                              </>
+                            )
+                          })()}
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-[#0A0A0A] border border-black/10">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/5 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black">
+                            <Tag size={10} />
                             {exp.category_name}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5 text-gray-700 max-w-[280px] truncate">
-                          {exp.description || '—'}
+                        <td className="px-5 py-3.5">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-black/70">
+                            <Banknote size={12} />
+                            {String(exp.payment_mode || 'cash').replace('_transfer', '').toUpperCase()}
+                          </span>
                         </td>
-                        <td className="px-5 py-3.5 text-right font-black text-sm text-[#0A0A0A] whitespace-nowrap">
-                          {formatCurrencyValue(exp.amount)}
+                        <td className="px-5 py-3.5 text-right font-black text-sm text-[#B91C1C] whitespace-nowrap">
+                          − {formatCurrencyValue(exp.amount)}
                         </td>
                         <td className="px-5 py-3.5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">

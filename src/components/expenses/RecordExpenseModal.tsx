@@ -5,6 +5,21 @@ import { expenseService, type ExpenseCategory, type ExpenseRecord } from '../../
 import { useVisualViewportHeight } from '../../hooks/useVisualViewportHeight'
 import { lockScroll, unlockScroll } from '../../lib/scrollLock'
 
+/** Payment modes offered for an expense (same list as Mr. Black). */
+export const EXPENSE_PAYMENT_MODES = ['CASH', 'UPI', 'CARD', 'BANK', 'OTHER'] as const
+
+/** An expense keeps "What for?" on the first line of its description and the notes after it. */
+export function splitExpenseText(description?: string | null): { title: string; notes: string } {
+  const text = (description || '').trim()
+  const i = text.indexOf('\n')
+  return i < 0 ? { title: text, notes: '' } : { title: text.slice(0, i).trim(), notes: text.slice(i + 1).trim() }
+}
+const joinExpenseText = (title: string, notes: string) => [title.trim(), notes.trim()].filter(Boolean).join('\n')
+const modeOf = (m?: string | null) => {
+  const u = String(m || 'cash').toUpperCase()
+  return u === 'BANK_TRANSFER' ? 'BANK' : (EXPENSE_PAYMENT_MODES as readonly string[]).includes(u) ? u : 'OTHER'
+}
+
 interface RecordExpenseModalProps {
   isOpen: boolean
   onClose: () => void
@@ -28,7 +43,9 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
   const [expenseDate, setExpenseDate] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [categoryId, setCategoryId] = useState<number | string>(() => categories[0]?.id || '')
   const [amount, setAmount] = useState('')
+  const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [paymentMode, setPaymentMode] = useState<string>('CASH')
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -39,12 +56,17 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         setExpenseDate(expenseToEdit.expense_date)
         setCategoryId(expenseToEdit.category_id || (categories[0]?.id || ''))
         setAmount(String(expenseToEdit.amount))
-        setDescription(expenseToEdit.description || '')
+        const parts = splitExpenseText(expenseToEdit.description)
+        setTitle(parts.title)
+        setDescription(parts.notes)
+        setPaymentMode(modeOf(expenseToEdit.payment_mode))
       } else {
         setExpenseDate(new Date().toLocaleDateString('en-CA'))
         setCategoryId(categories[0]?.id || '')
         setAmount('')
+        setTitle('')
         setDescription('')
+        setPaymentMode('CASH')
       }
       setErrorMsg('')
     }
@@ -99,7 +121,8 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
           category_id: selectedCategory ? selectedCategory.id : null,
           category_name: categoryName,
           amount: numAmount,
-          description: description.trim(),
+          description: joinExpenseText(title, description),
+          payment_mode: paymentMode,
         })
         onSuccess(updated)
       } else {
@@ -108,15 +131,17 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
           category_id: selectedCategory ? selectedCategory.id : null,
           category_name: categoryName,
           amount: numAmount,
-          description: description.trim(),
-          payment_mode: 'cash',
+          description: joinExpenseText(title, description),
+          payment_mode: paymentMode,
           recorded_by_name: 'Admin',
         })
         onSuccess(created)
       }
       if (inline) {
         setAmount('')
+        setTitle('')
         setDescription('')
+        setPaymentMode('CASH')
       }
       onClose()
     } catch (err: unknown) {
@@ -138,6 +163,10 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         </h3>
         <form onSubmit={handleSubmit} className="space-y-3">
           {errorMsg && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">{errorMsg}</p>}
+          <label className="block">
+            <span className={label}>What for?</span>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. October shop rent" className={field} />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className={label}>Amount (₹)</span>
@@ -162,6 +191,12 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
               {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
             </select>
           </div>
+          <label className="block">
+            <span className={label}>Paid via</span>
+            <select aria-label="Paid via" value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)} className={`${field} cursor-pointer`}>
+              {EXPENSE_PAYMENT_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
           <label className="block">
             <span className={label}>Notes (optional)</span>
             <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Reference / supplier / bill no." className={field} />
@@ -217,6 +252,13 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
               <span>{errorMsg}</span>
             </div>
           )}
+
+          {/* What for? */}
+          <div>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">What for?</label>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. October shop rent"
+              className="w-full h-10 px-3 rounded-xl border border-black/10 bg-[#FCFCFC] text-xs font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:border-accent focus:bg-white transition-all" />
+          </div>
 
           {/* Date Picker */}
           <div>
@@ -275,10 +317,19 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
             </div>
           </div>
 
-          {/* Description */}
+          {/* Paid via */}
+          <div>
+            <label className="block text-[11px] font-bold text-gray-700 mb-1">Paid via</label>
+            <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-black/10 bg-[#FCFCFC] text-xs font-semibold text-gray-900 outline-none focus:border-accent focus:bg-white cursor-pointer transition-all">
+              {EXPENSE_PAYMENT_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </div>
+
+          {/* Notes */}
           <div>
             <label className="block text-[11px] font-bold text-gray-700 mb-1">
-              Description / Notes
+              Notes (optional)
             </label>
             <textarea
               rows={3}

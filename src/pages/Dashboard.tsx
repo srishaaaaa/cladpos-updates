@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef, type FormEvent } from 'react'
 import {
-  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus, Repeat, Pencil } from 'lucide-react'
+  BarChart2, Trash2, Edit2, List, ShoppingCart, LayoutDashboard, Box, AlertCircle, ArrowUp, ArrowDown, Power, Download, TrendingUp, TrendingDown, Package, Search, RefreshCw, ShieldCheck, ShieldOff, Trophy, MessageCircle, ChevronDown, Eye, FileText, Printer, MoreVertical, X, Layers, Receipt, SlidersHorizontal, Tag, Ticket, Percent, CheckCircle2, Info, Sparkles, Gift, Image as ImageIcon, RotateCcw, IdCard, Star, Lock, Plus, Repeat, Pencil, Clock, History, Boxes, Wallet, Settings, LogOut } from 'lucide-react'
 
 // Custom Malaysian Ringgit icon — replaces the generic dollar-sign icon
 const couponInputCls = 'w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/15 placeholder:font-medium placeholder:text-gray-400'
@@ -1944,25 +1944,25 @@ export default function Dashboard() {
 
   const navItems: Array<{ id: TabKey; icon: React.ReactNode; label: string }> = role === 'staff'
     ? [
-        { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
-        { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
-        { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
-        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory' },
-        { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
-        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
+        { id: 'billing',        icon: <Receipt size={20} />, label: 'Billing Panel' },
+        { id: 'advance_orders', icon: <Clock size={20} />,     label: 'Advance Orders' },
+        { id: 'history',        icon: <History size={20} />,      label: 'Order History' },
+        { id: 'inventory',      icon: <Boxes size={20} />,        label: 'Inventory' },
+        { id: 'loyalty',        icon: <Star size={20} />,         label: 'Loyalty' },
+        { id: 'membership',     icon: <IdCard size={20} />,       label: 'Membership' },
       ]
     : [
-        { id: 'billing',        icon: <ShoppingCart size={18} />, label: 'Billing Panel' },
-        { id: 'advance_orders', icon: <FileText size={18} />,     label: 'Advance Orders' },
-        { id: 'history',        icon: <List size={18} />,         label: 'Order History' },
-        { id: 'pos_analytics',  icon: <BarChart2 size={18} />,    label: 'Analytics Dashboard' },
-        { id: 'inventory',      icon: <Layers size={18} />,       label: 'Inventory & Barcodes' },
-        { id: 'expenses',       icon: <Receipt size={18} />,      label: 'Expenses' },
-        { id: 'coupons',        icon: <Box size={18} />,          label: 'Coupons' },
-        { id: 'birthdays',      icon: <Gift size={18} />,         label: 'Birthdays' },
-        { id: 'loyalty',        icon: <Star size={18} />,         label: 'Loyalty' },
-        { id: 'membership',     icon: <IdCard size={18} />,       label: 'Membership' },
-        { id: 'settings',       icon: <SlidersHorizontal size={18} />, label: 'Settings' },
+        { id: 'billing',        icon: <Receipt size={20} />, label: 'Billing Panel' },
+        { id: 'advance_orders', icon: <Clock size={20} />,     label: 'Advance Orders' },
+        { id: 'history',        icon: <History size={20} />,      label: 'Order History' },
+        { id: 'pos_analytics',  icon: <BarChart2 size={20} />,    label: 'Analytics Dashboard' },
+        { id: 'inventory',      icon: <Boxes size={20} />,        label: 'Inventory' },
+        { id: 'expenses',       icon: <Wallet size={20} />,       label: 'Expense Tracker' },
+        { id: 'coupons',        icon: <Tag size={20} />,          label: 'Coupons' },
+        { id: 'birthdays',      icon: <Gift size={20} />,         label: 'Birthdays' },
+        { id: 'loyalty',        icon: <Star size={20} />,         label: 'Loyalty' },
+        { id: 'membership',     icon: <IdCard size={20} />,       label: 'Membership' },
+        { id: 'settings',       icon: <Settings size={20} />, label: 'Settings' },
       ]
 
   return (
@@ -2037,7 +2037,7 @@ export default function Dashboard() {
               className={[
                 'shrink-0 flex flex-col lg:flex-row items-center justify-center lg:justify-start',
                 'gap-1 lg:gap-3.5',
-                'h-[46px] min-w-[56px] lg:min-w-0 lg:w-full lg:h-[42px]',
+                'h-[46px] min-w-[56px] lg:min-w-0 lg:w-full lg:h-11',
                 sidebarCollapsed ? 'lg:w-[42px] lg:justify-center mx-auto' : 'lg:px-3.5',
                 'px-1 py-1 lg:py-0',
                 'rounded-xl font-bold text-[10px] lg:text-xs lg:uppercase lg:tracking-wider transition-colors overflow-hidden cursor-pointer',
@@ -2064,7 +2064,7 @@ export default function Dashboard() {
             title="Log out"
             className={`w-full flex items-center gap-3 rounded-xl border border-white/20 bg-white/10 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-white/25 cursor-pointer ${sidebarCollapsed ? 'justify-center px-0' : 'px-4'}`}
           >
-            <Power size={18} className="shrink-0" />
+            <LogOut size={20} className="shrink-0" />
             {!sidebarCollapsed && <span>Log out</span>}
           </button>
           <div className={`flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/10 p-2.5 ${sidebarCollapsed ? 'justify-center' : ''}`}>
@@ -2077,7 +2077,7 @@ export default function Dashboard() {
 
       {/* Main */}
       <main className="flex-grow flex flex-col overflow-hidden bg-white">
-        <div className="flex-1 px-3 pt-3 pb-8 sm:px-8 lg:px-10 overflow-x-hidden overflow-y-auto">
+        <div className="flex-1 flex flex-col px-3 pt-3 pb-8 sm:px-8 lg:px-12 overflow-x-hidden overflow-y-auto">
         {/* top header: the shop name, on every screen */}
         <header className="mb-6 hidden border-b border-black/10 py-4 lg:block">
           <h1 className="text-lg font-black uppercase tracking-tight text-black">{BRAND_EN}</h1>
@@ -4400,10 +4400,22 @@ export default function Dashboard() {
         {tab === 'birthdays' && role !== 'staff' && (
           <BirthdayPanel />
         )}
-        </div>
-        {/* Footer */}
-        <div className="shrink-0 border-t border-black/5 bg-white/80 py-2 text-center text-[12px] font-semibold text-[#7A8A78] tracking-wide print:hidden">
-          Powered by Cenexa Systems © 2026
+
+        {/* Footer: copyright, credit and brand mark (same as Mr. Black) */}
+        <footer className="mt-auto w-full pt-6 pb-3 print:hidden">
+          <div className="flex flex-col items-center gap-2 border-t border-black/10 pt-5 text-[10px] font-bold uppercase tracking-wider text-black sm:flex-row sm:justify-between">
+            <p>© 2026 All rights reserved. {BRAND_EN}.</p>
+            <p>
+              Powered by{' '}
+              <a href="https://www.cenexasystems.com/" target="_blank" rel="noopener noreferrer" className="font-black text-accent-dark hover:underline">Cenexa Systems</a>{' '}
+              @2026
+            </p>
+            <p className="flex items-center gap-1.5 font-black italic text-black/50">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              {BRAND_EN}
+            </p>
+          </div>
+        </footer>
         </div>
       </main>
 
