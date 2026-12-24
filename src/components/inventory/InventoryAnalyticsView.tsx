@@ -8,6 +8,7 @@ import {
   Download,
   RefreshCw,
   Search,
+  Calendar,
 } from 'lucide-react'
 import {
   inventoryService,
@@ -150,60 +151,18 @@ export const InventoryAnalyticsView: React.FC = () => {
         <p className="mt-1 text-xs font-semibold text-black">Every change to stock — restocks, sales, returns, losses and counts — with before and after levels.</p>
       </div>
 
-      {/* Top Controls & Date Filters */}
-      <div className="bg-white border border-black/10 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Date Range Selector Pills */}
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-black/10 rounded-xl overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setRange('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-              range === 'all'
-                ? 'bg-accent-dark text-white shadow-xs'
-                : 'text-gray-600 hover:text-black'
-            }`}
-          >
-            All Time
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('today')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-              range === 'today'
-                ? 'bg-accent-dark text-white shadow-xs'
-                : 'text-gray-600 hover:text-black'
-            }`}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('week')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-              range === 'week'
-                ? 'bg-accent-dark text-white shadow-xs'
-                : 'text-gray-600 hover:text-black'
-            }`}
-          >
-            This Week
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('month')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-              range === 'month'
-                ? 'bg-accent-dark text-white shadow-xs'
-                : 'text-gray-600 hover:text-black'
-            }`}
-          >
-            This Month
-          </button>
-          <button
-            type="button"
-            onClick={() => setRange('custom')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${range === 'custom' ? 'bg-accent-dark text-white shadow-xs' : 'text-gray-600 hover:text-black'}`}
-          >
-            Custom Range
+      {/* RANGE + EXPORTS */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-black/10 bg-gray-50 p-1">
+          {([['all', 'All Time'], ['today', 'Today'], ['week', 'This Week'], ['month', 'This Month']] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setRange(k)}
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors cursor-pointer ${range === k ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-white'}`}>
+              {label}
+            </button>
+          ))}
+          <button type="button" onClick={() => setRange('custom')}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors cursor-pointer ${range === 'custom' ? 'bg-accent-dark text-white shadow-sm' : 'text-black hover:bg-white'}`}>
+            <Calendar size={13} /> Custom Range
           </button>
           {range === 'custom' && (
             <span className="flex items-center gap-1.5 px-1 whitespace-nowrap">
@@ -213,28 +172,14 @@ export const InventoryAnalyticsView: React.FC = () => {
             </span>
           )}
         </div>
-
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={loadAnalytics}
-            className="w-9 h-9 rounded-xl border border-black/10 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-            title="Refresh"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          <button type="button" onClick={loadAnalytics} disabled={loading} title="Refresh"
+            className="rounded-lg border border-black/10 bg-white p-2 text-black hover:bg-gray-50 disabled:opacity-50 cursor-pointer">
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
-
-          {/* Export Movements Ledger CSV */}
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={filteredMovements.length === 0}
-            className="px-3.5 py-2 rounded-xl bg-accent-dark border border-accent-dark text-white text-xs font-black hover:brightness-90 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
-            title="Export audit movements log"
-          >
-            <Download size={13} />
-            <span>Export Movements CSV</span>
+          <button type="button" onClick={exportCsv} disabled={filteredMovements.length === 0} title="Export the stock movements"
+            className="flex items-center gap-1.5 rounded-lg bg-accent-dark px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white hover:brightness-95 disabled:opacity-40 cursor-pointer">
+            <Download size={14} /> Movements CSV
           </button>
         </div>
       </div>

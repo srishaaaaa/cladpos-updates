@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Search, X } from "lucide-react";
 
 /* Small building blocks shared by the Loyalty screens. Cream cards, red accents — the app's theme. */
@@ -117,17 +117,32 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
+/** A short note at the bottom of the screen that hides itself. */
+export function Toast({ text, onDone }: { text: string; onDone: () => void }) {
+  useEffect(() => {
+    if (!text) return;
+    const t = setTimeout(onDone, 9000);
+    return () => clearTimeout(t);
+  }, [text, onDone]);
+  if (!text) return null;
+  return (
+    <div role="status" className="fixed bottom-5 left-1/2 z-[300] w-[min(92vw,460px)] -translate-x-1/2 rounded-xl bg-[#111111] px-4 py-3 text-[12.5px] font-semibold text-white shadow-2xl">
+      <div className="flex items-start gap-3"><span className="flex-1">{text}</span><button type="button" onClick={onDone} className="text-white/60 hover:text-white cursor-pointer" aria-label="Close">✕</button></div>
+    </div>
+  );
+}
+
 export function Modal({ title, onClose, children, footer, wide }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className={cx("flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#FDFCF7] shadow-[0_20px_60px_rgba(0,0,0,0.3)]", wide ? "max-w-3xl" : "max-w-md")}>
+      <div onClick={(e) => e.stopPropagation()} className={cx("flex max-h-[90vh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-black/10 bg-[#FDFCF7] shadow-[0_20px_60px_rgba(0,0,0,0.3)]", wide ? "max-w-3xl" : "max-w-md")}>
         <div className="flex items-center justify-between border-b border-black/10 px-5 py-4">
           <h3 className="text-base font-black text-black">{title}</h3>
           <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-black/5 cursor-pointer" aria-label="Close">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [-webkit-overflow-scrolling:touch]">{children}</div>
         {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/10 bg-[#F6F3E9] px-5 py-3">{footer}</div>}
       </div>
     </div>

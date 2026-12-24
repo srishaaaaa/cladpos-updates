@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Check, ChevronDown, Copy, MessageCircle, Plus, Trash2 } from "lucide-react";
-import type { MemberMessage, MessageKind, Overview } from "../../lib/membershipTypes";
+import type { Member, MemberMessage, MessageKind, Overview } from "../../lib/membershipTypes";
+import { cardSendNote, sendCardOnWhatsApp } from "../../lib/memberCardImage";
 import { KIND_LABEL, waLink } from "../../lib/membershipMessages";
 import { deleteMessagesAction, markMessageAction, markMessagesAction } from "../../services/membershipActions";
 import { unwrap } from "../../lib/actionResult";
@@ -65,9 +66,13 @@ export function useMessageFilters(messages: MemberMessage[], period: PeriodState
 }
 export type MessageFilters = ReturnType<typeof useMessageFilters>;
 
-export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
+export default function MembershipMessages({ f, admin, setData, onNewOffer, members = [], shop = "" }: {
   f: MessageFilters; admin: boolean; setData: React.Dispatch<React.SetStateAction<Overview>>; onNewOffer: () => void;
+  /** to attach the membership card to welcome / upgrade / renewal messages */
+  members?: Member[]; shop?: string;
 }) {
+  const [note, setNote] = useState("");
+  const hideNote = useCallback(() => setNote(""), []);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -85,9 +90,19 @@ export default function MembershipMessages({ f, admin, setData, onNewOffer }: {
 
   /** Opens the WhatsApp chat with the message, then records it as sent (or failed if the browser blocked it). */
   const send = async (m: MemberMessage) => {
-    const w = window.open(waLink(m.phone, m.text), "_blank", "noopener,noreferrer");
+    const member = (m.kind === "activation" || m.kind === "upgrade" || m.kind === "renewal") ? members.find((x) => x.id === m.memberId) : undefined;
+    let ok: boolean;
+    if (member) {
+      // welcome / upgrade / renewal: the card picture goes with the message
+      const r = await sendCardOnWhatsApp(member, shop, m.phone, m.text).catch(() => "blocked" as const);
+      setNote(cardSendNote(r));
+      if (r === "cancelled") return;
+      ok = r !== "blocked";
+    } else {
+      ok = !!window.open(waLink(m.phone, m.text), "_blank", "noopener,noreferrer");
+    }
     try {
-      replace([await unwrap(markMessageAction(m.id, w ? "sent" : "failed"))]);
+      replace([await unwrap(markMessageAction(m.id, ok ? "sent" : "failed"))]);
     } catch {
       /* the chat is open anyway; the status can be fixed on the next refresh */
     }

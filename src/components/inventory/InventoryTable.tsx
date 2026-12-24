@@ -232,6 +232,8 @@ export const InventoryTable: React.FC = () => {
               </button>
             ))}
           </div>
+          {/* the Movements view has its own controls; these belong to products */}
+          {activeTab === 'stock' && (<>
           <button type="button" onClick={exportExcel} disabled={filtered.length === 0}
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-accent-dark hover:bg-accent/10 transition-colors cursor-pointer disabled:opacity-40">
             <Download size={15} /> Export Excel
@@ -253,6 +255,7 @@ export const InventoryTable: React.FC = () => {
             className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-accent-dark bg-accent-dark px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-white hover:brightness-90 cursor-pointer">
             <Plus size={15} /> Add Product
           </button>
+          </>)}
         </div>
       </div>
 

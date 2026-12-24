@@ -1213,6 +1213,8 @@ export default function Dashboard() {
       total: edit.total,
       delivery_charge: edit.delivery_charge,
       manual_discount_amount: edit.manual_discount_amount,
+      coupon_code: edit.coupon_code,
+      discount_amount: edit.discount_amount,
       payment_mode: edit.payment_mode,
       remarks: edit.remarks || undefined,
       reference_number: edit.reference_number || undefined,
@@ -4081,11 +4083,11 @@ export default function Dashboard() {
                 <div>
                   <label className={couponLabelCls}>Coupon Image (optional)</label>
                   {couponImageUrl ? (
-                    <div className="overflow-hidden rounded-xl border border-black/10 bg-white">
-                      <div className="flex h-44 items-center justify-center bg-[#FAF7F2] p-2">
-                        <img src={couponImageUrl} alt="Coupon" className="max-h-full max-w-full rounded-lg object-contain shadow-sm" />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 border-t border-black/10 p-2">
+                    <div className="flex items-stretch gap-3 rounded-xl border border-black/10 bg-white p-2">
+                      <a href={couponImageUrl} target="_blank" rel="noreferrer" title="Open the image" className="shrink-0 overflow-hidden rounded-lg border border-black/10 bg-[#FAF7F2]">
+                        <img src={couponImageUrl} alt="Coupon" className="block h-28 w-auto max-w-[9rem] object-cover" />
+                      </a>
+                      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
                         <label className={`flex items-center justify-center gap-1.5 rounded-lg border border-black/10 py-2 text-[10px] font-black uppercase tracking-wider text-black hover:bg-black/5 ${couponImageBusy ? 'opacity-60' : 'cursor-pointer'}`}>
                           <ImageIcon size={13} className="text-accent-dark" /> {couponImageBusy ? 'Uploading…' : 'Change'}
                           <input type="file" accept="image/*" className="hidden" disabled={couponImageBusy} onChange={e => { void handleCouponImage(e.target.files?.[0]); e.target.value = '' }} />
@@ -4267,6 +4269,7 @@ export default function Dashboard() {
               address: editingOrder.address,
               items: getEditableItems(editingOrder),
               discount_amount: editingOrder.discount_amount,
+              coupon_code: editingOrder.coupon_code,
               manual_discount_amount: editingOrder.manual_discount_amount,
               delivery_charge: editingOrder.delivery_charge,
               total_gst: editingOrder.total_gst,

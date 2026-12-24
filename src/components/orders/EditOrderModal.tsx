@@ -7,6 +7,8 @@ import { splitDifference, type PaymentMode, type SplitAmounts } from '../../lib/
 import { AddItemCard, CancelButton, ErrorBanner, ItemRows, ModalFrame, Columns, BelowColumns, PaymentPicker, PrimaryButton, Section, SumRow, fieldCls, labelCls, type BillInfo, type BillTab } from './modalKit'
 import { updateOrderWithStock } from '../../services/orderEditService'
 import { supabase } from '../../lib/supabase'
+import { validateCoupon } from '../../services/couponService'
+import { Tag, X } from 'lucide-react'
 import { UpiCollect } from '../common/UpiCollect'
 
 export interface EditableOrder {
@@ -17,6 +19,8 @@ export interface EditableOrder {
   address: string
   items: Record<string, unknown>[]
   discount_amount: number
+  /** the coupon on the bill, if any */
+  coupon_code?: string
   manual_discount_amount: number
   delivery_charge: number
   total_gst: number
@@ -33,6 +37,8 @@ export interface SavedOrderEdit {
   total: number
   delivery_charge: number
   manual_discount_amount: number
+  coupon_code: string
+  discount_amount: number
   payment_mode: string
   remarks: string
   reference_number: string
@@ -97,7 +103,24 @@ export const EditOrderModal: React.FC<{
   }, [fetchProducts, fetchVariants])
 
   const subtotal = rows.reduce((sum, r) => sum + r.line_total, 0)
-  const total = Math.max(0, subtotal + num(delivery) + order.total_gst - order.discount_amount - num(manualDiscount))
+  // Coupon: the billed one stays as billed; a newly applied one is a % of the subtotal
+  const [coupon, setCoupon] = useState<{ code: string; pct: number | null; amount: number }>({ code: order.coupon_code || '', pct: null, amount: order.discount_amount || 0 })
+  const [couponInput, setCouponInput] = useState('')
+  const [couponError, setCouponError] = useState('')
+  const [couponBusy, setCouponBusy] = useState(false)
+  const couponDiscount = coupon.pct !== null ? Math.min(subtotal, Math.round(subtotal * coupon.pct) / 100) : coupon.amount
+  const applyCoupon = async () => {
+    const code = couponInput.trim()
+    if (!code) return setCouponError('Type a coupon code')
+    setCouponBusy(true)
+    setCouponError('')
+    const { data, error: err } = await validateCoupon(code, subtotal, normalizePhone(phone) || phone)
+    setCouponBusy(false)
+    if (err || !data) return setCouponError(err || 'Invalid coupon')
+    setCoupon({ code: data.code, pct: data.percentage, amount: data.discount })
+    setCouponInput('')
+  }
+  const total = Math.max(0, subtotal + num(delivery) + order.total_gst - couponDiscount - num(manualDiscount))
   const splitAmounts: SplitAmounts = { cash: num(splitInputs.cash), card: num(splitInputs.card), qr: num(splitInputs.qr) }
   const splitDiff = splitDifference(splitAmounts, total)
 
@@ -205,7 +228,24 @@ export const EditOrderModal: React.FC<{
     if (mode === 'qr' || (mode === 'split' && splitAmounts.qr > 0)) {
       await supabase.from('orders').update({ upi_channel: upiVia }).eq('id', order.id)
     }
+    // the coupon is stored on the bill after the main save
+    const couponChanged = coupon.code !== (order.coupon_code || '') || Math.abs(couponDiscount - (order.discount_amount || 0)) > 0.004
+    if (couponChanged) {
+      const { error: cErr } = await supabase.from('orders').update({
+        coupon_code: coupon.code || null,
+        discount_amount: couponDiscount,
+        ...(coupon.pct !== null ? { coupon_percentage: coupon.pct } : coupon.code ? {} : { coupon_percentage: 0 }),
+      }).eq('id', order.id)
+      if (cErr) return setError(`Bill saved, but the coupon could not be saved: ${cErr.message}`)
+      // a new coupon on this bill counts as one more use
+      if (coupon.code && coupon.code.toUpperCase() !== (order.coupon_code || '').toUpperCase()) {
+        const { data: c } = await supabase.from('coupons').select('id, usage_count').ilike('code', coupon.code).maybeSingle()
+        if (c) await supabase.from('coupons').update({ usage_count: Number(c.usage_count || 0) + 1 }).eq('id', c.id)
+      }
+    }
     onSaved({
+      coupon_code: coupon.code,
+      discount_amount: couponDiscount,
       customer_name: name.trim() || order.customer_name,
       phone: normalizedPhone || '',
       address: address.trim(),
@@ -266,6 +306,33 @@ export const EditOrderModal: React.FC<{
             <div><label className={labelCls}>Delivery charge (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="0" /></div>
             <div><label className={labelCls}>Extra discount (₹)</label><input type="number" min="0" className={`${fieldCls} text-right`} value={manualDiscount} onChange={(e) => setManualDiscount(e.target.value)} placeholder="0" /></div>
           </div>
+          <div className="mt-3">
+            <label className={labelCls}>Coupon</label>
+            {coupon.code ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                <span className="flex min-w-0 items-center gap-2 text-xs font-black text-emerald-800">
+                  <Tag size={13} className="shrink-0" />
+                  <span className="truncate">{coupon.code}{coupon.pct !== null ? ` · ${coupon.pct}% off` : ''}</span>
+                  <span className="shrink-0 font-bold">− {formatCurrency(couponDiscount)}</span>
+                </span>
+                <button type="button" onClick={() => setCoupon({ code: '', pct: null, amount: 0 })} title="Remove coupon"
+                  className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[10px] font-black uppercase tracking-wider text-red-600 hover:bg-red-50 cursor-pointer">
+                  <X size={12} /> Remove
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <input className={`${fieldCls} uppercase`} value={couponInput} placeholder="Enter coupon code"
+                  onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponError('') }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyCoupon() } }} />
+                <button type="button" onClick={() => void applyCoupon()} disabled={couponBusy || !couponInput.trim()}
+                  className="shrink-0 rounded-lg bg-accent-dark px-4 text-[11px] font-black uppercase tracking-wider text-white hover:brightness-90 disabled:opacity-40 cursor-pointer">
+                  {couponBusy ? 'Checking…' : 'Apply'}
+                </button>
+              </div>
+            )}
+            {couponError && <p className="mt-1 text-[11px] font-bold text-red-600">{couponError}</p>}
+          </div>
         </Section>
 
         <Section title="Payment">
@@ -285,7 +352,7 @@ export const EditOrderModal: React.FC<{
             <SumRow label="Subtotal" value={formatCurrency(subtotal)} />
             {num(delivery) > 0 && <SumRow label="Delivery" value={formatCurrency(num(delivery))} />}
             {order.total_gst > 0 && <SumRow label="GST" value={formatCurrency(order.total_gst)} />}
-            {order.discount_amount > 0 && <SumRow tone="good" label="Coupon discount (kept as billed)" value={`− ${formatCurrency(order.discount_amount)}`} />}
+            {couponDiscount > 0 && <SumRow tone="good" label={`Coupon${coupon.code ? ` (${coupon.code})` : ''}${coupon.pct === null ? ' · as billed' : ''}`} value={`− ${formatCurrency(couponDiscount)}`} />}
             {num(manualDiscount) > 0 && <SumRow tone="good" label="Extra discount" value={`− ${formatCurrency(num(manualDiscount))}`} />}
             <SumRow strong label="Bill total" value={formatCurrency(total)} />
             {Math.abs(total - bill.total) > 0.004 && (

@@ -1,11 +1,14 @@
 /* eslint-disable react-refresh/only-export-components, react-hooks/set-state-in-effect */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Download, IdCard, IndianRupee, MessageCircle, Pencil, Plus, Power, Printer, RefreshCw, Settings2, SlidersHorizontal, TrendingUp } from "lucide-react";
+import { AlertTriangle, Download, Eye, IdCard, IndianRupee, MessageCircle, Pencil, Plus, Power, Printer, RefreshCw, Settings2, SlidersHorizontal, TrendingUp } from "lucide-react";
 import {
   PAY_METHOD_LABEL, addMonths, billValue, customerStats, daysBetween, feesDue, fmtYmd, monthsLabel, prospects, rank, stateOf, todayIST,
   type Bill, type Eligibility, type Member, type MemberEvent, type MemberMessage, type MemberSettings, type MemberState, type Overview, type PaymentStatus, type Plan, type Source,
 } from "../../lib/membershipTypes";
 import { waLink } from "../../lib/membershipMessages";
+import { buildXlsx } from "../../lib/xlsx";
+import { invoicePropsFromRow, printInvoice } from "../../lib/invoicePrint";
+import { supabase } from "../../lib/supabase";
 import {
   markMessageAction, membershipOverviewAction, queueOfferAction, registerMemberAction, renewMemberAction, savePlanAction,
   saveMembershipSettingsAction, setMemberStatusAction, upgradeMemberAction, eligibilityMessageAction,
@@ -78,15 +81,45 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
   const spent = rows.reduce((n, b) => n + b.total, 0);
   const saved = rows.reduce((n, b) => n + b.discount, 0);
   const itemsText = (b: BillRow) => (b.items ?? []).map((i) => `${i.name} ×${i.qty}`).join(", ");
-  const excel = () =>
-    downloadCsv(`purchases-${m.memberNo || m.phone}`, [
-      ["Customer", m.name, "Phone", m.phone, "Member no.", m.memberNo || ""],
-      [],
-      ["Bill no.", "Date", "Time", "Items", "Qty", "Subtotal", "Discount", "Total", "Payment"],
-      ...rows.map((b) => [b.id, fmtYmd(b.date.slice(0, 10)), billTime(b.date), itemsText(b), (b.items ?? []).reduce((n, i) => n + i.qty, 0), b.subtotal, b.discount, b.total, b.payment ?? ""]),
-      [],
-      ["Total", "", "", "", "", "", saved, spent, ""],
-    ]);
+  const excel = () => {
+    const money = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+    const blob = buildXlsx({
+      sheetName: `Purchases ${m.memberNo || m.phone}`,
+      headers: ["Bill no.", "Date", "Time", "Items", "Qty", "Subtotal (₹)", "Discount (₹)", "Total (₹)", "Payment"],
+      rows: [
+        ...rows.map((b) => [b.id, fmtYmd(b.date.slice(0, 10)), billTime(b.date), itemsText(b), (b.items ?? []).reduce((n, i) => n + i.qty, 0), money(b.subtotal), money(b.discount), money(b.total), b.payment ?? ""]),
+        [],
+        ["Total", `${rows.length} bill${rows.length === 1 ? "" : "s"}`, "", "", (rows.flatMap((b) => b.items ?? [])).reduce((n, i) => n + i.qty, 0), money(rows.reduce((n, b) => n + b.subtotal, 0)), money(saved), money(spent), ""],
+        [],
+        ["Customer", m.name],
+        ["Phone", m.phone],
+        ["Member no.", m.memberNo || ""],
+        ["Plan", m.planName || ""],
+      ],
+      widths: [18, 13, 10, 44, 7, 14, 14, 14, 12],
+      headerColor: "8A6A1A",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `purchases-${m.memberNo || m.phone}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  // Print: pick thermal / sheet in the print window, then the bill prints
+  const [printing, setPrinting] = useState<string | null>(null);
+  const printBill = async (no: string) => {
+    setPrinting(no);
+    try {
+      const { data, error } = await supabase.from("orders").select("*").eq("invoice_no", no).maybeSingle();
+      if (error || !data) throw new Error(error?.message || `Bill ${no} was not found.`);
+      printInvoice(invoicePropsFromRow(data as Record<string, unknown>));
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Could not load the bill.");
+    } finally {
+      setPrinting(null);
+    }
+  };
   return (
     <section className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,9 +131,9 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
       {rows.length === 0 ? (
         <p className="mt-2 rounded-xl border border-dashed border-black/15 px-4 py-4 text-center text-[12.5px] text-slate-500">No bills for this number yet.</p>
       ) : (
-        <div className="mt-2 max-h-72 overflow-auto rounded-xl border border-black/10 bg-white">
+        <div className="mt-2 overflow-x-auto overscroll-x-contain rounded-xl border border-black/10 bg-white">
           <table className="w-full min-w-[620px] text-left text-[12.5px]">
-            <thead className="sticky top-0 bg-[#F6F3E9] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+            <thead className="bg-[#F6F3E9] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-3 py-2">Bill no.</th>
                 <th className="px-3 py-2">Date</th>
@@ -108,7 +141,7 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
                 <th className="px-3 py-2 text-right">Discount</th>
                 <th className="px-3 py-2 text-right">Total</th>
                 <th className="px-3 py-2">Paid by</th>
-                <th className="px-3 py-2 text-right">Print</th>
+                <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
@@ -122,7 +155,8 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
                   <td className="px-3 py-2 text-slate-600">{b.payment ?? "—"}</td>
                   <td className="px-3 py-2">
                     <span className="flex justify-end gap-1">
-                      <button type="button" onClick={() => window.open(`/invoice/${encodeURIComponent(b.id)}`, "_blank", "noopener")} title="Open invoice" aria-label={`Open invoice ${b.id}`} className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"><Printer className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => window.open(`/invoice/${encodeURIComponent(b.id)}`, "_blank", "noopener")} title="View invoice" aria-label={`View invoice ${b.id}`} className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"><Eye className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => void printBill(b.id)} disabled={printing === b.id} title="Print invoice" aria-label={`Print invoice ${b.id}`} className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"><Printer className={cx("h-4 w-4", printing === b.id && "animate-pulse")} /></button>
                     </span>
                   </td>
                 </tr>
@@ -360,7 +394,7 @@ export default function MembershipPanel({
         </p>
       </div>
 
-      {tab === "messages" && <MembershipMessages f={msgF} admin={admin} setData={setData} onNewOffer={() => setOfferOpen(true)} />}
+      {tab === "messages" && <MembershipMessages f={msgF} admin={admin} setData={setData} onNewOffer={() => setOfferOpen(true)} members={members} shop={shop} />}
 
       {tab === "analytics" && admin && <MembershipAnalytics data={data} allBills={bills} salesBills={periodSales} range={range} label={periodLabel} />}
 

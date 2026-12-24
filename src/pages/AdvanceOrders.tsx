@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { couponShareService } from '../services/couponShareService'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Printer, Search, Trash2, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Printer, Search, Trash2, X } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { formatCurrency } from '../lib/retail'
 import { Invoice, type InvoiceProps } from '../components/Invoice'
@@ -195,6 +195,19 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
     if (status === 'completed') { setPaymentOrder(order); return }
     try { const updated = await updateAdvanceStatus(order.id, status); setOrders(rows => rows.map(row => row.id === order.id ? updated : row)); if (selected?.id === order.id) void openDetails(updated) } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update status') }
   }
+
+  // "Deposit ₹X via Cash" in the receive window
+  const [depositVia, setDepositVia] = useState('')
+  useEffect(() => {
+    setDepositVia('')
+    if (!paymentOrder) return
+    let live = true
+    void getAdvanceOrderHistory(paymentOrder.id).then(({ payments }) => {
+      const d = payments.find(p => p.payment_type === 'deposit')
+      if (live && d?.payment_method) setDepositVia(advanceMethodLabel(d.payment_method))
+    }).catch(() => {})
+    return () => { live = false }
+  }, [paymentOrder])
 
   const receivePayment = async (event: FormEvent) => {
     event.preventDefault(); if (!paymentOrder) return; setSaving(true); setError('')
@@ -510,86 +523,130 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
         style={overlayStyle}
       >
-        <form onSubmit={receivePayment} className="w-full max-w-md max-h-[92dvh] overflow-hidden overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-black/10">
-          <div className="mb-5 flex items-start justify-between">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-600 font-mono">{paymentOrder.deposit_id}</p>
-              <h3 className="text-xl font-black text-black">Receive Remaining Payment</h3>
-            </div>
-            <button type="button" onClick={()=>setPaymentOrder(null)} className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition cursor-pointer">
-              <X size={16}/>
-            </button>
-          </div>
-          <div className="mb-6 rounded-2xl bg-emerald-50 py-5 text-center">
-            {(() => {
-              const couponDisc = appliedCoupon ? Math.round(paymentOrder.remaining_balance * (appliedCoupon.percentage / 100) * 100) / 100 : 0;
-              const manualNum = Math.max(0, Number(manualDiscount) || 0);
-              const manualDisc = manualDiscountType === '%' ? Math.round(paymentOrder.remaining_balance * (manualNum / 100) * 100) / 100 : manualNum;
-              const finalAmt = Math.max(0, paymentOrder.remaining_balance - couponDisc - manualDisc);
-              return (
-                <>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-emerald-600">Remaining Amount</p>
-                  <p className={`mt-1 font-black text-emerald-800 ${(couponDisc > 0 || manualDisc > 0) ? 'text-xl line-through opacity-60' : 'text-4xl'}`}>{formatCurrency(paymentOrder.remaining_balance)}</p>
-                  {(couponDisc > 0 || manualDisc > 0) && (
-                    <>
-                      <div className="mt-2 space-y-0.5 text-xs text-emerald-700">
-                        {couponDisc > 0 && <p>Coupon {appliedCoupon!.code} ({appliedCoupon!.percentage}%): -{formatCurrency(couponDisc)}</p>}
-                        {manualDisc > 0 && <p>Manual Discount: -{formatCurrency(manualDisc)}</p>}
-                      </div>
-                      <p className="mt-3 text-3xl font-black text-emerald-950">You Pay: {formatCurrency(finalAmt)}</p>
-                    </>
-                  )}
-                </>
-              )
-            })()}
-          </div>
-          <div className="space-y-4">
-            <Field label="Coupon Code (Optional)">
-              <div className="flex gap-2">
-                {appliedCoupon ? (
-                  <div className="flex flex-1 items-center justify-between rounded-xl bg-accent/10 px-3 py-2.5 text-sm font-black text-accent-dark">
-                    <span>{appliedCoupon.code} — {appliedCoupon.percentage}% OFF</span>
-                    <button type="button" onClick={removeCoupon} className="ml-2 text-red-500 hover:text-red-700 cursor-pointer"><X size={14}/></button>
+        <form onSubmit={receivePayment} className="w-full max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl border border-black/10">
+          {(() => {
+            const o = paymentOrder
+            const couponDisc = appliedCoupon ? Math.round(o.remaining_balance * (appliedCoupon.percentage / 100) * 100) / 100 : 0
+            const manualNum = Math.max(0, Number(manualDiscount) || 0)
+            const manualDisc = manualDiscountType === '%' ? Math.round(o.remaining_balance * (manualNum / 100) * 100) / 100 : manualNum
+            const finalAmt = Math.max(0, o.remaining_balance - couponDisc - manualDisc)
+            const paid = Math.max(0, o.total_amount - o.remaining_balance)
+            const lines = (o.products.length ? o.products : [{ name: o.product_name, quantity: 1, base_price: o.total_amount, line_total: o.total_amount }]) as Array<Record<string, unknown>>
+            const tile = 'rounded-2xl border px-3 py-3 text-center'
+            const tileK = 'text-[11px] font-black uppercase tracking-wider'
+            const tileV = 'mt-1 text-lg font-black'
+            return (
+              <>
+                <div className="flex items-start justify-between gap-3 border-b border-black/10 pb-4">
+                  <div>
+                    <p className="font-mono text-sm font-bold tracking-wider text-accent-dark">{o.deposit_id}</p>
+                    <h3 className="mt-1 text-2xl font-black text-black">Receive Remaining Payment</h3>
                   </div>
-                ) : (
-                  <>
-                    <input list="adv-coupon-list" className={`${inputClass} flex-1`} value={couponInput} onChange={e=>{setCouponInput(e.target.value.toUpperCase());setCouponError('')}} placeholder="Enter code" />
-                    <datalist id="adv-coupon-list">{availableCoupons.map(c=><option key={c.code} value={c.code}/>)}</datalist>
-                    <button type="button" onClick={applyCoupon} className="rounded-xl bg-accent-dark px-4 py-2.5 text-sm font-black text-white hover:brightness-90 cursor-pointer transition">Apply</button>
-                  </>
+                  <button type="button" onClick={() => setPaymentOrder(null)} aria-label="Close"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/10 text-black transition hover:bg-black/5 cursor-pointer">
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="mt-5 rounded-2xl border border-black/10 px-5 py-4">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-gray-600">Customer</p>
+                  <p className="mt-1 text-base font-black text-black">{o.customer_name || 'Guest'}</p>
+                  {o.phone && <p className="text-sm text-gray-600">{formatPhone(o.phone) || o.phone}</p>}
+                </div>
+
+                <div className="mt-4 divide-y divide-black/5 rounded-2xl border border-black/10">
+                  {lines.map((it, i) => {
+                    const qty = Number(it.quantity) || 1
+                    const rate = Number(it.base_price ?? it.price) || 0
+                    const amt = Number(it.line_total) || qty * rate
+                    return (
+                      <div key={i} className="flex items-center justify-between gap-3 px-5 py-4">
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-black text-black">{String(it.name || o.product_name)}</p>
+                          <p className="text-sm text-gray-500">Qty: {qty} × {formatCurrency(rate)}</p>
+                        </div>
+                        <p className="shrink-0 text-base font-black text-black">{formatCurrency(amt)}</p>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div className={`${tile} border-black/10 bg-gray-50`}><p className={`${tileK} text-gray-600`}>Total</p><p className={`${tileV} text-black`}>{formatCurrency(o.total_amount)}</p></div>
+                  <div className={`${tile} border-emerald-200 bg-emerald-50`}><p className={`${tileK} text-emerald-700`}>Paid</p><p className={`${tileV} text-emerald-700`}>{formatCurrency(paid)}</p></div>
+                  <div className={`${tile} border-red-200 bg-red-50`}><p className={`${tileK} text-red-600`}>Balance</p><p className={`${tileV} text-red-600`}>{formatCurrency(o.remaining_balance)}</p></div>
+                </div>
+
+                {paid > 0 && (
+                  <p className="mt-4 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3 text-sm font-bold text-sky-900">
+                    Deposit {formatCurrency(paid)}{depositVia ? ` via ${depositVia}` : ''}
+                  </p>
                 )}
-              </div>
-              {couponError && <p className="mt-1 text-xs font-semibold text-red-600">{couponError}</p>}
-            </Field>
-            <Field label="Manual Discount">
-              <div className="flex gap-2 items-center">
-                <select value={manualDiscountType} onChange={e=>setManualDiscountType(e.target.value as 'rm'|'%')} className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-black text-black outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 cursor-pointer">
-                  <option value="rm">₹</option>
-                  <option value="%">%</option>
-                </select>
-                <input type="number" min="0" step="0.01" className={`${inputClass} flex-1`} value={manualDiscount} onChange={e=>setManualDiscount(e.target.value)} placeholder="0" />
-              </div>
-            </Field>
-            <Field label="Payment Method">
-              <select className={inputClass} value={paymentForm.method} onChange={e=>setPaymentForm({...paymentForm,method:e.target.value as AdvancePaymentMethod})}>
-                {ADVANCE_PAYMENT_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </Field>
-            {paymentForm.method === 'upi' && (() => {
-              const share = (n: number) => Math.round(paymentOrder.remaining_balance * (n / 100) * 100) / 100
-              const coupon = appliedCoupon ? share(appliedCoupon.percentage) : 0
-              const typed = Math.max(0, Number(manualDiscount) || 0)
-              const due = Math.max(0, paymentOrder.remaining_balance - coupon - (manualDiscountType === '%' ? share(typed) : typed))
-              return <UpiCollect amount={due} name={paymentOrder.customer_name} phone={paymentOrder.phone} via={upiVia} onVia={setUpiVia} heading="Collect the balance," />
-            })()}
-            <Field label="Payment Notes">
-              <textarea className={inputClass} value={paymentForm.remarks} onChange={e=>setPaymentForm({...paymentForm,remarks:e.target.value})} placeholder="Notes about this payment (optional)"/>
-            </Field>
-            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[11px] font-semibold text-amber-800">Confirmation marks the order Completed, creates one official invoice, and recognizes the full {formatCurrency(paymentOrder.total_amount)} as revenue.</p>
-            <button disabled={saving} className="mt-5 w-full rounded-xl bg-emerald-600 py-3.5 font-black text-white shadow-lg shadow-emerald-600/30 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer hover:bg-emerald-700">
-              {saving?'Processing...':'Confirm Final Payment'}
-            </button>
-          </div>
+
+                <p className="mt-5 text-xs font-black uppercase tracking-wider text-black">Payment Method</p>
+                <div className="mt-2 grid grid-cols-3 gap-3">
+                  {ADVANCE_PAYMENT_METHODS.map(m => (
+                    <button key={m.value} type="button" onClick={() => setPaymentForm({ ...paymentForm, method: m.value as AdvancePaymentMethod })}
+                      className={`h-12 rounded-xl border text-sm font-black uppercase tracking-wider transition cursor-pointer ${paymentForm.method === m.value ? 'border-accent-dark bg-accent-dark text-white shadow-sm' : 'border-black/10 bg-white text-black hover:border-accent'}`}>
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-gray-600">Coupon (optional)</p>
+                    {appliedCoupon ? (
+                      <div className="flex h-11 items-center justify-between rounded-xl bg-accent/10 px-3 text-sm font-black text-accent-dark">
+                        <span className="truncate">{appliedCoupon.code} · {appliedCoupon.percentage}% off</span>
+                        <button type="button" onClick={removeCoupon} aria-label="Remove coupon" className="ml-2 text-red-500 hover:text-red-700 cursor-pointer"><X size={14} /></button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input list="adv-coupon-list" className={`${inputClass} min-w-0 flex-1`} value={couponInput} onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponError('') }} placeholder="Code" />
+                        <datalist id="adv-coupon-list">{availableCoupons.map(c => <option key={c.code} value={c.code} />)}</datalist>
+                        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-xl bg-accent-dark px-3 text-xs font-black uppercase text-white hover:brightness-90 cursor-pointer">Apply</button>
+                      </div>
+                    )}
+                    {couponError && <p className="mt-1 text-xs font-semibold text-red-600">{couponError}</p>}
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-gray-600">Discount (optional)</p>
+                    <div className="flex gap-2">
+                      <select value={manualDiscountType} onChange={e => setManualDiscountType(e.target.value as 'rm' | '%')} aria-label="Discount type"
+                        className="rounded-xl border border-black/10 bg-white px-2 text-sm font-black text-black outline-none focus:border-accent cursor-pointer">
+                        <option value="rm">₹</option>
+                        <option value="%">%</option>
+                      </select>
+                      <input type="number" min="0" step="0.01" className={`${inputClass} min-w-0 flex-1`} value={manualDiscount} onChange={e => setManualDiscount(e.target.value)} placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+
+                {paymentForm.method === 'upi' && (
+                  <div className="mt-4"><UpiCollect amount={finalAmt} name={o.customer_name} phone={o.phone} via={upiVia} onVia={setUpiVia} heading="Collect the balance," /></div>
+                )}
+
+                <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-5 text-center">
+                  <p className="text-xs font-black uppercase tracking-wider text-emerald-700">Final Amount to Collect</p>
+                  <p className="mt-1 text-4xl font-black text-emerald-900">{formatCurrency(finalAmt)}</p>
+                  {(couponDisc > 0 || manualDisc > 0) && (
+                    <p className="mt-1.5 text-xs font-semibold text-emerald-700">
+                      Balance {formatCurrency(o.remaining_balance)}{couponDisc > 0 ? ` − coupon ${formatCurrency(couponDisc)}` : ''}{manualDisc > 0 ? ` − discount ${formatCurrency(manualDisc)}` : ''}
+                    </p>
+                  )}
+                </div>
+
+                <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm font-semibold leading-relaxed text-amber-800">
+                  Confirmation marks the order Completed, creates one official invoice, and recognizes the full {formatCurrency(o.total_amount)} as revenue.
+                </p>
+                <button disabled={saving}
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-4 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-600 active:scale-[0.99] disabled:opacity-50 cursor-pointer">
+                  <Check size={18} strokeWidth={3} /> {saving ? 'Processing…' : 'Confirm Final Payment'}
+                </button>
+              </>
+            )
+          })()}
         </form>
       </div>,
       document.body
@@ -693,38 +750,6 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
             )}
           </div>
 
-          {/* Sticky Drawer Footer */}
-          <div
-            className="shrink-0 border-t border-black/10 bg-white px-5 py-3"
-          >
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => void openReceipt(selected)}
-                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-black/10 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer transition shadow-xs"
-                title={selected.status === 'completed' ? 'View invoice' : 'View receipt'}
-              >
-                <FileText size={14} /> {selected.status === 'completed' ? 'Invoice' : 'Receipt'}
-              </button>
-              <button
-                type="button"
-                onClick={() => selected.status === 'completed' ? whatsappInvoice(selected) : whatsappDepositReceipt(selected)}
-                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 cursor-pointer transition shadow-xs"
-                title="Share via WhatsApp"
-              >
-                <MessageCircle size={14} /> WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteOrder(selected)}
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-100 cursor-pointer transition shadow-xs disabled:opacity-40"
-                title={selected.status === 'completed' ? 'Delete Order & Remove from Revenue' : 'Delete Advance Order'}
-              >
-                <Trash2 size={14} /> Delete
-              </button>
-            </div>
-          </div>
         </div>
       </div>,
       document.body
