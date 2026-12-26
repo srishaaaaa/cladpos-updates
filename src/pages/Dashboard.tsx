@@ -4274,6 +4274,17 @@ export default function Dashboard() {
               discount_amount: editingOrder.discount_amount,
               coupon_code: editingOrder.coupon_code,
               manual_discount_amount: editingOrder.manual_discount_amount,
+              ...(() => {
+                const o = editingOrder as unknown as Record<string, unknown>
+                return {
+                  manual_discount_type: typeof o.manual_discount_type === 'string' ? o.manual_discount_type : undefined,
+                  manual_discount_value: Number(o.manual_discount_value) || 0,
+                  member_no: typeof o.member_no === 'string' ? o.member_no : null,
+                  loyalty_discount: Number(o.loyalty_discount) || 0,
+                  member_offer: typeof o.member_offer === 'string' ? o.member_offer : null,
+                  member_offer_amount: Number(o.member_offer_amount) || 0,
+                }
+              })(),
               delivery_charge: editingOrder.delivery_charge,
               total_gst: editingOrder.total_gst,
               payment_mode: editingOrder.payment_mode,

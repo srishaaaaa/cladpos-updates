@@ -22,6 +22,14 @@ export interface EditableOrder {
   /** the coupon on the bill, if any */
   coupon_code?: string
   manual_discount_amount: number
+  /** how the extra discount was given at billing (percent → shows "5%") */
+  manual_discount_type?: string
+  manual_discount_value?: number
+  /** already applied at billing and kept as billed */
+  member_no?: string | null
+  loyalty_discount?: number
+  member_offer?: string | null
+  member_offer_amount?: number
   delivery_charge: number
   total_gst: number
   payment_mode: string
@@ -78,11 +86,25 @@ export const EditOrderModal: React.FC<{
   const [name, setName] = useState(order.customer_name)
   const [phone, setPhone] = useState(order.phone)
   const address = order.address || '' // kept as it was: the address is no longer edited here
-  const [rows, setRows] = useState<Row[]>(() =>
-    order.items.map((raw, i) => ({ ...normalizeStructuredOrderItem(raw), key: `r${i}` })),
-  )
+  // A discount given on an item at billing (e.g. when an advance order was completed) is stored as a
+  // lower line total. Show the item at its full price and carry that amount into the discount instead.
+  const [initial] = useState(() => {
+    let itemDiscount = 0
+    const rows: Row[] = order.items.map((raw, i) => {
+      const item = normalizeStructuredOrderItem(raw)
+      const full = calculateLineTotal(item.quantity, item.unit_type, item.base_quantity, item.base_price)
+      const cut = Math.round((full - item.line_total) * 100) / 100
+      if (cut > 0.004) itemDiscount += cut
+      return { ...item, line_total: full, key: `r${i}` }
+    })
+    return { rows, itemDiscount: Math.round(itemDiscount * 100) / 100 }
+  })
+  const [rows, setRows] = useState<Row[]>(initial.rows)
+  const loyaltyDiscount = Number(order.loyalty_discount) || 0
+  const memberOfferAmount = Number(order.member_offer_amount) || 0
+  const billedDiscount = (Number(order.manual_discount_amount) || 0) + initial.itemDiscount
   const [delivery, setDelivery] = useState(order.delivery_charge ? String(order.delivery_charge) : '')
-  const [manualDiscount, setManualDiscount] = useState(order.manual_discount_amount ? String(order.manual_discount_amount) : '')
+  const [manualDiscount, setManualDiscount] = useState(billedDiscount > 0 ? String(billedDiscount) : '')
   const initialMode = toMode(order.payment_mode)
   const [mode, setMode] = useState<PaymentMode | 'keep'>(initialMode)
   const [splitInputs, setSplitInputs] = useState({ cash: '', card: '', qr: '' })
@@ -120,7 +142,12 @@ export const EditOrderModal: React.FC<{
     setCoupon({ code: data.code, pct: data.percentage, amount: data.discount })
     setCouponInput('')
   }
-  const total = Math.max(0, subtotal + num(delivery) + order.total_gst - couponDiscount - num(manualDiscount))
+  const total = Math.max(0, subtotal + num(delivery) + order.total_gst - couponDiscount - num(manualDiscount) - loyaltyDiscount - memberOfferAmount)
+  const discountLabel = (() => {
+    const pct = order.manual_discount_type === 'percent' && Number(order.manual_discount_value) > 0 && Math.abs(num(manualDiscount) - billedDiscount) < 0.005 && initial.itemDiscount === 0
+      ? ` (${Number(order.manual_discount_value)}%)` : ''
+    return `${order.member_no ? 'Member discount' : 'Discount'}${pct}`
+  })()
   const splitAmounts: SplitAmounts = { cash: num(splitInputs.cash), card: num(splitInputs.card), qr: num(splitInputs.qr) }
   const splitDiff = splitDifference(splitAmounts, total)
 
@@ -354,7 +381,9 @@ export const EditOrderModal: React.FC<{
             {num(delivery) > 0 && <SumRow label="Delivery" value={formatCurrency(num(delivery))} />}
             {order.total_gst > 0 && <SumRow label="GST" value={formatCurrency(order.total_gst)} />}
             {couponDiscount > 0 && <SumRow tone="good" label={`Coupon${coupon.code ? ` (${coupon.code})` : ''}${coupon.pct === null ? ' · as billed' : ''}`} value={`− ${formatCurrency(couponDiscount)}`} />}
-            {num(manualDiscount) > 0 && <SumRow tone="good" label="Extra discount" value={`− ${formatCurrency(num(manualDiscount))}`} />}
+            {num(manualDiscount) > 0 && <SumRow tone="good" label={discountLabel} value={`− ${formatCurrency(num(manualDiscount))}`} />}
+            {memberOfferAmount > 0 && <SumRow tone="good" label={`Member offer${order.member_offer ? ` (${order.member_offer})` : ''} · as billed`} value={`− ${formatCurrency(memberOfferAmount)}`} />}
+            {loyaltyDiscount > 0 && <SumRow tone="good" label="Loyalty points used · as billed" value={`− ${formatCurrency(loyaltyDiscount)}`} />}
             <SumRow strong label="Bill total" value={formatCurrency(total)} />
             {Math.abs(total - bill.total) > 0.004 && (
               <p className="text-[11px] font-black text-amber-700">

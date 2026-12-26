@@ -132,8 +132,8 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
         <p className="mt-2 rounded-xl border border-dashed border-black/15 px-4 py-4 text-center text-[12.5px] text-slate-500">No bills for this number yet.</p>
       ) : (
         <div className="mt-2 overflow-x-auto overscroll-x-contain rounded-xl border border-black/10 bg-white">
-          <table className="w-full min-w-[620px] text-left text-[12.5px]">
-            <thead className="bg-[#F6F3E9] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+          <table className="w-full min-w-[720px] text-left text-[12.5px]">
+            <thead className="whitespace-nowrap bg-[#F6F3E9] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-3 py-2">Bill no.</th>
                 <th className="px-3 py-2">Date</th>
@@ -147,12 +147,12 @@ function PurchaseHistory({ m, rows }: { m: Member; rows: BillRow[] }) {
             <tbody className="divide-y divide-black/5">
               {rows.map((b) => (
                 <tr key={b.id} className="align-top hover:bg-[#FDFCF7]">
-                  <td className="px-3 py-2 font-mono text-[12px] font-bold text-slate-800">{b.id}</td>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] font-bold text-slate-800">{b.id}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600">{fmtYmd(b.date.slice(0, 10))}<span className="block text-[11px] text-slate-400">{billTime(b.date)}</span></td>
                   <td className="max-w-[200px] px-3 py-2 text-slate-700"><span className="line-clamp-2" title={itemsText(b)}>{itemsText(b) || "—"}</span></td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-emerald-700">{b.discount > 0 ? `−${rupee(b.discount)}` : "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right font-bold text-black">{rupee(b.total)}</td>
-                  <td className="px-3 py-2 text-slate-600">{b.payment ?? "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-600">{b.payment ?? "—"}</td>
                   <td className="px-3 py-2">
                     <span className="flex justify-end gap-1">
                       <button type="button" onClick={() => window.open(`/invoice/${encodeURIComponent(b.id)}`, "_blank", "noopener")} title="View invoice" aria-label={`View invoice ${b.id}`} className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"><Eye className="h-4 w-4" /></button>

@@ -86,12 +86,7 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   }, [])
   useEffect(() => { void load() }, [load])
 
-  // Fetch active coupons for the payment modal
-  useEffect(() => {
-    if (!isSupabaseConfigured) return
-    supabase.from('coupons').select('*').eq('is_active', true)
-      .then(({ data }) => { if (data) setAvailableCoupons(data as { id: number; code: string; percentage: number; sent_only?: boolean }[]) })
-  }, [])
+  // No coupon or discount when the balance is received: the remaining amount is collected as it is.
 
   const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase()
@@ -594,36 +589,6 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                       {m.label}
                     </button>
                   ))}
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-gray-600">Coupon (optional)</p>
-                    {appliedCoupon ? (
-                      <div className="flex h-11 items-center justify-between rounded-xl bg-accent/10 px-3 text-sm font-black text-accent-dark">
-                        <span className="truncate">{appliedCoupon.code} · {appliedCoupon.percentage}% off</span>
-                        <button type="button" onClick={removeCoupon} aria-label="Remove coupon" className="ml-2 text-red-500 hover:text-red-700 cursor-pointer"><X size={14} /></button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <input list="adv-coupon-list" className={`${inputClass} min-w-0 flex-1`} value={couponInput} onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponError('') }} placeholder="Code" />
-                        <datalist id="adv-coupon-list">{availableCoupons.map(c => <option key={c.code} value={c.code} />)}</datalist>
-                        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-xl bg-accent-dark px-3 text-xs font-black uppercase text-white hover:brightness-90 cursor-pointer">Apply</button>
-                      </div>
-                    )}
-                    {couponError && <p className="mt-1 text-xs font-semibold text-red-600">{couponError}</p>}
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-gray-600">Discount (optional)</p>
-                    <div className="flex gap-2">
-                      <select value={manualDiscountType} onChange={e => setManualDiscountType(e.target.value as 'rm' | '%')} aria-label="Discount type"
-                        className="rounded-xl border border-black/10 bg-white px-2 text-sm font-black text-black outline-none focus:border-accent cursor-pointer">
-                        <option value="rm">₹</option>
-                        <option value="%">%</option>
-                      </select>
-                      <input type="number" min="0" step="0.01" className={`${inputClass} min-w-0 flex-1`} value={manualDiscount} onChange={e => setManualDiscount(e.target.value)} placeholder="0" />
-                    </div>
-                  </div>
                 </div>
 
                 {paymentForm.method === 'upi' && (

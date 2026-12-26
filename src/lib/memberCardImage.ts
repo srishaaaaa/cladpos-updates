@@ -1,8 +1,9 @@
 // The membership card as a picture, sent on WhatsApp together with the message.
 // Phone: the share sheet sends the card with the message as its caption.
-// Computer: the card is copied, the customer's chat opens with the message, and staff press Ctrl+V to attach it.
+// Computer: the message carries a link to the card picture; the card is also copied so staff can press Ctrl+V to attach it.
 import { fmtYmd, stateOf, type Member } from './membershipTypes'
 import { waLink } from './membershipMessages'
+import { uploadMemberCardImage } from './storage'
 
 type CardMember = Pick<Member, 'memberNo' | 'name' | 'planName' | 'expiresAt' | 'off'>
 
@@ -98,6 +99,12 @@ export type CardSendResult = 'shared' | 'chat' | 'chat-file' | 'cancelled' | 'bl
 export async function sendCardOnWhatsApp(m: CardMember, shop: string, phone: string, text: string): Promise<CardSendResult> {
   const blob = await memberCardBlob(m, shop)
   const file = new File([blob], `${m.memberNo || 'membership'}-card.png`, { type: 'image/png' })
+  // A link to the card picture goes in the message too, so the customer gets the card even when
+  // WhatsApp opens on a computer (a chat link cannot carry a picture by itself).
+  try {
+    const url = await uploadMemberCardImage(blob, m.memberNo || '')
+    text = `${text.trimEnd()}\n\n🪪 Your membership card: ${url}`
+  } catch { /* upload failed: the picture is still shared, copied or downloaded below */ }
 
   if (isPhone() && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {

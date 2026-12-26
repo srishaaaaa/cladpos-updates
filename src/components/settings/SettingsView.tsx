@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
-  AtSign, Bell, Check, Eye, EyeOff, IdCard, KeyRound, MapPin, Palette, Phone, QrCode, Receipt, RotateCcw, Save, Store, Upload, Volume2,
+  AtSign, Bell, Check, Eye, EyeOff, IdCard, KeyRound, Layers, Loader2, MapPin, Palette, Phone, QrCode, Receipt, RotateCcw, Save, Store, Upload, Volume2,
 } from 'lucide-react'
 import { useShopSettingsStore, type ProfileFields } from '../../store/shopSettings'
 import { testAlarmSound, useAlarmStore } from '../../store/alarmStore'
@@ -14,6 +14,7 @@ import { useUpiStore } from '../../store/upiSettings'
 import { UPI_ID_FORMAT } from '../../lib/upiQr'
 import { UpiQrCard } from '../common/UpiQrCard'
 import { BRAND_EN } from '../../lib/brand'
+import { DEFAULT_PROGRAMS, loadPrograms, savePrograms, type Programs } from '../../lib/programs'
 import { DEFAULT_UPI_MESSAGE, fillUpiMessage, useShopPrefsStore } from '../../store/shopPrefs'
 
 const card = 'rounded-2xl border border-black/10 bg-white p-5 shadow-sm'
@@ -128,6 +129,53 @@ const MembershipFeeAlertCard: React.FC = () => {
 }
 
 // ───────────────────────── Passwords ─────────────────────────
+/** Membership & loyalty on/off (same as Daddy's Home). Saved as soon as it is tapped. */
+const ProgramsCard: React.FC = () => {
+  const [p, setP] = useState<Programs | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => { void loadPrograms().then(setP).catch(() => setP(DEFAULT_PROGRAMS)) }, [])
+  const cur = p ?? DEFAULT_PROGRAMS
+  const mem = cur.mode === 'membership' || cur.mode === 'both'
+  const loy = cur.mode === 'loyalty' || cur.mode === 'both'
+  const apply = async (m: boolean, l: boolean, priority: Programs['priority']) => {
+    const next: Programs = { mode: m && l ? 'both' : m ? 'membership' : l ? 'loyalty' : 'off', priority }
+    const before = cur
+    setP(next); setBusy(true); setErr('')
+    try { setP(await savePrograms(next)) } catch (e) { setP(before); setErr(e instanceof Error ? e.message : 'Could not save.') } finally { setBusy(false) }
+  }
+  const status = cur.mode === 'off' ? 'Both are off — bills get no member discount and no loyalty points.'
+    : cur.mode === 'membership' ? 'Only membership runs. Loyalty points are not earned or used.'
+    : cur.mode === 'loyalty' ? 'Only loyalty runs. Member discounts are not given.'
+    : `Both run, one per customer: a customer who has both gets ${cur.priority === 'membership' ? 'the member discount (no loyalty points)' : 'loyalty points (no member discount)'}.`
+  return (
+    <div className={card}>
+      <SectionTitle icon={<Layers size={18} />} title="Membership & Loyalty" note="Switch each programme on or off. Changes save straight away and show on the billing screen." />
+      <div className="space-y-3">
+        <SwitchRow title="Membership" desc="Paid plans with a member discount on every bill." on={mem} disabled={busy || !p} onChange={(v) => void apply(v, loy, cur.priority)} />
+        <SwitchRow title="Loyalty" desc="Customers earn points and unlock rewards." on={loy} disabled={busy || !p} onChange={(v) => void apply(mem, v, cur.priority)} />
+        {cur.mode === 'both' && (
+          <div>
+            <span className={label}>A customer who has both gets</span>
+            <div className="flex rounded-xl border border-black/10 bg-white p-1">
+              {(['membership', 'loyalty'] as const).map((k) => (
+                <button key={k} type="button" disabled={busy} onClick={() => void apply(true, true, k)}
+                  className={`flex-1 cursor-pointer rounded-lg py-2.5 text-[11px] font-extrabold uppercase tracking-wider transition ${cur.priority === k ? 'bg-[#111] text-white shadow-sm' : 'text-black hover:bg-black/5'}`}>
+                  {k === 'membership' ? 'Membership only' : 'Loyalty only'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className={`flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold ${cur.mode === 'off' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-800'}`}>
+          {busy && <Loader2 size={14} className="animate-spin" />}{status}
+        </p>
+        {err && <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-bold text-red-700">{err}</p>}
+      </div>
+    </div>
+  )
+}
+
 const PasswordCard: React.FC = () => {
   const [role, setRole] = useState<PortalRole>('staff')
   const [current, setCurrent] = useState('')
@@ -513,6 +561,7 @@ const SettingsForm: React.FC<{
             </div>
           </div>
 
+          <ProgramsCard />
           <MembershipFeeAlertCard />
 
           <div className={card}>

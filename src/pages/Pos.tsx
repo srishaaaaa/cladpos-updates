@@ -45,6 +45,7 @@ import { getOrCreateUnregisteredProduct } from '../services/productService'
 import MembershipBillingBox, { type PendingEnroll } from '../components/membership/MembershipBillingBox'
 import { applyResult } from '../components/membership/MembershipPanel'
 import { useMembership } from '../hooks/useMembership'
+import { loyaltyOn, membershipOn, usePrograms } from '../lib/programs'
 import { enrollFromBillingAction, attachMemberToOrderAction, markMessageAction } from '../services/membershipActions'
 import { eligibleAmount as memberEligibleAmount, liveOffer, memberDiscount, type MemberMessage } from '../lib/membershipTypes'
 import { waLink } from '../lib/membershipMessages'
@@ -218,7 +219,8 @@ export default function Pos(props: PosProps = {}) {
   const [savedMembershipMsg, setSavedMembershipMsg] = useState<MemberMessage | null>(null)
   const [savedMembershipNote, setSavedMembershipNote] = useState('')
   // Loyalty: the member for the phone typed here, points used on this bill (chosen automatically), gifts and offers added
-  const [loyaltyMember, setLoyaltyMember] = useState<(LoyaltyLookup & { products: { id: string; name: string; category: string }[] }) | null>(null)
+  const programs = usePrograms()
+  const [loyaltyLookup, setLoyaltyMember] = useState<(LoyaltyLookup & { products: { id: string; name: string; category: string }[] }) | null>(null)
   const [pointsToUse, setPointsToUse] = useState(0)
   const [claimedVouchers, setClaimedVouchers] = useState<string[]>([])
   const [billOffers, setBillOffers] = useState<GiftOffer[]>([])
@@ -339,7 +341,14 @@ export default function Pos(props: PosProps = {}) {
       ? manualDiscountType === 'flat' && Number(manualDiscountValue) === mshipApplied.fixed
       : manualDiscountType === 'percent' && Number(manualDiscountValue) === mshipApplied.pct)
   const memberDiscountOn = slotIsMine && mshipApplied!.phone === customerPhone10
-  const currentMember = customerPhone10.length === 10 ? membership.data.members.find(x => x.phone === customerPhone10) : undefined
+  // Membership & loyalty switches (Settings): a programme that is off is not used; when both run, a customer
+  // who has both gets only the one chosen to come first.
+  const rawMember = customerPhone10.length === 10 ? membership.data.members.find(x => x.phone === customerPhone10) : undefined
+  const bothRun = programs.mode === 'both'
+  const memberBlocked = !membershipOn(programs) || (bothRun && programs.priority === 'loyalty' && !!loyaltyLookup?.customer)
+  const loyaltyBlocked = !loyaltyOn(programs) || (bothRun && programs.priority === 'membership' && !!rawMember)
+  const currentMember = memberBlocked ? undefined : rawMember
+  const loyaltyMember = loyaltyBlocked ? null : loyaltyLookup
   const memberEligible = currentMember
     ? memberEligibleAmount(currentMember, items.map(i => ({ name: i.name, price: i.qty > 0 ? i.lineTotal / i.qty : 0, qty: i.qty })), n => items.find(i => i.name === n)?.category ?? '')
     : { amount: subtotal, restricted: false }
@@ -1802,6 +1811,7 @@ export default function Pos(props: PosProps = {}) {
                 <p className="mt-1 text-[10px] text-gray-400 font-medium">Printed on the invoice and kept with the bill</p>
               </div>
             </div>
+              {membershipOn(programs) && (
               <MembershipBillingBox
                 phone={customerPhone10}
                 name={customer.name}
@@ -1833,6 +1843,7 @@ export default function Pos(props: PosProps = {}) {
                 }}
                 onRegistered={r => membership.setData(d => applyResult(d, r))}
               />
+              )}
 
           </div>
 

@@ -28,6 +28,16 @@ export const uploadProductImage = async (file: File) => {
   return data.publicUrl
 }
 
+/** Uploads a membership card picture and returns its public link (sent in the WhatsApp message). */
+export const uploadMemberCardImage = async (blob: Blob, memberNo: string): Promise<string> => {
+  const filePath = `member-cards/${sanitizeFileName(memberNo || 'member')}-${Date.now()}.png`
+  const { error } = await supabase.storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .upload(filePath, blob, { upsert: false, contentType: 'image/png' })
+  if (error) throw error
+  return supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(filePath).data.publicUrl
+}
+
 export const uploadCouponImage = async (file: File): Promise<string> => {
   const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
   const safeName = sanitizeFileName(file.name.replace(/\.[^/.]+$/, ''))
