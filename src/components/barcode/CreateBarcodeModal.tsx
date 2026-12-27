@@ -1064,59 +1064,6 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
                         <label className="text-[11px] font-black uppercase tracking-wider text-amber-900">
                           Select Variant / Size ({variants.length} available)
                         </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!selectedProduct) return
-                            const unassignedVariants = variants.filter(
-                              (v) => !v.barcode || !v.barcode.trim()
-                            )
-
-                            if (unassignedVariants.length === 0) {
-                              setStatusMessage({
-                                type: 'error',
-                                text: `All variants for "${selectedProduct.name}" already have barcodes assigned. Please check in Stock Management.`,
-                              })
-                              return
-                            }
-
-                            const itemsToAdd: BarcodeQueueItem[] = unassignedVariants.map((v) => ({
-                              id: `queue_${Date.now()}_${v.id}_${Math.random()}`,
-                              productId: selectedProduct.id,
-                              productName: selectedProduct.name,
-                              variantId: v.id,
-                              variantName: v.variantName,
-                              barcodeValue: generateItemCode(),
-                              price: v.price || selectedProduct.price,
-                              costPrice: selectedProduct.cost_price || 0,
-                              noOfLabels: parseInt(noOfLabels, 10) || 1,
-                              header: header || BRAND_EN,
-                              line1: selectedProduct.name,
-                              line2: `Size: ${v.variantName}`,
-                              line3: settings.showDiscount ? 'Discount: 0%' : `Price: ₹${v.price || selectedProduct.price}`,
-                              line4: line4.trim(),
-                              selected: true,
-                            }))
-
-                            setQueue((prev) => [...prev, ...itemsToAdd])
-
-                            if (unassignedVariants.length < variants.length) {
-                              const skipped = variants.length - unassignedVariants.length
-                              setStatusMessage({
-                                type: 'success',
-                                text: `Added ${unassignedVariants.length} new variants to queue. Skipped ${skipped} variant(s) that already have barcodes.`,
-                              })
-                            } else {
-                              setStatusMessage({
-                                type: 'success',
-                                text: `Added all ${variants.length} variants for "${selectedProduct.name}" to the queue!`,
-                              })
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-md bg-accent-dark text-white border border-accent-dark text-[10px] font-black uppercase tracking-wider hover:brightness-90 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
-                        >
-                          <Plus size={11} /> Add Unassigned Variants ({variants.filter(v => !v.barcode?.trim()).length})
-                        </button>
                       </div>
                       <select
                         value={selectedVariant?.id || ''}
