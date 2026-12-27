@@ -514,8 +514,9 @@ export const InventoryTable: React.FC = () => {
                                     <SlidersHorizontal size={15} />
                                   </button>
                                   <button type="button" onClick={() => openBarcode(v)} title={v.barcode ? 'Print labels' : 'Create a barcode and print labels'}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-black/5 hover:bg-black/10 px-2.5 text-[10px] font-black uppercase tracking-wider text-black transition-colors cursor-pointer">
-                                    <ScanBarcode size={14} /> {v.barcode ? 'Print' : 'Create'}
+                                    aria-label={v.barcode ? 'Print labels' : 'Create a barcode and print labels'}
+                                    className="inline-flex h-8 items-center justify-center rounded-lg bg-black/5 hover:bg-black/10 px-2.5 text-black transition-colors cursor-pointer">
+                                    <ScanBarcode size={15} />
                                   </button>
                                 </div>
                               </td>
