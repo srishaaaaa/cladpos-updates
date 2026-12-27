@@ -153,9 +153,6 @@ export const InventoryTable: React.FC = () => {
       <ScanBarcode size={11} /> {text}
     </span>
   )
-  const variantPill = (
-    <span title="See each size in the rows below" className="inline-block rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-accent-dark">Variant</span>
-  )
   const actionBtn = 'flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer shrink-0'
 
   const lineBtn = 'inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border-2 border-black/10 bg-white px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-black hover:border-accent-dark hover:text-accent-dark transition-colors cursor-pointer'
@@ -428,26 +425,29 @@ export const InventoryTable: React.FC = () => {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-right align-middle">
-                            {sized ? variantPill : (
-                              <>
-                                <span className={`inline-flex items-center gap-1.5 text-base font-black tabular-nums ${STATUS[state].text}`}>
-                                  <span className={`h-2 w-2 rounded-full ${STATUS[state].dot}`} />
-                                  {first.stock}
-                                </span>
-                                <span className="block text-[9px] font-semibold text-black/40">Alert at {limitOf(first)}</span>
-                              </>
-                            )}
+                            <span className={`inline-flex items-center gap-1.5 text-base font-black tabular-nums ${STATUS[state].text}`}>
+                              <span className={`h-2 w-2 rounded-full ${STATUS[state].dot}`} />
+                              {sized ? total : first.stock}
+                            </span>
+                            {!sized && <span className="block text-[9px] font-semibold text-black/40">Alert at {limitOf(first)}</span>}
                           </td>
                           <td className="px-4 py-3.5 text-right align-middle">
-                            {sized ? variantPill : (
-                              <>
-                                <p className="text-sm font-black text-accent-dark tabular-nums">{formatCurrency(first.price)}</p>
-                                <p className="text-[10px] font-bold text-black/45">Cost {formatCurrency(first.cost_price || 0)}</p>
-                              </>
-                            )}
+                            {(() => {
+                              const range = (nums: number[]) => {
+                                const lo = Math.min(...nums)
+                                const hi = Math.max(...nums)
+                                return lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`
+                              }
+                              return (
+                                <>
+                                  <p className="text-sm font-black text-accent-dark tabular-nums">{range(lines.map((l) => l.price))}</p>
+                                  <p className="text-[10px] font-bold text-black/45">Cost {range(lines.map((l) => l.cost_price || 0))}</p>
+                                </>
+                              )
+                            })()}
                           </td>
                           <td className="px-4 py-3.5 text-right align-middle text-sm font-black text-black tabular-nums">
-                            {sized ? variantPill : formatCurrency(Math.max(0, first.stock) * first.price)}
+                            {formatCurrency(lines.reduce((n, l) => n + Math.max(0, l.stock) * l.price, 0))}
                           </td>
                           <td className="px-4 py-3.5 align-middle">
                             <div className="flex flex-col items-start gap-1">
