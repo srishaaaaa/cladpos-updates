@@ -381,7 +381,7 @@ export const InventoryTable: React.FC = () => {
                       <tr>
                         <th className={`${th} text-left min-w-[220px]`}>Product</th>
                         <th className={`${th} text-left`}>Category</th>
-                        <th className={`${th} text-right`}>Stock</th>
+                        <th className={`${th} text-right`}>Total Stock</th>
                         <th className={`${th} text-right`}>Selling Price</th>
                         <th className={`${th} text-right`}>Stock Value</th>
                         <th className={`${th} text-left`}>Status</th>
