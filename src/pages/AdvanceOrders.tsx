@@ -43,6 +43,10 @@ type AdvanceOrdersProps = {
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block"><span className="mb-1.5 block text-[11px] font-black uppercase tracking-wide text-[#6B7280]">{label}</span>{children}</label> }
 const inputClass = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-black outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20'
 
+/** The final bill has been made for this order (it may only be Completed from now on). */
+const isBilled = (o: { status: string; completed_order_id?: string | null; invoice_number?: string | null }) =>
+  o.status === 'completed' || !!o.completed_order_id || !!o.invoice_number
+
 export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: AdvanceOrdersProps = {}) {
   const role = useAdminAuthStore(state => state.role)
   const products = useProductStore(state => state.products)
@@ -187,6 +191,8 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
   }
 
   const changeStatus = async (order: AdvanceOrder, status: AdvanceStatus) => {
+    // once the final bill is made the order stays Completed: it cannot be reopened and billed twice
+    if (isBilled(order)) return
     if (status === 'completed') { setPaymentOrder(order); return }
     try { const updated = await updateAdvanceStatus(order.id, status); setOrders(rows => rows.map(row => row.id === order.id ? updated : row)); if (selected?.id === order.id) void openDetails(updated) } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update status') }
   }
@@ -433,9 +439,11 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                   <div className="flex flex-col items-end gap-1.5">
                     <div className="relative">
                       <select
-                        value={order.status}
+                        value={isBilled(order) ? 'completed' : order.status}
+                        disabled={isBilled(order)}
+                        title={isBilled(order) ? `Completed · bill ${order.invoice_number || ''}`.trim() : undefined}
                         onChange={e => void changeStatus(order, e.target.value as AdvanceStatus)}
-                        className={`appearance-none rounded-md border py-1 pl-2.5 pr-6 text-[10px] font-black uppercase tracking-wide outline-none cursor-pointer ${STATUS_STYLES[order.status]}`}
+                        className={`appearance-none rounded-md border py-1 pl-2.5 pr-6 text-[10px] font-black uppercase tracking-wide outline-none ${isBilled(order) ? 'cursor-default' : 'cursor-pointer'} ${STATUS_STYLES[isBilled(order) ? 'completed' : order.status]}`}
                       >
                         <option value="pending_deposit">Pending</option>
                         {order.status === 'waiting_final_payment' && <option value="waiting_final_payment">Waiting for Final Payment</option>}
@@ -446,11 +454,11 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
                       <ChevronDown size={11} className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-current opacity-70" />
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => order.status === 'completed' ? whatsappInvoice(order) : whatsappDepositReceipt(order)} className={`${iconBtn} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => isBilled(order) ? whatsappInvoice(order) : whatsappDepositReceipt(order)} className={`${iconBtn} bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20`} title="Send on WhatsApp"><WhatsAppIcon className="h-4 w-4" /></button>
                       <button type="button" onClick={() => void openReceipt(order)} className={`${iconBtn} bg-accent/15 text-accent-dark hover:bg-accent/30`} title="Receipt"><FileText size={16} /></button>
                       <button type="button" onClick={() => printReceipt(order)} className={`${iconBtn} bg-black/5 text-black hover:bg-black/10`} title="Print receipt"><Printer size={16} /></button>
                       <button type="button" onClick={() => void openDetails(order)} className={`${iconBtn} bg-black/5 text-black hover:bg-black/10`} title="View details"><Eye size={16} /></button>
-                      {order.status !== 'completed' && order.status !== 'cancelled' && (
+                      {!isBilled(order) && order.status !== 'cancelled' && (
                         <button type="button" onClick={() => setPaymentOrder(order)} className={`${iconBtn} bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25`} title="Receive balance"><IndianRupee size={16} /></button>
                       )}
                       <button type="button" onClick={() => void handleDeleteOrder(order)} disabled={saving} className={`${iconBtn} bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40`} title="Delete"><Trash2 size={16} /></button>
