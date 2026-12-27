@@ -7,7 +7,7 @@ const MISSING_HINT =
 const friendly = (message: string): string =>
   /order_returns|create_order_return|schema cache|could not find the function/i.test(message) ? MISSING_HINT : message
 
-const toReturn = (row: Record<string, unknown>): OrderReturn => ({
+export const toReturn = (row: Record<string, unknown>): OrderReturn => ({
   id: String(row.id),
   return_no: String(row.return_no),
   order_id: String(row.order_id),

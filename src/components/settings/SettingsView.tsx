@@ -456,6 +456,16 @@ const SettingsForm: React.FC<{
           </div>
 
           <div className={card}>
+            <SectionTitle icon={<MapPin size={18} />} title="Shop Address" note="Printed on invoices, receipts, coupons and WhatsApp messages" />
+            <div className="space-y-4">
+              <Field title="Shop Address">
+                <textarea rows={3} className={input} value={form.address} onChange={set('address')} />
+              </Field>
+              {text('city', 'City / Location', { placeholder: 'e.g. Manapparai, Tamil Nadu' })}
+            </div>
+          </div>
+
+          <div className={card}>
             <SectionTitle icon={<Receipt size={18} />} title="Billing Defaults" note="Every new bill starts with these. Staff can still change them on a single bill." />
             <div className="space-y-5">
               <div>
@@ -531,16 +541,6 @@ const SettingsForm: React.FC<{
         </div>
 
         <div className="flex flex-col gap-5">
-          <div className={card}>
-            <SectionTitle icon={<MapPin size={18} />} title="Shop Address" note="Printed on invoices, receipts, coupons and WhatsApp messages" />
-            <div className="space-y-4">
-              <Field title="Shop Address">
-                <textarea rows={3} className={input} value={form.address} onChange={set('address')} />
-              </Field>
-              {text('city', 'City / Location', { placeholder: 'e.g. Manapparai, Tamil Nadu' })}
-            </div>
-          </div>
-
           <div className={card}>
             <SectionTitle icon={<Bell size={18} />} title="Inventory Stock Alert" note="Shown only on the Inventory page. A product, or each size of it, alerts when its stock reaches its own “Low Stock Alert” number. Set a default below for products without one." />
             <div className="space-y-3">

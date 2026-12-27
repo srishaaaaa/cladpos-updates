@@ -50,6 +50,30 @@ export const publicInvoiceUrl = (invoiceNumber: string) => {
   return `${origin}/invoice/${encodeURIComponent(formatted)}`
 }
 
+/** Public link of a return / exchange note. */
+export const publicReturnUrl = (returnNo: string) =>
+  publicInvoiceUrl('INV-2026-00001').replace(/\/invoice\/.*$/, `/return/${encodeURIComponent(String(returnNo || '').trim())}`)
+
+/** WhatsApp message for a return / exchange note, with its link. */
+export const buildReturnWhatsAppMessage = (input: { customerName?: string; returnNo: string; invoiceNo: string; refundTotal: number; refundVia: string; exchange: boolean; exchangeInvoiceNo?: string }) => {
+  const name = input.customerName?.trim() || 'Valued Customer'
+  const amount = `₹${input.refundTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return [
+    `Hello ${name},`,
+    '',
+    input.exchange
+      ? `Your exchange for bill *${input.invoiceNo}* has been recorded${input.exchangeInvoiceNo ? ` (new bill *${input.exchangeInvoiceNo}*)` : ''}.`
+      : `Your return for bill *${input.invoiceNo}* has been processed.`,
+    '',
+    `🧾 ${input.exchange ? 'Exchange' : 'Return'} No: *${input.returnNo}*`,
+    input.exchange ? '' : `💰 Refund: *${amount}* (${input.refundVia})`,
+    '',
+    `📄 View & download: ${publicReturnUrl(input.returnNo)}`,
+    '',
+    `Thank you for shopping with ${BRAND_EN}.`,
+  ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n')
+}
+
 export const buildProfessionalWhatsAppMessage = (input: BuildWhatsAppMessageInput) => {
   const customerName = input.customerName?.trim() || 'Valued Customer'
   const invoiceUrl = input.invoiceUrl || publicInvoiceUrl(input.invoiceNumber)

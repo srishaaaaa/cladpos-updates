@@ -45,7 +45,7 @@ import { ReturnOrderModal } from '../components/orders/ReturnOrderModal'
 import { OrderDetailsModal } from '../components/orders/OrderDetailsModal'
 import { ReturnInvoice } from '../components/orders/ReturnInvoice'
 import { returnService } from '../services/returnService'
-import { isExchange, type OrderReturn } from '../lib/returns'
+import { isExchange, refundMethodText, type OrderReturn } from '../lib/returns'
 import { orderPaymentLabel } from '../lib/paymentModes'
 import { computeCollections } from '../lib/collections'
 import { verifyAdminPassword } from '../lib/adminConfirm'
@@ -57,7 +57,7 @@ import { printReturnReceipt } from '../lib/thermalPrint'
 import { askPrint } from '../lib/printSettings'
 import { printInvoice } from '../lib/invoicePrint'
 import { InvoicePreviewModal } from '../components/print/InvoicePreviewModal'
-import { buildProfessionalWhatsAppMessage, publicInvoiceUrl } from '../lib/whatsappMessage'
+import { buildProfessionalWhatsAppMessage, buildReturnWhatsAppMessage, publicInvoiceUrl } from '../lib/whatsappMessage'
 import { WhatsAppIcon } from '../components/common/WhatsAppIcon'
 import { invoicePdfFile } from '../lib/invoicePdf'
 import { formatPhoneForCSV, formatPhone, toWhatsAppUrl } from '../lib/phone'
@@ -1267,6 +1267,18 @@ export default function Dashboard() {
     thermal: (width) => printReturnReceipt(ret, width),
     sheet: () => <ReturnInvoice ret={ret} />,
   })
+
+  // A return / exchange note goes to the customer as a message with its public link.
+  const sendReturnOnWhatsApp = (ret: OrderReturn) => {
+    const digits = String(ret.phone || '').replace(/\D/g, '').slice(-10)
+    if (digits.length !== 10) { window.alert('This customer has no 10-digit mobile number.'); return }
+    const text = buildReturnWhatsAppMessage({
+      customerName: ret.customer_name, returnNo: ret.return_no, invoiceNo: formatInvoiceNo(ret.invoice_no),
+      refundTotal: ret.refund_total, refundVia: refundMethodText(ret), exchange: isExchange(ret), exchangeInvoiceNo: ret.exchange_invoice_no || undefined,
+    })
+    const w = window.open(`https://wa.me/91${digits}?text=${encodeURIComponent(text)}`, '_blank')
+    if (w) w.opener = null
+  }
 
   const sendBillOnWhatsApp = (order: DashboardOrder) => {
     const invoiceNumber = formatInvoiceNo(order.invoice_no || order.id)
@@ -4468,6 +4480,7 @@ export default function Dashboard() {
             invoiceNo={activeReturn ? activeReturn.return_no : billProps.invoiceNo}
             onClose={() => setInvoicePreviewOrder(null)}
             onPrint={() => activeReturn ? printReturn(activeReturn) : printInvoice(billProps)}
+            onWhatsApp={activeReturn ? () => sendReturnOnWhatsApp(activeReturn) : undefined}
             fullPageHref={activeReturn ? undefined : `/invoice/${invoicePreviewOrder.invoice_no || invoicePreviewOrder.id}`}
             bars={<>
               {previewReturns.length > 0 && (
@@ -4477,10 +4490,16 @@ export default function Dashboard() {
                     Original bill
                   </button>
                   {previewReturns.map(r => (
-                    <button key={r.id} type="button" onClick={() => setInvoiceView(r.id)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-black cursor-pointer ${activeReturn?.id === r.id ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
-                      {r.return_no} · −{formatCurrency(r.refund_total)}
-                    </button>
+                    <span key={r.id} className={`inline-flex items-center overflow-hidden rounded-lg ${activeReturn?.id === r.id ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}>
+                      <button type="button" onClick={() => setInvoiceView(r.id)}
+                        className={`px-3 py-1.5 text-xs font-black cursor-pointer ${activeReturn?.id === r.id ? '' : 'hover:bg-rose-100'}`}>
+                        {r.return_no} · −{formatCurrency(r.refund_total)}
+                      </button>
+                      <button type="button" onClick={() => sendReturnOnWhatsApp(r)} title={`Send ${r.return_no} on WhatsApp`} aria-label={`Send ${r.return_no} on WhatsApp`}
+                        className={`flex h-full items-center border-l px-2 py-1.5 cursor-pointer ${activeReturn?.id === r.id ? 'border-white/30 hover:bg-white/15' : 'border-rose-200 text-[#25D366] hover:bg-rose-100'}`}>
+                        <MessageCircle size={14} />
+                      </button>
+                    </span>
                   ))}
                 </div>
               )}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, ExternalLink, Loader2, Printer, X } from 'lucide-react'
+import { Download, ExternalLink, Loader2, MessageCircle, Printer, X } from 'lucide-react'
 
 type Props = {
   invoiceNo: string
@@ -10,6 +10,8 @@ type Props = {
   /** public page of the bill, when it has one */
   fullPageHref?: string
   onDownload?: () => void
+  /** send this bill / note to the customer on WhatsApp */
+  onWhatsApp?: () => void
   /** extra bars under the header (return notes of a bill) */
   bars?: ReactNode
   loading?: boolean
@@ -17,7 +19,7 @@ type Props = {
 }
 
 /** The "Invoice Preview" popup used wherever a bill is looked at. */
-export function InvoicePreviewModal({ invoiceNo, title = 'Invoice Preview', onClose, onPrint, fullPageHref, onDownload, bars, loading, children }: Props) {
+export function InvoicePreviewModal({ invoiceNo, title = 'Invoice Preview', onClose, onPrint, fullPageHref, onDownload, onWhatsApp, bars, loading, children }: Props) {
   return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-2 backdrop-blur-xs animate-in fade-in duration-150 sm:p-4 print:hidden"
@@ -39,6 +41,11 @@ export function InvoicePreviewModal({ invoiceNo, title = 'Invoice Preview', onCl
             <button type="button" onClick={onPrint} disabled={loading} className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent-dark px-3 py-1.5 text-xs font-bold text-white transition hover:brightness-90 disabled:opacity-50">
               <Printer className="h-4 w-4" /><span>Print<span className="hidden sm:inline"> Invoice</span></span>
             </button>
+            {onWhatsApp && (
+              <button type="button" onClick={onWhatsApp} disabled={loading} className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white transition hover:brightness-95 disabled:opacity-50">
+                <MessageCircle className="h-4 w-4" /><span className="hidden sm:inline">WhatsApp</span>
+              </button>
+            )}
             {onDownload && (
               <button type="button" onClick={onDownload} className="flex cursor-pointer items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-xs font-bold text-black hover:bg-black/5">
                 <span className="hidden sm:inline">Download</span><Download className="h-3.5 w-3.5" />
