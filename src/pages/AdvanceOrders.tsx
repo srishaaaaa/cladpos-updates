@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { couponShareService } from '../services/couponShareService'
 import { createPortal } from 'react-dom'
-import { Check, CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Printer, Search, Trash2, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, Download, Eye, FileText, IndianRupee, MessageCircle, PackageCheck, Plus, Printer, Search, Trash2, X } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { formatCurrency } from '../lib/retail'
+import { formatCurrency, formatInvoiceNo } from '../lib/retail'
 import { Invoice, type InvoiceProps } from '../components/Invoice'
 import { InvoicePreviewModal } from '../components/print/InvoicePreviewModal'
 import { WhatsAppIcon } from '../components/common/WhatsAppIcon'
@@ -240,10 +240,20 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
       const completed: AdvanceOrder = { ...paymentOrder, status: 'completed', remaining_balance: finalAmount, completed_at: result.completed_at, completed_order_id: result.order_id, invoice_number: result.invoice_no, final_payment_method: paymentForm.method }
       setOrders(rows => rows.map(row => row.id === completed.id ? completed : row)); onOrderCompleted?.(completed); setPaymentOrder(null); setPaymentForm({ method: 'cash', remarks: '' }); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); setManualDiscount(''); setManualDiscountType('rm'); setNotice(`${result.invoice_no} generated once. The full ${formatCurrency(completed.total_amount)} is now recognized as revenue.`)
 
-      // Redirect to WhatsApp with final invoice URL + Instagram + Feedback form
-      whatsappInvoice(completed)
+      // show the Bill Generated window, like a counter sale
+      setBillDone({ order: completed, props: null, received: finalAmount, mode: advanceMethodLabel(paymentForm.method) })
+      void loadAdvanceInvoice(completed).then(props => setBillDone(cur => cur?.order.id === completed.id ? { ...cur, props } : cur)).catch(() => {})
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to complete payment') } finally { setSaving(false) }
   }
+
+  // Bill Generated window after the remaining payment is received
+  const [billDone, setBillDone] = useState<{ order: AdvanceOrder; props: InvoiceProps | null; received: number; mode: string } | null>(null)
+  const billOpen = !!billDone
+  useEffect(() => {
+    if (!billOpen) return
+    lockScroll()
+    return () => unlockScroll()
+  }, [billOpen])
 
   // The advance receipt (or, once completed, the final bill) opens as an invoice preview
   const [preview, setPreview] = useState<{ order: AdvanceOrder; props: InvoiceProps | null } | null>(null)
@@ -471,6 +481,121 @@ export default function AdvanceOrders({ onOrderCompleted, onOrderDeleted }: Adva
         </table>
       </div>
     </div>
+
+    {billDone && createPortal((() => {
+      const { order, props, received, mode } = billDone
+      const row = (label: string, value: string, cls = '') => (
+        <div key={label} className="flex justify-between items-center text-xs">
+          <span className="font-semibold text-gray-600">{label}</span>
+          <span className={`font-bold text-black ${cls}`}>{value}</span>
+        </div>
+      )
+      const subtotal = props?.subtotal ?? order.total_amount
+      const total = props?.total ?? order.total_amount
+      const coupon = props?.discountAmount || 0
+      const manual = props?.manualDiscountAmount || 0
+      const inclusive = (props?.gstInclusiveRate || 0) > 0
+      const gst = props?.gstAmount || 0
+      const delivery = (props?.shipping || 0) + (props?.deliveryCharge || 0)
+      const items = props?.items || []
+      const close = () => setBillDone(null)
+      return (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm" onClick={close}>
+          <div className="flex flex-col gap-4 w-full max-w-[640px] min-w-0 bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[94dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center pb-2 border-b border-black/10">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-black text-black tracking-tight">Bill Generated</h1>
+                  <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${gst > 0 ? 'bg-accent/10 text-accent-dark' : 'bg-black/5 text-gray-900'}`}>
+                    {gst > 0 ? 'GST' : 'Non-GST'}
+                  </span>
+                </div>
+                <p className="text-sm font-mono font-black tracking-wider text-accent-dark mt-0.5">#{formatInvoiceNo(order.invoice_number || order.deposit_id)}</p>
+                <p className="text-[11px] font-semibold text-gray-500 mt-0.5">
+                  {order.customer_name || 'Walk-in Customer'}{order.phone ? ` · ${formatPhone(order.phone)}` : ''} · {new Date(order.completed_at || Date.now()).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+              </div>
+              <button onClick={close} aria-label="Close"
+                className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl border border-black/10 bg-white text-black hover:bg-accent-dark hover:border-accent-dark hover:text-white transition-colors cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-white rounded-xl p-4 sm:p-5 border border-black/10 shadow-sm space-y-3">
+              <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 flex justify-between items-center">
+                <span>Payment Receipt</span>
+                <span className="text-[9px] font-black text-accent-dark bg-black/5 px-2 py-0.5 rounded uppercase">{mode}</span>
+              </div>
+              <div className="space-y-1.5 pb-2 border-b border-dashed border-gray-200">
+                {row('Subtotal', formatCurrency(subtotal))}
+                {manual > 0 && row('Discount', `-${formatCurrency(manual)}`, 'text-accent-dark')}
+                {coupon > 0 && row(`Coupon${props?.couponCode ? ` (${props.couponCode})` : ''}`, `-${formatCurrency(coupon)}`, 'text-accent-dark')}
+                {gst > 0
+                  ? row(inclusive ? `GST @ ${props?.gstInclusiveRate}% (included)` : 'GST', formatCurrency(gst))
+                  : row('GST', 'Non-GST bill')}
+                {(props?.membershipFee || 0) > 0 && row('Membership Fee', formatCurrency(props?.membershipFee || 0))}
+                {delivery > 0 && row('Delivery', formatCurrency(delivery))}
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="font-semibold text-gray-600">Grand Total</span>
+                <span className="text-xl font-black text-black tabular-nums">{formatCurrency(total)}</span>
+              </div>
+              {order.deposit_amount > 0 && (
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-semibold text-gray-600">Advance Paid ({order.deposit_id})</span>
+                  <span className="text-sm font-black text-black tabular-nums">{formatCurrency(order.deposit_amount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center text-xs">
+                <span className="font-semibold text-gray-600">Amount Received</span>
+                <span className="text-sm font-black text-emerald-600 tabular-nums">{formatCurrency(received)}</span>
+              </div>
+              <div className="bg-[#F4F4F5] border border-[#E4E4E7] rounded-lg p-3 sm:p-3.5 flex justify-between items-center mt-1">
+                <span className="text-xs font-bold text-[#7C5A52]">Change Returned</span>
+                <span className="text-base sm:text-lg font-black text-[#7C5A52] tabular-nums">{formatCurrency(0)}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button onClick={() => (props ? printInvoice(props) : printReceipt(order))} className="bg-white border border-gray-300 hover:bg-gray-50 text-black h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <Printer className="w-3.5 h-3.5 text-accent-dark" /> Print Receipt
+              </button>
+              <button onClick={() => whatsappInvoice(order)} className="bg-[#10B981] hover:bg-[#059669] text-white shadow-sm h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <WhatsAppIcon className="w-3.5 h-3.5" /> WhatsApp Invoice
+              </button>
+              <button onClick={close} className="bg-accent-dark hover:brightness-90 text-white shadow-sm h-11 px-3 rounded-xl font-black text-[10px] uppercase tracking-wider whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                <Plus className="w-3.5 h-3.5" /> New Sale
+              </button>
+            </div>
+
+            {order.remarks && (
+              <div className="bg-white rounded-xl px-4 py-3 sm:px-5 border border-black/10 shadow-sm">
+                <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">Remarks</div>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold text-black">{order.remarks}</p>
+              </div>
+            )}
+
+            <div className="bg-white rounded-xl p-4 sm:p-5 border border-black/10 shadow-sm space-y-3">
+              <div className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2">Items Sold</div>
+              <div className="space-y-1.5">
+                {!props && <p className="text-xs font-semibold text-gray-400">Loading…</p>}
+                {items.map((item, i) => {
+                  const qty = Number(item.quantity ?? item.qty ?? 1) || 1
+                  const unit = item.unit && item.unit !== 'unit' ? item.unit : 'piece'
+                  const line = Number(item.line_total ?? item.lineTotal ?? (Number(item.price) || 0) * qty) || 0
+                  return (
+                    <div key={`${item.id ?? i}-${i}`} className="flex justify-between text-sm">
+                      <span className="text-textMain">{item.name} × {qty} {unit}</span>
+                      <span className="font-bold">{formatCurrency(line)}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    })(), document.body)}
 
     {preview && (
       <InvoicePreviewModal

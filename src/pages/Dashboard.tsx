@@ -1276,7 +1276,7 @@ export default function Dashboard() {
       customerName: ret.customer_name, returnNo: ret.return_no, invoiceNo: formatInvoiceNo(ret.invoice_no),
       refundTotal: ret.refund_total, refundVia: refundMethodText(ret), exchange: isExchange(ret), exchangeInvoiceNo: ret.exchange_invoice_no || undefined,
     })
-    const w = window.open(`https://wa.me/91${digits}?text=${encodeURIComponent(text)}`, '_blank')
+    const w = window.open(`https://api.whatsapp.com/send?phone=91${digits}&text=${encodeURIComponent(text)}`, '_blank')
     if (w) w.opener = null
   }
 
@@ -4197,7 +4197,7 @@ export default function Dashboard() {
                               <Lock size={14} /> Sent only
                             </span>
                           ) : (
-                            <button type="button" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(buildCouponMessage(coupon))}`, '_blank', 'noopener')}
+                            <button type="button" onClick={() => window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(buildCouponMessage(coupon))}`, '_blank', 'noopener')}
                               title="Share on WhatsApp — pick any contacts, groups or broadcast lists"
                               className="inline-flex items-center gap-1.5 rounded-xl border border-green-500 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-green-600 hover:bg-green-50 active:scale-95 cursor-pointer">
                               <MessageCircle size={14} /> Everyone

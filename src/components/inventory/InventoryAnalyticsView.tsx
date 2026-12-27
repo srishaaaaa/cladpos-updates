@@ -77,7 +77,7 @@ export const InventoryAnalyticsView: React.FC = () => {
       const q = debouncedSearch.toLowerCase().trim()
       const prodName = m.product?.name?.toLowerCase() || ''
       const varName = m.variant?.variant_name?.toLowerCase() || ''
-      const barcode = m.barcode_id?.toLowerCase() || ''
+      const barcode = (m.variant?.barcode || m.product?.barcode || '').toLowerCase()
       const user = m.created_by_name?.toLowerCase() || ''
       if (!prodName.includes(q) && !varName.includes(q) && !barcode.includes(q) && !user.includes(q)) {
         return false
@@ -106,7 +106,7 @@ export const InventoryAnalyticsView: React.FC = () => {
       m.movement_type,
       `"${(m.product?.name || 'Unknown').replace(/"/g, '""')}"`,
       `"${(m.variant?.variant_name || '').replace(/"/g, '""')}"`,
-      m.barcode_id || '',
+      m.variant?.barcode || m.product?.barcode || '',
       m.quantity_delta,
       m.quantity_before,
       m.quantity_after,
@@ -299,7 +299,7 @@ export const InventoryAnalyticsView: React.FC = () => {
                   <th className="p-3">Date &amp; Time</th>
                   <th className="p-3">Type</th>
                   <th className="p-3">Product / Variant</th>
-                  <th className="p-3 whitespace-nowrap min-w-[280px]">Barcode</th>
+                  <th className="p-3 whitespace-nowrap ">Barcode</th>
                   <th className="p-3 text-center">Qty Delta</th>
                   <th className="p-3 text-center">Before → After</th>
                   <th className="p-3">User</th>
@@ -331,7 +331,7 @@ export const InventoryAnalyticsView: React.FC = () => {
                       )}
                     </td>
                     <td className="p-3 font-mono text-xs font-bold text-gray-700 whitespace-nowrap select-all">
-                      {m.barcode_id || '—'}
+                      {m.variant?.barcode || (m.variant_id ? '' : m.product?.barcode) || '—'}
                     </td>
                     <td className="p-3 text-center font-black">
                       <span

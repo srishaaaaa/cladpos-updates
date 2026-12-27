@@ -46,8 +46,10 @@ export interface InventoryMovement {
     name: string
     name_ta?: string
     image_url?: string
+    barcode?: string | null
   }
   variant?: {
+    barcode?: string | null
     id: string
     variant_name: string
     sku?: string
@@ -277,8 +279,8 @@ export const inventoryService = {
       .select(`
         id, product_id, variant_id, barcode_id, movement_type, quantity_delta, quantity_before, quantity_after,
         unit_cost, reference_type, reference_id, note, created_by_name, created_at,
-        product:products (id, name, name_ta, image_url),
-        variant:product_variants (id, variant_name, sku)
+        product:products (id, name, name_ta, image_url, barcode),
+        variant:product_variants (id, variant_name, sku, barcode)
       `, { count: 'exact' })
       .order('created_at', { ascending: false })
 
