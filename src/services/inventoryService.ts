@@ -105,6 +105,8 @@ export const inventoryService = {
       .from('product_variants')
       .select('id, product_id, variant_name, price, purchase_price, stock, barcode, sku, is_active, updated_at')
       .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
 
     if (varErr) {
       console.error('[inventoryService.fetchInventoryItems] Variants error:', varErr)
