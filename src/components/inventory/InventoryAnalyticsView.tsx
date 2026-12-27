@@ -299,7 +299,6 @@ export const InventoryAnalyticsView: React.FC = () => {
                   <th className="p-3">Date &amp; Time</th>
                   <th className="p-3">Type</th>
                   <th className="p-3">Product / Variant</th>
-                  <th className="p-3 whitespace-nowrap ">Barcode</th>
                   <th className="p-3 text-center">Qty Delta</th>
                   <th className="p-3 text-center">Before → After</th>
                   <th className="p-3">User</th>
@@ -329,9 +328,6 @@ export const InventoryAnalyticsView: React.FC = () => {
                           Size / Variant: {m.variant.variant_name}
                         </div>
                       )}
-                    </td>
-                    <td className="p-3 font-mono text-xs font-bold text-gray-700 whitespace-nowrap select-all">
-                      {m.variant?.barcode || (m.variant_id ? '' : m.product?.barcode) || '—'}
                     </td>
                     <td className="p-3 text-center font-black">
                       <span
