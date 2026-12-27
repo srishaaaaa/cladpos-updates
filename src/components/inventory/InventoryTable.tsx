@@ -142,8 +142,8 @@ export const InventoryTable: React.FC = () => {
     ok: { label: 'In Stock', cls: 'bg-green-100 text-green-800 border-green-600/40', dot: 'bg-green-600', text: 'text-black' },
   } as const
 
+  // like Black: every barcode button opens the Barcode Generator with that product / size chosen
   const openBarcode = (line: InventoryStockItem) => {
-    if (line.barcode) return setPrintModalItem(line)
     setSelectedForReceive({ productId: line.product_id, variantId: line.variant_id })
     setShowReceiveModal(true)
   }
@@ -514,9 +514,8 @@ export const InventoryTable: React.FC = () => {
                                     <SlidersHorizontal size={15} />
                                   </button>
                                   <button type="button" onClick={() => openBarcode(v)} title={v.barcode ? 'Print labels' : 'Create a barcode and print labels'}
-                                    aria-label={v.barcode ? 'Print labels' : 'Create a barcode and print labels'}
-                                    className="inline-flex h-8 items-center justify-center rounded-lg bg-black/5 hover:bg-black/10 px-2.5 text-black transition-colors cursor-pointer">
-                                    <ScanBarcode size={15} />
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-black/5 hover:bg-black/10 px-2.5 text-[10px] font-black uppercase tracking-wider text-black transition-colors cursor-pointer">
+                                    <ScanBarcode className="w-3.5 h-3.5" /> {v.barcode ? 'Print' : 'Create'}
                                   </button>
                                 </div>
                               </td>
@@ -556,6 +555,7 @@ export const InventoryTable: React.FC = () => {
           products={distinctProducts}
           preselectedProductId={selectedForReceive?.productId}
           preselectedVariantId={selectedForReceive?.variantId}
+          reprintStock={!!selectedForReceive}
           onSuccess={loadData}
         />
       )}

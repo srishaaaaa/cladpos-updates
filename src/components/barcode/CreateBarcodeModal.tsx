@@ -61,6 +61,8 @@ export interface CreateBarcodeModalProps {
   products: ProductOption[]
   preselectedProductId?: number
   preselectedVariantId?: string | null
+  /** opened from an item's barcode button: its existing code can be reprinted, one label per piece in stock */
+  reprintStock?: boolean
   onSuccess?: () => void
 }
 
@@ -70,6 +72,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
   products,
   preselectedProductId,
   preselectedVariantId,
+  reprintStock = false,
   onSuccess,
 }) => {
   // Settings
@@ -163,7 +166,8 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     setLine1(prod.name)
     setLine2(prod.category || '')
     setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: ₹${prod.price}`)
-    setNoOfLabels('1')
+    const reprinting = reprintStock && prod.id === preselectedProductId
+    setNoOfLabels(reprinting && !prod.has_variants ? String(Math.max(1, Math.floor(Number(prod.stock_quantity ?? 0)))) : '1')
     const queued = !prod.has_variants && queueRef.current.find((it) => it.productId === prod.id && !it.variantId)
     if (queued) {
       setItemCode(queued.barcodeValue)
@@ -184,6 +188,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
           const chosen = matched || vars[0]
           setSelectedVariant(chosen)
           if (chosen.barcode) setItemCode(chosen.barcode)
+          if (reprinting) setNoOfLabels(String(Math.max(1, Math.floor(Number(chosen.stock ?? 0)))))
           setLine2(`Size: ${chosen.variantName}`)
           if (chosen.price) {
             setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: ₹${chosen.price}`)
@@ -196,7 +201,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
       setVariants([])
       setSelectedVariant(null)
     }
-  }, [settings.showDiscount])
+  }, [settings.showDiscount, reprintStock, preselectedProductId])
 
   // Initialize with preselected product if passed
   useEffect(() => {
@@ -260,13 +265,15 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     ? (selectedVariant.barcode && selectedVariant.barcode.trim().length > 0 ? selectedVariant.barcode.trim() : null)
     : (selectedProduct?.has_variants ? null : (selectedProduct?.barcode && selectedProduct.barcode.trim().length > 0 ? selectedProduct.barcode.trim() : null))
 
-  const isBarcodeAlreadyAssigned = Boolean(assignedBarcode)
+  // Reprinting labels for stock already on hand is allowed for the existing code (like Black).
+  const isBarcodeAlreadyAssigned = Boolean(assignedBarcode) && !(reprintStock && selectedProduct?.id === preselectedProductId)
 
   const handleSelectVariant = (varId: string) => {
     const v = variants.find((item) => item.id === varId)
     if (!v) return
     setSelectedVariant(v)
     if (v.barcode) setItemCode(v.barcode)
+    if (reprintStock && selectedProduct?.id === preselectedProductId) setNoOfLabels(String(Math.max(1, Math.floor(Number(v.stock ?? 0)))))
     setLine2(`Size: ${v.variantName}`)
     if (v.price) {
       setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: ₹${v.price}`)
