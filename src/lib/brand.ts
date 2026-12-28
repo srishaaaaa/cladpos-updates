@@ -47,7 +47,7 @@ export let BRAND_LOGO = DEFAULT_LOGO
 export let BRAND_TAGLINE = ''
 export const BRAND_ICON = '/clad-icon.png'
 export const BRAND_FAVICON = '/clad-favicon.png'
-export const BRAND_PRODUCTION_DOMAIN = 'https://cladpos-updates.vercel.app'
+export const BRAND_PRODUCTION_DOMAIN = 'https://clad-pos.vercel.app'
 
 // Owner / Personal contact
 export let BRAND_OWNER_NAME = 'Rubi krishna'
